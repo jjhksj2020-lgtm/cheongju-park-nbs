@@ -1,0 +1,148 @@
+{
+ "n_ranked": 69,
+ "n_notice": 32,
+ "n_extra": 37,
+ "n_held": 12,
+ "top_n": 23,
+ "top_notice": 4,
+ "top_extra": 19,
+ "type": {
+  "보전우선형": 26,
+  "조성우선형": 29,
+  "복합형": 14
+ },
+ "type_top": {
+  "보전우선형": 0,
+  "조성우선형": 22,
+  "복합형": 1
+ },
+ "type_threshold": {
+  "0.1": {
+   "보전우선형": 28,
+   "조성우선형": 35,
+   "복합형": 6
+  },
+  "0.15": {
+   "보전우선형": 26,
+   "조성우선형": 29,
+   "복합형": 14
+  },
+  "0.2": {
+   "보전우선형": 23,
+   "조성우선형": 26,
+   "복합형": 20
+  }
+ },
+ "type_threshold_top": {
+  "0.1": {
+   "보전우선형": 0,
+   "조성우선형": 23,
+   "복합형": 0
+  },
+  "0.15": {
+   "보전우선형": 0,
+   "조성우선형": 22,
+   "복합형": 1
+  },
+  "0.2": {
+   "보전우선형": 0,
+   "조성우선형": 20,
+   "복합형": 3
+  }
+ },
+ "sensitivity": {
+  "동일(1/3)": {
+   "rho": 1.0,
+   "top_keep": 23
+  },
+  "시급성 중시": {
+   "rho": 0.919,
+   "top_keep": 21
+  },
+  "보전 중시": {
+   "rho": 0.784,
+   "top_keep": 12
+  },
+  "기후 중시": {
+   "rho": 0.906,
+   "top_keep": 22
+  },
+  "빼기:A1_years_since": {
+   "rho": 0.583,
+   "top_keep": 11
+  },
+  "빼기:B1_ecvam_g12": {
+   "rho": 0.993,
+   "top_keep": 23
+  },
+  "빼기:B2_eco_g12": {
+   "rho": 0.979,
+   "top_keep": 22
+  },
+  "빼기:B3_lc_natural": {
+   "rho": 0.956,
+   "top_keep": 19
+  },
+  "빼기:C1_ndvi_ring": {
+   "rho": 0.99,
+   "top_keep": 21
+  },
+  "빼기:C2_pop_density": {
+   "rho": 0.986,
+   "top_keep": 21
+  },
+  "빼기:C3_lsta_ring": {
+   "rho": 0.99,
+   "top_keep": 21
+  },
+  "최소-최대 정규화": {
+   "rho": 0.929,
+   "top_keep": 19
+  }
+ },
+ "stable_ge9": 20,
+ "indicator_corr": {
+  "A1_years_since~B1_ecvam_g12": -0.4,
+  "A1_years_since~B2_eco_g12": -0.43,
+  "A1_years_since~B3_lc_natural": -0.18,
+  "A1_years_since~C1_ndvi_ring": -0.03,
+  "A1_years_since~C2_pop_density": -0.02,
+  "A1_years_since~C3_lsta_ring": 0.06,
+  "B1_ecvam_g12~B2_eco_g12": 0.84,
+  "B1_ecvam_g12~B3_lc_natural": 0.55,
+  "B1_ecvam_g12~C1_ndvi_ring": 0.36,
+  "B1_ecvam_g12~C2_pop_density": -0.24,
+  "B1_ecvam_g12~C3_lsta_ring": -0.38,
+  "B2_eco_g12~B3_lc_natural": 0.4,
+  "B2_eco_g12~C1_ndvi_ring": 0.16,
+  "B2_eco_g12~C2_pop_density": -0.12,
+  "B2_eco_g12~C3_lsta_ring": -0.16,
+  "B3_lc_natural~C1_ndvi_ring": 0.44,
+  "B3_lc_natural~C2_pop_density": -0.37,
+  "B3_lc_natural~C3_lsta_ring": -0.5,
+  "C1_ndvi_ring~C2_pop_density": -0.86,
+  "C1_ndvi_ring~C3_lsta_ring": -0.94,
+  "C2_pop_density~C3_lsta_ring": 0.84
+ },
+ "jimok_threshold": {
+  "0.1": 290,
+  "0.3": 281,
+  "0.5": 278,
+  "0.7": 272,
+  "0.9": 268,
+  "notice_unexec_all": "36/37",
+  "hist_0_to_1_by_0.1": [
+   193,
+   2,
+   6,
+   4,
+   2,
+   3,
+   2,
+   1,
+   3,
+   3,
+   266
+  ]
+ }
+}

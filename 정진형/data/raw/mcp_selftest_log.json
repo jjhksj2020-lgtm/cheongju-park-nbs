@@ -1,0 +1,23 @@
+{
+ "at": "2026-12-01T13:42:37",
+ "host": "cloud-workspace",
+ "steps": [
+  {
+   "tool": "pipeline_status",
+   "ok": true,
+   "result": "{}"
+  },
+  {
+   "tool": "vworld_features",
+   "ok": true,
+   "result": "{\n  \"error\": \"VWORLD_KEY 환경변수가 없습니다\"\n}"
+  }
+ ],
+ "server": "park-data",
+ "tools": [
+  "vworld_features",
+  "datagokr_call",
+  "wms_class_share",
+  "pipeline_status"
+ ]
+}
