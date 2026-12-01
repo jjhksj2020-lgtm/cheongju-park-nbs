@@ -79,6 +79,8 @@ for sid, s in sites.items():
     elif not c2: status = '재확인(10년 미만)'
     elif other and not same: status = '확정(경계 겹침 확인 필요)'
     else: status = '확정'
+    if s['name'] in gosi.get('manual', {}):
+        mm_ = gosi['manual'][s['name']]; status = mm_['status']; flags.append('수동확인: ' + mm_['note'])
     cand.append(dict(site_id=sid, name=s['name'], type=s['type'], area_m2=s['area_m2'], jimok=s['jimok'], expiry=exp,
         decision_year_est=dec_est, decision_date_std=dec_date, years_since=yrs, years_left=left, notice_stage=s['notice_stage'],
         plan_notice=(plan[0].split('|')[0] if plan else ''), status=status, flags=' / '.join(flags)))
@@ -86,7 +88,7 @@ with open(os.path.join(P, 'p2_candidates.csv'), 'w', newline='', encoding='utf-8
     w = csv.DictWriter(f, fieldnames=list(cand[0].keys())); w.writeheader(); w.writerows(cand)
 
 # ---------------- 2-2 우선순위 ----------------
-rows = [c for c in cand if c['status'] != '판별불가']
+rows = [c for c in cand if c['status'] not in ('판별불가', '결정 폐지(공원 아님)')]
 def pct(v, higher_is_priority=True):
     v = np.array(v, float); r = (rankdata(v, method='average') - 1) / (len(v) - 1)
     return r if higher_is_priority else 1 - r
