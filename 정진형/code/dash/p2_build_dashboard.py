@@ -50,3 +50,18 @@ tpl = open(os.path.join(H, 'p2_dashboard_template.html'), encoding='utf-8').read
 out = os.path.join(J, '장기미집행_대상지_우선순위_대시보드.html')
 open(out, 'w', encoding='utf-8').write(tpl.replace('__DATA__', json.dumps(DATA, ensure_ascii=False, separators=(',', ':'))))
 print(out, os.path.getsize(out) // 1024, 'KB', len(parks), 'parks', len(city), 'city')
+
+# ---- 발표판: total/ 발표판 껍데기(디자인·넘기기 틀)를 읽어 앞에 설명 페이지를 붙인다 (total/ 폴더는 읽기만) ----
+page = open(out, encoding='utf-8').read()
+shell = open(os.path.join(R, 'total/code/present_shell.html'), encoding='utf-8').read()
+shell = shell.replace('청주시 장기미집행 공원 조성 우선순위<small>2040 공원녹지기본계획</small>', '장기미집행 공원 대상지 판별·우선순위<small>2040 공원녹지기본계획 · 정진형</small>')
+extra_css = '<style>.pz-slot #app .tabs.topic{display:flex!important}.pz-slot #app header{justify-content:flex-end}.pz-cmap .lg i{border:0}</style>'
+a = page.index('<body>') + len('<body>'); b = page.index('</body>')
+body = page[a:b].replace('<div class="wrap">', '<div class="wrap" id="app" hidden>', 1)
+headpart = page[page.index('<head>') + 6:page.index('</head>')].replace('<title>청주 장기미집행 공원 — 대상지 판별·우선순위</title>', '<title>청주 장기미집행 공원 — 대상지 판별·우선순위 (발표판)</title>')
+js = open(os.path.join(H, 'p2_present.js'), encoding='utf-8').read()
+html = ('<!doctype html>\n<html lang="ko" data-theme="light"><head>' + headpart + extra_css + '</head><body>\n' + shell + body +
+        '\n<script>\n' + js + '</script>\n</body></html>\n')
+out2 = os.path.join(J, '장기미집행_대상지_우선순위_발표.html')
+open(out2, 'w', encoding='utf-8').write(html)
+print(out2, os.path.getsize(out2) // 1024, 'KB')
