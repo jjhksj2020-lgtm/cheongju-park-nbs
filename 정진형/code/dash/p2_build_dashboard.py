@@ -55,7 +55,7 @@ print(out, os.path.getsize(out) // 1024, 'KB', len(parks), 'parks', len(city), '
 page = open(out, encoding='utf-8').read()
 shell = open(os.path.join(R, 'total/code/present_shell.html'), encoding='utf-8').read()
 shell = shell.replace('청주시 장기미집행 공원 조성 우선순위<small>2040 공원녹지기본계획</small>', '장기미집행 공원 대상지 판별·우선순위<small>2040 공원녹지기본계획 · 정진형</small>')
-extra_css = '<style>.pz-slot #app .tabs.topic{display:flex!important}.pz-slot #app header{justify-content:flex-end}.pz-cmap .lg i{border:0}</style>'
+extra_css = '<style>.pz-main .pz-slot #app .ctrl .tabs.topic{display:flex!important}.pz-slot #app header{justify-content:flex-end}.pz-cmap .lg i{border:0}</style>'
 a = page.index('<body>') + len('<body>'); b = page.index('</body>')
 body = page[a:b].replace('<div class="wrap">', '<div class="wrap" id="app" hidden>', 1)
 headpart = page[page.index('<head>') + 6:page.index('</head>')].replace('<title>청주 장기미집행 공원 — 대상지 판별·우선순위</title>', '<title>청주 장기미집행 공원 — 대상지 판별·우선순위 (발표판)</title>')
