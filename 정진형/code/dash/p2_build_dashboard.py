@@ -1,0 +1,52 @@
+"""대상지 판별·우선순위 대시보드 → 정진형/장기미집행_대상지_우선순위_대시보드.html (한 파일)
+입력: data/p2/*(판별·우선순위·민감도·청주 전체), data/parks40_geom.json, data/p2/p2_ecvam.json, data/p2/p2_gosi_evidence.json,
+      biz/data/vworld/gu.txt(구 경계), biz/data/map/img/citySat.jpg(위성 배경, 읽기만)"""
+import csv, json, os, base64
+H = os.path.dirname(os.path.abspath(__file__)); J = os.path.join(H, '..', '..'); R = os.path.join(J, '..'); D = os.path.join(J, 'data'); P = os.path.join(D, 'p2')
+rd = lambda f: list(csv.DictReader(open(f, encoding='utf-8-sig')))
+cand = {r['site_id']: r for r in rd(os.path.join(P, 'p2_candidates.csv'))}
+pri = {r['site_id']: r for r in rd(os.path.join(P, 'p2_priority.csv'))}
+sens = {r['name']: r for r in rd(os.path.join(P, 'p2_sensitivity.csv'))}
+geom = {str(p[0]): p for p in json.load(open(os.path.join(D, 'parks40_geom.json')))}
+ecv = json.load(open(os.path.join(P, 'p2_ecvam.json'), encoding='utf-8'))['parks']
+gosi = json.load(open(os.path.join(P, 'p2_gosi_evidence.json'), encoding='utf-8'))
+summ = json.load(open(os.path.join(P, 'p2_summary.json'), encoding='utf-8'))
+csum = json.load(open(os.path.join(P, 'p2_cheongju_summary.json'), encoding='utf-8'))
+def dec(s):
+    v = list(map(int, s.split(','))); x, y = v[0], v[1]; pts = [[x / 1e5, y / 1e5]]
+    for i in range(2, len(v) - 1, 2): x += v[i]; y += v[i + 1]; pts.append([x / 1e5, y / 1e5])
+    return pts
+gu = [{'name': l.split('~')[0], 'poly': dec(l.split('~')[1])} for l in open(os.path.join(R, 'biz/data/vworld/gu.txt'), encoding='utf-8').read().split('\n') if l]
+num = lambda x: (float(x) if x not in ('', None) else None)
+parks = []
+for sid, c in sorted(cand.items(), key=lambda kv: int(kv[0])):
+    g = geom.get(sid); p = pri.get(sid, {}); s = sens.get(c['name'], {})
+    ring = g[5] if g else None
+    cen = None
+    if ring:
+        r0 = ring[0][0]; cen = [round(sum(q[0] for q in r0) / len(r0), 5), round(sum(q[1] for q in r0) / len(r0), 5)]
+    ev = gosi['exact'].get(c['name'], []); man = gosi.get('manual', {}).get(c['name'])
+    parks.append(dict(id=int(sid), name=c['name'], type=c['type'], area=int(float(c['area_m2'])), jimok=c['jimok'], expiry=int(c['expiry']),
+        dec_est=int(c['decision_year_est']), dec_std=c['decision_date_std'], yrs=int(c['years_since']), left=int(c['years_left']), stage=c['notice_stage'],
+        plan=c['plan_notice'], status=c['status'], flags=c['flags'], poly=[[[[round(x, 5), round(y, 5)] for x, y in rr] for rr in pp] for pp in ring] if ring else None, c=cen,
+        rank=int(p['rank']) if p else None, score=num(p.get('score')), grade=p.get('grade'), ptype=p.get('priority_type'),
+        sA=num(p.get('s_A')), sB=num(p.get('s_B')), sC=num(p.get('s_C')),
+        ind={k: num(p.get(k)) for k in ['A1_years_since', 'B1_ecvam_g12', 'B3_lc_natural', 'C1_ndvi_ring', 'C2_pop_density', 'C3_lsta_ring']} if p else {},
+        pct={k: num(p.get('p_' + k)) for k in ['A1_years_since', 'B1_ecvam_g12', 'B3_lc_natural', 'C1_ndvi_ring', 'C2_pop_density', 'C3_lsta_ring']} if p else {},
+        stable=s.get('top_third_in', ''), scen={k: s[k] for k in s if k not in ('name', 'base_rank', 'top_third_in')} if s else {},
+        ecv=ecv.get(sid, {}).get('area_m2'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')), gosi=ev, manual=man))
+TY = ['근린공원', '어린이공원', '소공원', '문화공원', '체육공원', '묘지공원', '공원']
+L = [l for l in open(os.path.join(P, 'p2_cheongju_parks_unexec.txt'), encoding='utf-8').read().split('\n') if l and not l.startswith('#')]
+city = []
+for r in L[-1].split(';'):
+    if not r: continue
+    v = r.split('|')
+    city.append(dict(i=int(v[0]), t=TY[int(v[1])], a=int(v[2]), dy=v[3], x=float(v[4]), y=float(v[5]), j=[int(v[k]) for k in range(6, 11)], lp=int(v[11]),
+                     sd=v[12], sn=v[13], site=v[14], cls=v[15]))
+man = json.load(open(os.path.join(R, 'biz/data/map/img/manifest.json')))
+sat = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(R, 'biz/data/map/img/citySat.jpg'), 'rb').read()).decode()
+DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum)
+tpl = open(os.path.join(H, 'p2_dashboard_template.html'), encoding='utf-8').read()
+out = os.path.join(J, '장기미집행_대상지_우선순위_대시보드.html')
+open(out, 'w', encoding='utf-8').write(tpl.replace('__DATA__', json.dumps(DATA, ensure_ascii=False, separators=(',', ':'))))
+print(out, os.path.getsize(out) // 1024, 'KB', len(parks), 'parks', len(city), 'city')

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>청주 장기미집행 공원 — 대상지 판별·우선순위</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://unpkg.com/deck.gl@8.9.36/dist.min.js"></script>
+<style>
+/* 통합 지도(total/)와 같은 작업대 레이아웃: 왼쪽 큰 지도, 오른쪽 조서 패널 */
+:root{
+  --bg:#eef1ef; --panel:#ffffff; --ink:#18201c; --muted:#5b6660; --line:#d3dad5; --soft:#e4e9e6; --map:#e6ebe8;
+  --conf:#b14f3c; --check:#d08a1e; --gone:#9aa39e; --old:#1f5f8b;
+  --keep:#3f8f5b; --build:#d08a1e; --mix:#1f5f8b;
+  --g1:#4f2a0a; --g2:#9b5a16; --g3:#f3e3b8;
+  --accent:#1f5f8b;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111614; --panel:#171e1b; --ink:#e5ece8; --muted:#9aa8a1; --line:#2b3531; --soft:#1f2824; --map:#141a17;
+  --conf:#e37f69; --check:#f0ae45; --gone:#6b7570; --old:#5aa6dc; --keep:#6cc38a; --build:#f0ae45; --mix:#5aa6dc;
+  --g1:#ffe2a6; --g2:#d39a3a; --g3:#3a2f17; --accent:#5aa6dc; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;padding:14px 16px}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:12px;height:100%}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:9px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer}
+.tabs.topic button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.tabs button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;min-height:560px}
+@media (max-width:980px){.main{grid-template-columns:1fr}.mapbox{height:62vh}}
+.mapbox{position:relative;background:var(--map);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#map{position:absolute;inset:0}
+.legend{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;max-width:300px;backdrop-filter:blur(4px)}
+.legend h4{margin:0 0 6px;font-size:12px}
+.legend .row{display:flex;align-items:center;gap:7px;margin:2px 0}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
+.ramp{height:10px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(90deg,#eaf2fb,#86b6ef,#2a78d6,#0d366b)}
+.ramp-l{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:260px;z-index:5}
+.tip b{font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--panel);padding:10px 12px}
+.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .l{color:var(--muted);font-size:12px}
+.pbody{overflow:auto;padding:10px 12px 14px;flex:1}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;border-bottom:1px solid var(--soft)}
+.list li:hover,.list li[aria-selected="true"]{background:var(--soft)}
+.list .rk{font-family:var(--f-mono);color:var(--muted);font-size:12px;text-align:right}
+.list .nm{font-weight:600}
+.list .meta{color:var(--muted);font-size:12px}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;width:70px}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.card h2{font-size:18px;margin:2px 0 2px}
+.card .back{border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;padding:0}
+.card table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 10px}
+.card th{text-align:left;color:var(--muted);font-weight:500;padding:4px 0;width:44%;vertical-align:top}
+.card td{padding:4px 0;font-variant-numeric:tabular-nums}
+.card h3{font-size:13px;margin:12px 0 4px;color:var(--muted);font-weight:600}
+.axis{display:grid;grid-template-columns:70px 1fr 38px;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}
+.axis .track{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.axis .track i{display:block;height:100%}
+.note{font-size:12px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:6px;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.filt{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted)}
+footer{color:var(--muted);font-size:11.5px}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>청주 장기미집행 공원 — 대상지 판별·우선순위</h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="ctrl">
+    <div class="tabs topic" role="group" aria-label="주제">
+      <button data-topic="judge" aria-pressed="true">판별</button>
+      <button data-topic="prio" aria-pressed="false">우선순위</button>
+      <button data-topic="ind" aria-pressed="false">지표</button>
+    </div>
+    <div class="tabs" role="group" aria-label="배경">
+      <button data-bg="sat" aria-pressed="true">위성</button>
+      <button data-bg="none" aria-pressed="false">없음</button>
+    </div>
+    <div class="tabs" role="group" aria-label="3D">
+      <button data-3d="0" aria-pressed="true">2D</button>
+      <button data-3d="1" aria-pressed="false">3D</button>
+    </div>
+  </div>
+</header>
+<div class="main">
+  <div class="mapbox"><div id="map"></div><div class="legend" id="legend"></div><div class="tip" id="tip" hidden></div></div>
+  <aside class="panel"><div class="kpis" id="kpis"></div><div class="pbody" id="pbody"></div></aside>
+</div>
+<footer id="foot"></footer>
+</div>
+<script>
+const D = __DATA__;
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const hex = h => { h = h.replace('#',''); if (h.length===3) h = h.split('').map(c=>c+c).join(''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+const S = { topic:'judge', bg:'sat', d3:false, sel:null, ind:'score', cityOn:true, view:{longitude:127.47, latitude:36.635, zoom:11.2, pitch:0, bearing:0} };
+const P = D.parks, byId = Object.fromEntries(P.map(p=>[p.id,p]));
+const IND = {
+  score:{l:'종합 점수', f:p=>p.score, fmt:v=>v.toFixed(3), hi:true},
+  A1_years_since:{l:'지정 경과연수', f:p=>p.ind.A1_years_since, fmt:v=>v+'년', hi:true, ax:'A'},
+  B1_ecvam_g12:{l:'국토환경성평가 1·2등급', f:p=>p.ind.B1_ecvam_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
+  B3_lc_natural:{l:'공원 안 자연피복', f:p=>p.ind.B3_lc_natural, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
+  C1_ndvi_ring:{l:'주변 500m NDVI (낮을수록 우선)', f:p=>p.ind.C1_ndvi_ring, fmt:v=>v.toFixed(2), hi:false, ax:'C'},
+  C2_pop_density:{l:'주변 500m 인구밀도', f:p=>p.ind.C2_pop_density, fmt:v=>Math.round(v).toLocaleString()+'명/km²', hi:true, ax:'C'},
+  C3_lsta_ring:{l:'주변 500m 여름 지표온도 편차', f:p=>p.ind.C3_lsta_ring, fmt:v=>(v>0?'+':'')+v.toFixed(1)+'°C', hi:true, ax:'C'},
+};
+const statusGroup = s => /폐지/.test(s) ? 'gone' : /재확인|판별불가/.test(s) ? 'check' : 'conf';
+const STATUS_L = {conf:'장기미집행 확정', check:'재확인 필요', gone:'결정 폐지'};
+const CITY_L = {L:'장기미집행(10년↑)', U:'미집행·10년 미확인', P:'2000년 이전 결정', N:'날짜 없음'};
+const cityCol = c => hex(css({L:'--conf',U:'--check',P:'--old',N:'--gone'}[c]));
+const gradeCol = g => hex(css({'상':'--g1','중':'--g2','하':'--g3'}[g]||'--gone'));
+const typeCol = t => hex(css({'보전우선형':'--keep','조성우선형':'--build','복합형':'--mix'}[t]||'--gone'));
+const RAMP = ['#eaf2fb','#86b6ef','#2a78d6','#0d366b'].map(hex);
+const ramp = t => { t=Math.max(0,Math.min(1,t)); const x=t*3, i=Math.min(2,Math.floor(x)), f=x-i; return RAMP[i].map((c,k)=>Math.round(c+(RAMP[i+1][k]-c)*f)); };
+function pctOf(p){ if(S.ind==='score') return p.score==null?null:(p.score-minS)/(maxS-minS); return p.pct[S.ind]; }
+const ranked = P.filter(p=>p.rank).sort((a,b)=>a.rank-b.rank);
+const minS = Math.min(...ranked.map(p=>p.score)), maxS = Math.max(...ranked.map(p=>p.score));
+function fillOf(p){
+  if (S.topic==='judge') return hex(css('--'+statusGroup(p.status)));
+  if (!p.rank) return hex(css('--gone'));
+  if (S.topic==='prio') return gradeCol(p.grade);
+  const t = pctOf(p); return t==null? hex(css('--gone')) : ramp(t);
+}
+// ---------------- map ----------------
+let deckgl=null;
+function layers(){
+  const L=[];
+  if (S.bg==='sat') L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85}));
+  L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:hex(css('--muted')).concat(160), widthUnits:'pixels', getWidth:1.4}));
+  if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:c=>Math.sqrt(c.a)/1.2, radiusMinPixels:3.5, radiusMaxPixels:22,
+    getFillColor:c=>cityCol(c.cls).concat(205), getLineColor:[20,20,20,170], lineWidthMinPixels:0.8, stroked:true, pickable:true, updateTriggers:{getFillColor:S.topic}}));
+  const withPoly = P.filter(p=>p.poly);
+  if (S.d3 && S.topic!=='judge') {
+    L.push(new deck.ColumnLayer({id:'col', data:ranked, getPosition:p=>p.c, diskResolution:12, radius:110, extruded:true, elevationScale:1,
+      getElevation:p=>{const t=S.topic==='prio'?(p.score-minS)/(maxS-minS):(pctOf(p)??0); return 300+t*4200;},
+      getFillColor:p=>fillOf(p), pickable:true, updateTriggers:{getFillColor:[S.topic,S.ind], getElevation:[S.topic,S.ind]}}));
+  } else {
+    L.push(new deck.PolygonLayer({id:'parks', data:withPoly.flatMap(p=>p.poly.map(pp=>({p, ring:pp}))), getPolygon:d=>d.ring, getFillColor:d=>fillOf(d.p).concat(225),
+      getLineColor:d=>S.sel===d.p.id?[255,255,255]:[15,15,15], lineWidthUnits:'pixels', getLineWidth:d=>S.sel===d.p.id?3:1.2, pickable:true,
+      updateTriggers:{getFillColor:[S.topic,S.ind], getLineColor:S.sel, getLineWidth:S.sel}}));
+    L.push(new deck.ScatterplotLayer({id:'pdot', data:withPoly, getPosition:p=>p.c, getRadius:5, radiusUnits:'pixels', getFillColor:p=>fillOf(p),
+      getLineColor:p=>S.sel===p.id?[255,255,255]:[15,15,15], lineWidthMinPixels:1.2, stroked:true, pickable:true,
+      updateTriggers:{getFillColor:[S.topic,S.ind], getLineColor:S.sel}}));
+  }
+  return L;
+}
+function tipHtml(o){
+  if(!o) return null;
+  if (o.layer.id==='city'){ const c=o.object; return `<b>${c.sn||c.t}</b> · ${c.t}<br>${CITY_L[c.cls]} · ${(c.a/1e4).toFixed(2)}ha<br>지목 공원 ${c.j[0]}% · 임야 ${c.j[1]}% · 대지 ${c.j[2]}% · 전답 ${c.j[3]}%<br>지정고시 ${c.sd?c.sd.slice(0,4)+'.'+c.sd.slice(4,6):'미확인'} · 최근고시 ${c.dy}`; }
+  const p = o.object.p || o.object;
+  return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>${p.status}${p.rank?`<br>${p.rank}위 · 점수 ${p.score.toFixed(3)} · ${p.grade} · ${p.ptype}`:''}`;
+}
+function initMap(){
+  if (!window.deck){ document.getElementById('map').innerHTML='<div class="fallback">지도 엔진(deck.gl)을 불러오지 못했습니다(인터넷 연결 필요). 오른쪽 표는 그대로 쓸 수 있습니다.</div>'; return; }
+  deckgl = new deck.DeckGL({container:'map', initialViewState:S.view, controller:true, layers:layers(),
+    onViewStateChange:({viewState})=>{S.view=viewState;},
+    onHover:info=>{const t=document.getElementById('tip'); const h=tipHtml(info.object?info:null); if(!h){t.hidden=true;return;} t.innerHTML=h; t.hidden=false; t.style.left=(info.x+14)+'px'; t.style.top=(info.y+14)+'px';},
+    onClick:info=>{ if(!info.object) return; if(info.layer.id==='city') return; const p=info.object.p||info.object; select(p.id); },
+    getCursor:({isHovering})=>isHovering?'pointer':'grab'});
+}
+function redraw(){ if(deckgl) deckgl.setProps({layers:layers()}); legend(); panel(); }
+function flyTo(p){ if(!deckgl||!p.c) return; const z=p.area>200000?13.3:p.area>20000?14.8:16.2; deckgl.setProps({initialViewState:{...S.view, longitude:p.c[0], latitude:p.c[1], zoom:z, pitch:S.d3?45:0, transitionDuration:700, transitionInterpolator:new deck.FlyToInterpolator()}}); }
+function select(id){ S.sel=id; const p=byId[id]; if(p) flyTo(p); redraw(); }
+// ---------------- legend ----------------
+function legend(){
+  const el=document.getElementById('legend'); let h='';
+  if (S.topic==='judge'){
+    h='<h4>공고 40곳 판별</h4>'+['conf','check','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
+    h+=`<h4 style="margin-top:8px">공고 밖 청주 공원시설 (미집행 ${D.city.filter(c=>!c.site).length})</h4>`+Object.entries(CITY_L).map(([k,l])=>`<div class="row"><span class="dot" style="background:var(--${{L:'conf',U:'check',P:'old',N:'gone'}[k]})"></span>${l} (${D.city.filter(c=>!c.site&&c.cls===k).length})</div>`).join('');
+    h+=`<div class="row" style="margin-top:6px"><label><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}> 청주 전체 후보 보기</label></div><div style="color:var(--muted);margin-top:4px">원 크기 = 면적. 집행(지목 공원) ${D.csum.executed}곳은 표시 안 함</div>`;
+  } else if (S.topic==='prio'){
+    h='<h4>우선순위 등급 (39곳, 상위 1/3 = 상)</h4>'+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+'<div style="color:var(--muted);margin-top:4px">3D 높이 = 종합 점수</div>';
+  } else {
+    const m=IND[S.ind]; h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">39곳 안 백분위로 칠함</div>`;
+  }
+  el.innerHTML=h; const cb=document.getElementById('cityOn'); if(cb) cb.onchange=()=>{S.cityOn=cb.checked; redraw();};
+}
+// ---------------- panel ----------------
+const pill=(txt,varname)=>`<span class="pill" style="background:var(${varname})">${txt}</span>`;
+const typePill=t=>pill(t,{'보전우선형':'--keep','조성우선형':'--build','복합형':'--mix'}[t]||'--gone');
+const gradePill=g=>`<span class="pill" style="background:var(${{'상':'--g1','중':'--g2','하':'--g3'}[g]});color:${g==='하'?'var(--ink)':'var(--panel)'}">${g}</span>`;
+function kpis(){
+  const el=document.getElementById('kpis'); let k=[];
+  if (S.topic==='judge') k=[[P.filter(p=>statusGroup(p.status)==='conf').length+' / 40','공고 중 장기미집행 확정'],[P.filter(p=>statusGroup(p.status)==='check').length+'','재확인 (10년 미만·실시계획인가)'],
+    [Math.round(D.csum.recall_unexec*100)+'%','청주 전체 규칙의 공고 미집행 재현'],[D.csum.extra_L+'곳','공고 밖 장기미집행 후보 ('+D.csum.extra_L_area_ha+'ha)']];
+  else if (S.topic==='prio') k=[[ranked.filter(p=>p.grade==='상').length+'곳','우선(상) 공원'],[ranked.filter(p=>p.grade==='상'&&p.ptype==='보전우선형').length+' · '+ranked.filter(p=>p.grade==='상'&&p.ptype==='조성우선형').length,'우선 중 보전형 · 조성형'],
+    ['0.86~0.94','가중치 바꿀 때 순위 상관'],[ranked.filter(p=>p.stable && +p.stable.split('/')[0]>=9).length+'곳','11개 시나리오 중 9개↑ 상위 유지']];
+  else { const m=IND[S.ind]; const v=ranked.map(p=>m.f(p)).filter(x=>x!=null).sort((a,b)=>a-b); k=[[m.fmt(v[Math.floor(v.length/2)]),'중앙값'],[m.fmt(v[0])+' ~ '+m.fmt(v[v.length-1]),'범위'],[m.ax?{A:'시급성',B:'환경가치',C:'개선필요'}[m.ax]:'세 축 평균','축'],[ranked.length+'곳','대상']]; }
+  el.innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+function listHtml(){
+  let h='';
+  if (S.topic==='ind') h+='<div class="chips">'+Object.entries(IND).map(([k,m])=>`<button data-ind="${k}" aria-pressed="${S.ind===k}">${m.l.replace(' (낮을수록 우선)','')}</button>`).join('')+'</div>';
+  let arr = S.topic==='judge' ? [...P].sort((a,b)=>({conf:0,check:1,gone:2}[statusGroup(a.status)]-{conf:0,check:1,gone:2}[statusGroup(b.status)])||a.id-b.id) :
+            S.topic==='prio' ? ranked : [...ranked].sort((a,b)=>(pctOf(b)??-1)-(pctOf(a)??-1));
+  h+='<ul class="list">'+arr.map((p,i)=>{
+    let right='', meta='';
+    if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)],'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha · 실효 ${p.expiry} · ${p.status}`; }
+    else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`점수 ${p.score.toFixed(3)} · A ${p.sA.toFixed(2)} / B ${p.sB.toFixed(2)} / C ${p.sC.toFixed(2)} · 상위유지 ${p.stable}`; }
+    else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
+    const rk = S.topic==='judge' ? p.id : S.topic==='prio' ? p.rank : (i+1);
+    return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
+  return h;
+}
+function cardHtml(p){
+  const yr = p.dec_std ? `${p.dec_std} (표준데이터)` : `${p.dec_est}년 추정 (실효년도−20)`;
+  let h=`<div class="card"><button class="back" id="back">← 목록</button><h2>${p.name}</h2><div class="meta" style="color:var(--muted)">${p.type} · ${(p.area/1e4).toFixed(2)}ha · 지목 ${p.jimok} · 공고 ${p.stage}</div>
+  <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
+  <h3>판별 (C1~C4)</h3><table><tr><th>결정(기산)</th><td>${yr}</td></tr><tr><th>경과 / 실효까지</th><td>${p.yrs}년 / ${p.left}년 (실효 ${p.expiry})</td></tr>
+  <tr><th>공원조성계획 고시</th><td>${p.plan||'고시 제목에서 미확인'}</td></tr></table>`;
+  if (p.flags) h+=`<div class="note">${p.flags.split(' / ').join('\n')}</div>`;
+  if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;
+  if (p.rank){
+    h+=`<h3>우선순위 ${p.rank}위 / ${ranked.length} · 점수 ${p.score.toFixed(3)}</h3>`;
+    [['A 시급성',p.sA,'--conf'],['B 환경가치',p.sB,'--keep'],['C 개선필요',p.sC,'--build']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
+    h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
+    if (p.ecv) h+=`<h3>국토환경성평가 등급 면적</h3><div class="note">${Object.entries(p.ecv).sort().map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')}</div>`;
+    h+=`<h3>민감도 (11개 시나리오 순위)</h3><div class="note">상위 1/3 유지 ${p.stable}\n${Object.entries(p.scen).map(([k,v])=>k.replace('빼기:','−')+' '+v+'위').join(' · ')}</div>`;
+    if (p.kwh!=null) h+=`<h3>조성하면 (11번 알고리즘)</h3><table><tr><th>여름 냉방전력 저감</th><td>${Math.round(p.kwh).toLocaleString()} kWh/년</td></tr><tr><th>탄소 저감</th><td>${p.tco2} tCO₂/년</td></tr></table>`;
+  }
+  return h+'</div>';
+}
+function panel(){
+  kpis(); const b=document.getElementById('pbody'); const p=S.sel?byId[S.sel]:null;
+  b.innerHTML = p ? cardHtml(p) : listHtml();
+  b.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>select(+li.dataset.id));
+  b.querySelectorAll('[data-ind]').forEach(x=>x.onclick=()=>{S.ind=x.dataset.ind; redraw();});
+  const bk=document.getElementById('back'); if(bk) bk.onclick=()=>{S.sel=null; redraw();};
+}
+// ---------------- controls ----------------
+document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.topic; document.querySelectorAll('[data-topic]').forEach(x=>x.setAttribute('aria-pressed',x===b)); redraw();});
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{S.bg=b.dataset.bg; document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b)); redraw();});
+document.querySelectorAll('[data-3d]').forEach(b=>b.onclick=()=>{S.d3=b.dataset['3d']==='1'; document.querySelectorAll('[data-3d]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(deckgl) deckgl.setProps({initialViewState:{...S.view, pitch:S.d3?50:0, bearing:S.d3?-15:0, transitionDuration:500}}); redraw();});
+document.getElementById('sub').textContent = `기준 ${D.asof} · 공고 40곳 판별·우선순위 + 청주 전체 공원시설 ${D.csum.n_polygons}개 판별 · 공원을 누르면 오른쪽에 근거가 나옵니다`;
+document.getElementById('foot').innerHTML = '자료: V-World 2D데이터(도시계획시설 공원 LT_C_UQ162·연속지적) · 국토환경성평가지도 WebGIS 도형분석 · 토지이음 고시 · 전국도시공원정보표준데이터 · Sentinel-2·Landsat(GEE) · GHS-POP 2025 · ESA WorldCover. 판별 규칙: 국토계획법 제48조·시행령 제42조, 공원녹지법 제17조. 배경 위성사진 © V-World. 설계·결과: 정진형/12·13 문서.';
+initMap(); legend(); panel();
+</script>
+</body>
+</html>
