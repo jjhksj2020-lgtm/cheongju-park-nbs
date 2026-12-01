@@ -111,6 +111,7 @@ footer{color:var(--muted);font-size:11.5px}
 <footer id="foot"></footer>
 </div>
 <script>
+(()=>{
 const D = __DATA__;
 const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 const hex = h => { h = h.replace('#',''); if (h.length===3) h = h.split('').map(c=>c+c).join(''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
@@ -256,6 +257,7 @@ document.querySelectorAll('[data-3d]').forEach(b=>b.onclick=()=>{S.d3=b.dataset[
 document.getElementById('sub').textContent = `기준 ${D.asof} · 공고 40곳 판별·우선순위 + 청주 전체 공원시설 ${D.csum.n_polygons}개 판별 · 공원을 누르면 오른쪽에 근거가 나옵니다`;
 document.getElementById('foot').innerHTML = '자료: V-World 2D데이터(도시계획시설 공원 LT_C_UQ162·연속지적) · 국토환경성평가지도 WebGIS 도형분석 · 토지이음 고시 · 전국도시공원정보표준데이터 · Sentinel-2·Landsat(GEE) · GHS-POP 2025 · ESA WorldCover. 판별 규칙: 국토계획법 제48조·시행령 제42조, 공원녹지법 제17조. 배경 위성사진 © V-World. 설계·결과: 정진형/12·13 문서.';
 initMap(); legend(); panel();
+})();
 </script>
 </body>
 </html>
