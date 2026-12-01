@@ -17,7 +17,7 @@ const table = (hd,rows,right=[]) => `<table class="pz-t"><thead><tr>${hd.map((h,
 
 // ---------- 표지 지도 (SVG, 지도 엔진 없이) ----------
 function cityMap(){
-  const rings = D.gu.flatMap(g=>g.poly.map(pg=>({name:g.name, r:pg[0]})));
+  const rings = D.gu.map(g=>({name:g.name, r:g.poly}));
   const xs=rings.flatMap(o=>o.r.map(c=>c[0])), ys=rings.flatMap(o=>o.r.map(c=>c[1]));
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),k=Math.cos((y0+y1)/2*Math.PI/180);
   const W=420, sc=W/((x1-x0)*k), H=Math.round((y1-y0)*sc), pad=10, X=v=>pad+(v-x0)*k*sc, Y=v=>pad+(y1-v)*sc;
