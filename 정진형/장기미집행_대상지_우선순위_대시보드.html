@@ -149,20 +149,20 @@ function layers(){
   const L=[];
   if (S.bg==='sat') L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85}));
   L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:hex(css('--muted')).concat(160), widthUnits:'pixels', getWidth:1.4}));
-  if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:c=>Math.sqrt(c.a)/1.2, radiusMinPixels:3.5, radiusMaxPixels:22,
+  if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:c=>Math.sqrt(c.a)/1.2, radiusMinPixels:3, radiusMaxPixels:15,
     getFillColor:c=>cityCol(c.cls).concat(205), getLineColor:[20,20,20,170], lineWidthMinPixels:0.8, stroked:true, pickable:true, updateTriggers:{getFillColor:S.topic}}));
   const withPoly = P.filter(p=>p.poly);
   if (S.d3 && S.topic!=='judge') {
     L.push(new deck.ColumnLayer({id:'col', data:ranked, getPosition:p=>p.c, diskResolution:12, radius:110, extruded:true, elevationScale:1,
       getElevation:p=>{const t=S.topic==='prio'?(p.score-minS)/(maxS-minS):(pctOf(p)??0); return 300+t*4200;},
-      getFillColor:p=>fillOf(p), pickable:true, updateTriggers:{getFillColor:[S.topic,S.ind], getElevation:[S.topic,S.ind]}}));
+      getFillColor:p=>S.sel===p.id?[255,255,255]:fillOf(p), getLineColor:[20,20,20], pickable:true, updateTriggers:{getFillColor:[S.topic,S.ind,S.sel], getElevation:[S.topic,S.ind]}}));
   } else {
     L.push(new deck.PolygonLayer({id:'parks', data:withPoly.flatMap(p=>p.poly.map(pp=>({p, ring:pp}))), getPolygon:d=>d.ring, getFillColor:d=>fillOf(d.p).concat(225),
       getLineColor:d=>S.sel===d.p.id?[255,255,255]:[15,15,15], lineWidthUnits:'pixels', getLineWidth:d=>S.sel===d.p.id?3:1.2, pickable:true,
       updateTriggers:{getFillColor:[S.topic,S.ind], getLineColor:S.sel, getLineWidth:S.sel}}));
-    L.push(new deck.ScatterplotLayer({id:'pdot', data:withPoly, getPosition:p=>p.c, getRadius:5, radiusUnits:'pixels', getFillColor:p=>fillOf(p),
+    L.push(new deck.ScatterplotLayer({id:'pdot', data:withPoly, getPosition:p=>p.c, getRadius:p=>S.sel===p.id?9:6.5, radiusUnits:'pixels', getFillColor:p=>fillOf(p),
       getLineColor:p=>S.sel===p.id?[255,255,255]:[15,15,15], lineWidthMinPixels:1.2, stroked:true, pickable:true,
-      updateTriggers:{getFillColor:[S.topic,S.ind], getLineColor:S.sel}}));
+      updateTriggers:{getFillColor:[S.topic,S.ind], getLineColor:S.sel, getRadius:S.sel}}));
   }
   return L;
 }
@@ -181,7 +181,7 @@ function initMap(){
     getCursor:({isHovering})=>isHovering?'pointer':'grab'});
 }
 function redraw(){ if(deckgl) deckgl.setProps({layers:layers()}); legend(); panel(); }
-function flyTo(p){ if(!deckgl||!p.c) return; const z=p.area>200000?13.3:p.area>20000?14.8:16.2; deckgl.setProps({initialViewState:{...S.view, longitude:p.c[0], latitude:p.c[1], zoom:z, pitch:S.d3?45:0, transitionDuration:700, transitionInterpolator:new deck.FlyToInterpolator()}}); }
+function flyTo(p){ if(!deckgl||!p.c) return; const z=S.d3?13:(p.area>200000?13.3:p.area>20000?14.8:16.2); deckgl.setProps({initialViewState:{...S.view, longitude:p.c[0], latitude:p.c[1], zoom:z, pitch:S.d3?45:0, transitionDuration:700, transitionInterpolator:new deck.FlyToInterpolator()}}); }
 function select(id){ S.sel=id; const p=byId[id]; if(p) flyTo(p); redraw(); }
 // ---------------- legend ----------------
 function legend(){
