@@ -200,7 +200,7 @@ function select(id){ S.sel=id; const p=byId[id]; if(p) flyTo(p); redraw(); }
 function legend(){
   const el=document.getElementById('legend'); let h='';
   if (S.topic==='judge'){
-    h='<h4>판별 결과 (경계 '+P.length+'곳: 공고 40 + 공고 밖 장기미집행 41)</h4>'+['conf','cand','check','done','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
+    h='<h4>판별 결과 (경계 '+P.length+'곳: 공고 40 + 공고 밖 규칙 후보 41)</h4>'+['conf','cand','check','done','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
     h+=`<h4 style="margin-top:8px">그 밖의 미집행 공원시설 (점 ${D.city.filter(c=>!c.site).length})</h4>`+Object.entries(CITY_L).filter(([k])=>D.city.some(c=>!c.site&&c.cls===k)).map(([k,l])=>`<div class="row"><span class="dot" style="background:var(--${{L:'conf',U:'check',P:'old',N:'gone'}[k]})"></span>${l} (${D.city.filter(c=>!c.site&&c.cls===k).length})</div>`).join('');
     h+=`<div class="row" style="margin-top:6px"><label><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}> 점 보기</label></div><div style="color:var(--muted);margin-top:4px">원 크기 = 면적. 집행(지목 공원) ${D.csum.executed}곳은 표시 안 함</div>`;
   } else if (S.topic==='prio'){
@@ -219,7 +219,7 @@ const gradePill=g=>`<span class="pill" style="background:var(${{'상':'--g1','�
 function kpis(){
   const el=document.getElementById('kpis'); let k=[];
   if (S.topic==='judge') k=[[P.filter(p=>p.src==='공고'&&statusGroup(p.status)==='conf').length+' / 40','공고 중 장기미집행 확정'],[P.filter(p=>statusGroup(p.status)==='check').length+'곳','재확인 (공고 '+P.filter(p=>p.src==='공고'&&statusGroup(p.status)==='check').length+' · 공고 밖 '+P.filter(p=>p.src!=='공고'&&statusGroup(p.status)==='check').length+')'],
-    [Math.round(D.csum.recall_unexec*100)+'%','청주 전체 규칙의 공고 미집행 재현'],[D.csum.extra_L+'곳','공고 밖 장기미집행 후보 ('+D.csum.extra_L_area_ha+'ha)']];
+    [Math.round(D.csum.recall_unexec*100)+'%','청주 전체 규칙의 공고 미집행 재현'],[P.filter(p=>p.src!=='공고'&&p.rank).length+' / '+D.csum.extra_L,'공고 밖 장기미집행 (재확인 후 유지)']];
   else if (S.topic==='prio') { const W=['시급성 중시','보전 중시','기후 중시'].map(x=>D.summary.sensitivity[x].rho); k=[[ranked.filter(p=>p.grade==='상').length+'곳','우선(상) · 공고 '+ranked.filter(p=>p.grade==='상'&&p.src==='공고').length+' / 공고 밖 '+ranked.filter(p=>p.grade==='상'&&p.src!=='공고').length],[ranked.filter(p=>p.grade==='상'&&p.ptype==='보전우선형').length+' · '+ranked.filter(p=>p.grade==='상'&&p.ptype==='조성우선형').length,'우선 중 보전형 · 조성형'],
     [Math.min(...W).toFixed(2)+'~'+Math.max(...W).toFixed(2),'가중치 바꿀 때 순위 상관'],[ranked.filter(p=>p.stable && +p.stable.split('/')[0]>=9).length+'곳',NS+'개 시나리오 중 9개↑ 상위 유지']]; }
   else if (S.topic==='bud') { const B=D.bsum, pl=B.plan[SCN_L[S.scn]]; k=[[B.total_base_eok.toLocaleString()+'억','시 부담 합계 (시 직접 확보·국비 제외)'],[pl.at_risk.length+'곳','예산 때문에 실효 전에 못 끝냄'],[pl.by_2030+' / '+NR,'2030년까지 확보'],[B.rank_corr_3_vs_4.toFixed(2),'예산 넣기 전후 순위 상관']]; }
