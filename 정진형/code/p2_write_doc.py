@@ -94,11 +94,12 @@ doc = f"""## 0. 최종 — 공고 밖까지 합친 우선순위 + 예산 (2026-1
 `code/mcp/mcp_selftest.py`가 MCP 클라이언트로 `park_data_mcp.py`를 stdio로 띄워 도구 4개를 받고 호출했습니다(인증키가 없는 클라우드에서는 V-World 호출이 "키 없음"으로 끝나는 것이 정상). 팀원 PC에서 `VWORLD_KEY`·`DATA_GO_KR_KEY`를 넣으면 같은 도구가 실제 자료를 받습니다.
 
 ### 다시 만들기
-`python 정진형/code/p2_rank_all.py` → `python biz/code/biz_engine.py`(사업성, biz/out 생성) → `python 정진형/code/p2_budget.py` → `python 정진형/code/dash/p2_build_dashboard.py` → `python 정진형/code/p2_write_doc.py`
+`python 정진형/code/p2_verify_extra.py` → `python 정진형/code/p2_rank_all.py` → `python biz/code/biz_engine.py`(사업성, biz/out 생성) → `python 정진형/code/p2_budget.py` → `python 정진형/code/dash/p2_build_dashboard.py` → `python 정진형/code/p2_write_doc.py`
 """
 f = os.path.join(J, '13_대상지판별_우선순위_결과.md'); s = open(f, encoding='utf-8').read()
 a = s.index('## 0. 최종'); b = s.index('## 1. 이번에 모은 데이터')
 s = s[:a] + doc + '\n---\n\n' + s[b:]
-s = s.replace('> 최종 결과 파일: `data/p2/p2_priority_all.csv`(69곳 순위), `p2_held.csv`(순위에서 뺀 12곳)', f"> 최종 결과 파일: `data/p2/p2_priority_all.csv`({S['n_ranked']}곳 순위), `p2_budget_plan.csv`(예산 반영), `p2_held.csv`(순위에서 뺀 {S['n_held']}곳)")
+import re
+s = re.sub(r'> 최종 결과 파일: .*', f"> 최종 결과 파일: `data/p2/p2_priority_all.csv`({S['n_ranked']}곳 순위), `p2_budget_plan.csv`(예산 반영), `p2_held.csv`(순위에서 뺀 {S['n_held']}곳), `p2_extra41_verify.csv`(공고 밖 재확인), `p2_sensitivity_all.csv`, `p2_summary_all.json` (1차: `p2_priority.csv` 등)", s, count=1)
 s = s.replace("`code/p2_rank_all.py`(최종 순위)", "`code/p2_rank_all.py`(필요성 순위) → `code/p2_budget.py`(예산)")
 open(f, 'w', encoding='utf-8').write(s); print('ok', len(s))
