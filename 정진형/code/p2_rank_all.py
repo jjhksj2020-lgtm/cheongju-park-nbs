@@ -24,6 +24,13 @@ EC = json.load(open(os.path.join(P, 'p2_ecvam2.json'), encoding='utf-8'))['parks
 def g12(d):
     t = sum(d.values()); return (d.get('1등급', 0) + d.get('2등급', 0)) / t if t else None
 eff = {r['name']: r for r in csv.DictReader(open(os.path.join(D, 'e4_park_energy.csv'), encoding='utf-8-sig'))}
+# 토지대장 지목(V-World getPossessionAttr) — 공고 밖 공원의 C3 재점검 (연속지적 지번 끝 글자보다 최신·공식)
+LAND = {}
+if os.path.exists(os.path.join(P, 'p2_extra41_land.txt')):
+    for l in open(os.path.join(P, 'p2_extra41_land.txt'), encoding='utf-8'):
+        if l.startswith('#') or not l.strip(): continue
+        k, A, b = l.strip().split('=', 2); r = [x.split(',') for x in b.split(';') if x]
+        T = sum(int(x[0]) for x in r); LAND[int(k)] = sum(int(x[0]) for x in r if x[2] == '공원') / T if T else 0
 rows, held = [], []
 for c in rd('p2_candidates.csv'):
     sid = int(c['site_id']); key = f's{sid}'
@@ -43,6 +50,8 @@ for c in rd('p2_cheongju_candidates.csv'):
     rec = dict(uid=key, source='공고 밖 후보', name=nm, type=c['type'], area_m2=float(c['area_m2']), status='장기미집행 후보(공고 밖)',
                years=REF - dec, dec_basis=(f"표준데이터 {c['std_date']}" if c['std_date'] else '') + (' · ' if c['std_date'] else '') + f"V-World 최근고시 {c['vw_last_gosi']} (결정은 그 이전 → 경과연수 하한)",
                flags=f"지목 공원 {c['jimok_park']}% · 임야 {c['jimok_forest']}% · 대지 {c['jimok_site']}% · 전답 {c['jimok_farm']}% · 도로 {c['jimok_road']}%")
+    if LAND.get(i, 0) >= 0.5:  # C3: 토지대장 지목이 이미 '공원' → 조성 완료(집행)일 가능성 → 순위에서 뺌
+        rec['status'] = f"재확인(토지대장 지목 공원 {LAND[i]:.0%} → 조성 완료 가능)"; held.append(rec); continue
     if REF - dec >= 20:  # C4: 결정 후 20년이 지났는데 아직 결정이 살아 있음 → 실효되지 않은 이유(실시계획인가·재결정 등) 확인 전에는 순위에 넣지 않음
         rec['status'] = '재확인(결정 20년 경과·존속 → 실시계획인가 등 확인)'; held.append(rec); continue
     rows.append((rec, G2[i], EC[key]))

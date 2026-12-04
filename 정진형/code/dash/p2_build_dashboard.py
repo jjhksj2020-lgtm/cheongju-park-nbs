@@ -15,6 +15,8 @@ gosi = json.load(open(os.path.join(P, 'p2_gosi_evidence.json'), encoding='utf-8'
 summ = json.load(open(os.path.join(P, 'p2_summary_all.json'), encoding='utf-8'))
 csum = json.load(open(os.path.join(P, 'p2_cheongju_summary.json'), encoding='utf-8'))
 ccand = {r['idx']: r for r in rd(os.path.join(P, 'p2_cheongju_candidates.csv'))}
+bud = {r['uid']: r for r in rd(os.path.join(P, 'p2_budget_plan.csv'))} if os.path.exists(os.path.join(P, 'p2_budget_plan.csv')) else {}
+bsum = json.load(open(os.path.join(P, 'p2_budget_summary.json'), encoding='utf-8')) if bud else None
 mcplog = json.load(open(os.path.join(D, 'raw', 'mcp_selftest_log.json'), encoding='utf-8'))
 def dec(s):
     v = list(map(int, s.split(','))); x, y = v[0], v[1]; pts = [[x / 1e5, y / 1e5]]
@@ -33,7 +35,13 @@ def prio(uid):
         sA=num(p.get('s_A')), sB=num(p.get('s_B')), sC=num(p.get('s_C')),
         ind={k: num(p.get(k)) for k in IK} if p else {}, pct={k: num(p.get('p_' + k)) for k in IK} if p else {},
         stable=s.get('top_third_in', ''), scen={k: s[k] for k in s if k not in ('uid', 'name', 'base_rank', 'top_third_in')} if s else {},
-        ecv=e.get('ecvam'), eco=e.get('eco'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')))
+        ecv=e.get('ecvam'), eco=e.get('eco'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')), bud=budget(uid))
+def budget(uid):
+    b = bud.get(uid)
+    if not b: return None
+    return dict(r4=int(b['rank4']), r4t=int(b['rank4_in_type']), s4=float(b['score4']), g4=b['grade4'], sD=float(b['s_D']), base=float(b['city_base_eok']), lo=float(b['city_low_eok']), hi=float(b['city_high_eok']),
+        m2=int(b['krw_per_m2']), comp=float(b['comp_base_eok']), cons=float(b['cons_base_eok']), ex=int(b['expired_now']), sp=int(b['special']), ps=num(b['private_share']), lp=num(b['land_price']), src=b['cost_src'], dl=int(b['deadline']), dlb=b['deadline_basis'], dg=b['deadline_group'],
+        y={k[5:]: int(b[k]) for k in b if k.startswith('year_')}, ok={k[3:]: int(b[k]) for k in b if k.startswith('ok_')})
 parks = []
 for sid, c in sorted(cand.items(), key=lambda kv: int(kv[0])):
     g = geom.get(sid); ring = g[5] if g else None
@@ -58,7 +66,7 @@ for r in L[-1].split(';'):
                      sd=v[12], sn=v[13], site=v[14], cls=v[15]))
 man = json.load(open(os.path.join(R, 'biz/data/map/img/manifest.json')))
 sat = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(R, 'biz/data/map/img/citySat.jpg'), 'rb').read()).decode()
-DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog)
+DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, bsum=bsum)
 tpl = open(os.path.join(H, 'p2_dashboard_template.html'), encoding='utf-8').read()
 out = os.path.join(J, '장기미집행_대상지_우선순위_대시보드.html')
 open(out, 'w', encoding='utf-8').write(tpl.replace('__DATA__', json.dumps(DATA, ensure_ascii=False, separators=(',', ':'))))
