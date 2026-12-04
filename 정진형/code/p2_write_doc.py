@@ -13,6 +13,7 @@ def tbl(rows):
     return '\n'.join(L)
 ty = lambda t: [x for x in r if x['priority_type'] == t]
 hx = [x for x in h if x['source'] != '공고']
+V = rd('p2_extra41_verify.csv')
 sens = S['sensitivity']
 plan = '\n'.join(f"| {k} | {len(v['at_risk'])} | {v['by_2030']} / {B['n']} | {v['finish_year']} | {', '.join(v['at_risk'][:8])}{' 외' if len(v['at_risk'])>8 else ''} |" for k, v in B['plan'].items())
 doc = f"""## 0. 최종 — 공고 밖까지 합친 우선순위 + 예산 (2026-12-04 갱신, 이 절이 1~8절보다 우선)
@@ -21,8 +22,26 @@ doc = f"""## 0. 최종 — 공고 밖까지 합친 우선순위 + 예산 (2026-1
 
 **대상**: 공고 장기미집행 {S['n_notice']}곳 + 공고 밖 장기미집행 {S['n_extra']}곳 = **{S['n_ranked']}곳**. 순위에서 뺀 곳 {S['n_held']}곳(`p2_held.csv`):
 - 공고 8곳: 10년 미만 5, 실시계획인가 2, 결정 폐지 1
-- 공고 밖 {len(hx)}곳: 토지대장 지목이 이미 "공원"(조성 완료 가능) {sum(1 for x in hx if '토지대장' in x['status'])}곳 — {', '.join(x['name'] for x in hx if '토지대장' in x['status'])} / 결정 후 20년 넘었는데 결정 존속 {sum(1 for x in hx if '20년' in x['status'])}곳 — {', '.join(x['name'] for x in hx if '20년' in x['status'])}
-- 2026-12-04: 공고 밖 41곳의 토지대장(V-World 토지소유정보) 지목으로 C3를 다시 봤더니, 연속지적 지번으로는 미집행이던 곳 중 위 6곳이 지목 "공원"이었습니다. 앞서 조성 1·2위였던 낙원공원(91호)·수변공원5가 여기에 들어 순위에서 빠졌습니다. 공고 40곳은 토지대장 결과가 기존 판별과 같았습니다(어린이공원194 공원 100%, 근린공원8 45%).
+- 공고 밖 {len(hx)}곳: 이미 조성·이용(제외) {sum(1 for x in hx if x['status'].startswith('제외'))}곳, 재확인 {sum(1 for x in hx if x['status'].startswith('재확인'))}곳 — 아래 "공고 밖 재확인" 표
+
+### 공고 밖 41곳 재확인 (2026-12-04)
+공고 40곳은 청주시가 장기미집행으로 확인한 목록이지만, 공고 밖은 연속지적 지목 규칙으로 찾은 곳이라 네 가지로 다시 확인했습니다(`code/p2_verify_extra.py`, 결과 `data/p2/p2_extra41_verify.csv`).
+
+| 확인 | 자료 | 규칙 | 걸린 곳 |
+|---|---|---|--:|
+| V1 토지대장 지목 | V-World 토지소유정보(getPossessionAttr) | 지목 "공원" ≥ 50% → 조성 완료 | {sum(1 for x in V if x['verdict']=='제외' and '토지대장' in x['reason'])} |
+| V2 현재 이용상황 | V-World 토지특성(2026 이용상황) | "공원등"+"운동장등" ≥ 50% → 이미 공원 | {sum(1 for x in V if x['verdict']=='제외' and '이용상황' in x['reason'])} |
+| V3 최근 고시 | V-World 도시계획시설 고시번호 → 토지이음 | 도시개발·재개발 사업 고시 → 사업자 조성 가능 | {sum(1 for x in V if '개발사업' in x['reason'])} |
+| V4 결정 시점 | 표준데이터·V-World | 20년 넘었는데 존속 → 실효 안 된 이유 확인 | {sum(1 for x in V if '년↑인데' in x['reason'])} |
+
+- V2 기준 검증: 공고 미집행 공원(사업성 파트 토지특성 자료)은 이용상황 "공원등"이 모두 0%, 이미 조성된 중앙공원이 섞인 근린공원8만 51%.
+- 결과: 41곳 중 **{sum(1 for x in V if x['verdict']=='유지')}곳 유지**, 제외 {sum(1 for x in V if x['verdict']=='제외')}곳, 재확인 {sum(1 for x in V if x['verdict']=='재확인')}곳.
+
+| 공원 | 판정 | 근거 | 참고 |
+|---|---|---|---|
+""" + '\n'.join(f"| {x['name']}(idx{x['idx']}) | {x['verdict']} | {x['reason']} | {x['note']} |" for x in V if x['verdict'] != '유지') + f"""
+
+유지된 곳 중 주의: """ + '; '.join(f"{x['name']}(idx{x['idx']}) {x['note']}" for x in V if x['verdict'] == '유지' and ('조각' in x['note'] or '일부 조성' in x['note'])) + f"""
 
 ### 평가 기준과 자료
 | 축 | 지표 | 자료 |

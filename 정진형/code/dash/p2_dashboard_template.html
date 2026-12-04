@@ -11,7 +11,7 @@
 /* 통합 지도(total/)와 같은 작업대 레이아웃: 왼쪽 큰 지도, 오른쪽 조서 패널 */
 :root{
   --bg:#eef1ef; --panel:#ffffff; --ink:#18201c; --muted:#5b6660; --line:#d3dad5; --soft:#e4e9e6; --map:#e6ebe8;
-  --conf:#b14f3c; --check:#d08a1e; --gone:#9aa39e; --old:#1f5f8b; --cand:#7a3e9d;
+  --conf:#b14f3c; --check:#d08a1e; --gone:#9aa39e; --old:#1f5f8b; --cand:#7a3e9d; --done:#5f8a6e;
   --keep:#3f8f5b; --build:#d08a1e; --mix:#1f5f8b;
   --g1:#4f2a0a; --g2:#9b5a16; --g3:#f3e3b8; --y1:#0d366b; --y2:#2a78d6; --y3:#86b6ef; --y4:#c9dcf3; --y5:#eef3f9;
   --accent:#1f5f8b;
@@ -20,7 +20,7 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#111614; --panel:#171e1b; --ink:#e5ece8; --muted:#9aa8a1; --line:#2b3531; --soft:#1f2824; --map:#141a17;
-  --conf:#e37f69; --check:#f0ae45; --gone:#6b7570; --old:#5aa6dc; --cand:#c18be0; --keep:#6cc38a; --build:#f0ae45; --mix:#5aa6dc;
+  --conf:#e37f69; --check:#f0ae45; --gone:#6b7570; --old:#5aa6dc; --cand:#c18be0; --done:#8fbf9f; --keep:#6cc38a; --build:#f0ae45; --mix:#5aa6dc;
   --g1:#ffe2a6; --g2:#d39a3a; --g3:#3a2f17; --accent:#5aa6dc; color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -130,8 +130,8 @@ const IND = {
   C2_pop_density:{l:'주변 500m 인구밀도', f:p=>p.ind.C2_pop_density, fmt:v=>Math.round(v).toLocaleString()+'명/km²', hi:true, ax:'C'},
   C3_lsta_ring:{l:'주변 500m 여름 지표온도 편차', f:p=>p.ind.C3_lsta_ring, fmt:v=>(v>0?'+':'')+v.toFixed(1)+'°C', hi:true, ax:'C'},
 };
-const statusGroup = s => /폐지/.test(s) ? 'gone' : /재확인|판별불가/.test(s) ? 'check' : /후보/.test(s) ? 'cand' : 'conf';
-const STATUS_L = {conf:'장기미집행 확정(공고)', cand:'장기미집행 후보(공고 밖)', check:'재확인 필요', gone:'결정 폐지'};
+const statusGroup = s => /폐지/.test(s) ? 'gone' : /^제외/.test(s) ? 'done' : /재확인|판별불가/.test(s) ? 'check' : /후보/.test(s) ? 'cand' : 'conf';
+const STATUS_L = {conf:'장기미집행 확정(공고)', cand:'장기미집행 후보(공고 밖)', check:'재확인 필요', done:'이미 조성·이용(제외)', gone:'결정 폐지'};
 const srcTag = p => p.src==='공고'?'':'<span class="src">공고 밖</span>';
 const CITY_L = {L:'장기미집행(10년↑)', U:'미집행·10년 미확인', P:'2000년 이전 결정', N:'날짜 없음'};
 const cityCol = c => hex(css({L:'--conf',U:'--check',P:'--old',N:'--gone'}[c]));
@@ -200,7 +200,7 @@ function select(id){ S.sel=id; const p=byId[id]; if(p) flyTo(p); redraw(); }
 function legend(){
   const el=document.getElementById('legend'); let h='';
   if (S.topic==='judge'){
-    h='<h4>판별 결과 (경계 '+P.length+'곳: 공고 40 + 공고 밖 장기미집행 41)</h4>'+['conf','cand','check','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
+    h='<h4>판별 결과 (경계 '+P.length+'곳: 공고 40 + 공고 밖 장기미집행 41)</h4>'+['conf','cand','check','done','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
     h+=`<h4 style="margin-top:8px">그 밖의 미집행 공원시설 (점 ${D.city.filter(c=>!c.site).length})</h4>`+Object.entries(CITY_L).filter(([k])=>D.city.some(c=>!c.site&&c.cls===k)).map(([k,l])=>`<div class="row"><span class="dot" style="background:var(--${{L:'conf',U:'check',P:'old',N:'gone'}[k]})"></span>${l} (${D.city.filter(c=>!c.site&&c.cls===k).length})</div>`).join('');
     h+=`<div class="row" style="margin-top:6px"><label><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}> 점 보기</label></div><div style="color:var(--muted);margin-top:4px">원 크기 = 면적. 집행(지목 공원) ${D.csum.executed}곳은 표시 안 함</div>`;
   } else if (S.topic==='prio'){
@@ -229,7 +229,7 @@ function kpis(){
 function listHtml(){
   let h='';
   if (S.topic==='ind') h+='<div class="chips">'+Object.entries(IND).map(([k,m])=>`<button data-ind="${k}" aria-pressed="${S.ind===k}">${m.l.replace(' (낮을수록 우선)','')}</button>`).join('')+'</div>';
-  const ORD={conf:0,cand:1,check:2,gone:3};
+  const ORD={conf:0,cand:1,check:2,done:3,gone:4};
   if (S.topic==='bud') h+='<div class="chips">'+SCN.map(k=>`<button data-scn="${k}" aria-pressed="${S.scn===k}">${SCN_L[k]}</button>`).join('')+'</div>';
   if (S.topic!=='judge') h+='<div class="chips">'+[['all','전체'],['공고','공고'],['공고 밖 후보','공고 밖']].map(([k,l])=>`<button data-fsrc="${k}" aria-pressed="${S.fsrc===k}">${l}</button>`).join('')+'<span style="width:8px"></span>'+[['all','모든 유형'],['보전우선형','보전'],['조성우선형','조성'],['복합형','복합']].map(([k,l])=>`<button data-ftype="${k}" aria-pressed="${S.ftype===k}">${l}</button>`).join('')+'</div>';
   const keep = p => (S.fsrc==='all'||p.src===S.fsrc) && (S.ftype==='all'||p.ptype===S.ftype);
@@ -243,7 +243,7 @@ function listHtml(){
     else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
     const rk = S.topic==='judge' ? p.id : S.topic==='prio' ? p.rank : (i+1);
     return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
-  if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위에서 뺀 곳 ${heldP.length} — 법정 장기미집행인지 먼저 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${p.status}</div></span><span>${pill(statusGroup(p.status)==='gone'?'폐지':'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
+  if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위에서 뺀 곳 ${heldP.length} — 법정 장기미집행인지 먼저 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${p.status}</div></span><span>${pill({gone:'폐지',done:'조성됨'}[statusGroup(p.status)]||'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
   return h;
 }
 function cardHtml(p){
@@ -258,7 +258,8 @@ function cardHtml(p){
   h=`<div class="card"><button class="back" id="back">← 목록</button><h2>${p.name}</h2><div class="meta" style="color:var(--muted)">공고 밖 · ${p.type} · ${(p.area/1e4).toFixed(2)}ha</div>
   <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
   <h3>판별 (C1~C4)</h3><table><tr><th>C1 경계</th><td>V-World 도시계획시설(공원) 있음</td></tr><tr><th>C2 결정 시점</th><td>${p.dec_basis}</td></tr><tr><th>경과</th><td>${p.yrs}년 이상</td></tr><tr><th>C3 지목</th><td>${p.jimok}</td></tr><tr><th>C4 실효</th><td>${p.yrs>=20?'20년 경과인데 결정 존속 → 실효되지 않은 이유 확인 필요':'결정 시점이 정확하지 않아 실효년도 미확정 (공고 대상 여부 시청 확인)'}</td></tr></table>
-  <div class="note">청주시 공고(제2026-2004호)에 없는 곳. 경과연수는 하한값(실제 결정은 더 이를 수 있음).</div>`;
+  <div class="note">청주시 공고(제2026-2004호)에 없는 곳. 경과연수는 하한값(실제 결정은 더 이를 수 있음).</div>
+  ${p.ver?`<h3>재확인 (공고 밖) — ${p.ver.verdict}</h3><table><tr><th>토지대장 지목 공원</th><td>${Math.round(p.ver.jimok_park*100)}%</td></tr><tr><th>이용상황 공원·운동장</th><td>${Math.round(p.ver.use_park*100)}% (가장 많은 것: ${p.ver.use_main})</td></tr><tr><th>최근 고시</th><td>${p.ver.last_gosi}${p.ver.gosi_title&&p.ver.gosi_title!=='-'?' · '+p.ver.gosi_title:''}</td></tr></table>${p.ver.reason||p.ver.note?`<div class="note">${[p.ver.reason,p.ver.note].filter(Boolean).join('\n')}</div>`:''}`:''}`;
   }
   if (p.flags) h+=`<div class="note">${p.flags.split(' / ').join('\n')}</div>`;
   if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;

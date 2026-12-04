@@ -15,6 +15,7 @@ gosi = json.load(open(os.path.join(P, 'p2_gosi_evidence.json'), encoding='utf-8'
 summ = json.load(open(os.path.join(P, 'p2_summary_all.json'), encoding='utf-8'))
 csum = json.load(open(os.path.join(P, 'p2_cheongju_summary.json'), encoding='utf-8'))
 ccand = {r['idx']: r for r in rd(os.path.join(P, 'p2_cheongju_candidates.csv'))}
+ver = {r['idx']: r for r in rd(os.path.join(P, 'p2_extra41_verify.csv'))}
 bud = {r['uid']: r for r in rd(os.path.join(P, 'p2_budget_plan.csv'))} if os.path.exists(os.path.join(P, 'p2_budget_plan.csv')) else {}
 bsum = json.load(open(os.path.join(P, 'p2_budget_summary.json'), encoding='utf-8')) if bud else None
 mcplog = json.load(open(os.path.join(D, 'raw', 'mcp_selftest_log.json'), encoding='utf-8'))
@@ -53,7 +54,8 @@ for sid, c in sorted(cand.items(), key=lambda kv: int(kv[0])):
 for k, ring in sorted(xgeom.items(), key=lambda kv: int(kv[0])):
     uid = 'c' + k; p = pri.get(uid) or held.get(uid); cc = ccand[k]
     parks.append(dict(id=1000 + int(k), src='공고 밖 후보', name=p['name'], type=p['type'], area=int(float(p['area_m2'])), jimok=p['flags'], yrs=int(p['years']),
-        dec_basis=p['dec_basis'], status=p['status'], flags='', vw=cc['vw_last_gosi'], std=cc['std_date'], poly=rnd(ring), c=cen(ring), gosi=[], **prio(uid)))
+        dec_basis=p['dec_basis'], status=p['status'], flags='', vw=cc['vw_last_gosi'], std=cc['std_date'], poly=rnd(ring), c=cen(ring), gosi=[],
+        ver={k2: ver[k][k2] for k2 in ('verdict', 'reason', 'note', 'jimok_park', 'use_park', 'use_main', 'last_gosi', 'gosi_title')}, **prio(uid)))
 TY = ['근린공원', '어린이공원', '소공원', '문화공원', '체육공원', '묘지공원', '공원']
 L = [l for l in open(os.path.join(P, 'p2_cheongju_parks_unexec.txt'), encoding='utf-8').read().split('\n') if l and not l.startswith('#')]
 xi = set(int(k) for k in xgeom)

@@ -4,7 +4,7 @@ const D = window.D, P = D.parks, C = D.city, S = D.summary, CS = D.csum, BS = D.
 const $ = id => document.getElementById(id);
 const nf = v => v==null?'—':Math.round(v).toLocaleString('ko-KR');
 const pc = v => Math.round(v*100)+'%';
-const grp = s => /폐지/.test(s)?'gone':/재확인|판별불가/.test(s)?'check':/후보/.test(s)?'cand':'conf';
+const grp = s => /폐지/.test(s)?'gone':/^제외/.test(s)?'done':/재확인|판별불가/.test(s)?'check':/후보/.test(s)?'cand':'conf';
 const ranked = P.filter(p=>p.rank).sort((a,b)=>a.rank-b.rank), held = P.filter(p=>!p.rank);
 const NP = P.filter(p=>p.src==='공고'), XP = P.filter(p=>p.src!=='공고'), NR = ranked.length, NS = Object.keys(S.sensitivity).length;
 const srcT = p => p.src==='공고'?'':' <small style="color:#7a3e9d">공고 밖</small>';
@@ -25,14 +25,14 @@ function cityMap(){
   const W=420, sc=W/((x1-x0)*k), H=Math.round((y1-y0)*sc), pad=10, X=v=>pad+(v-x0)*k*sc, Y=v=>pad+(y1-v)*sc;
   const path=r=>'M'+r.map(c=>X(c[0]).toFixed(1)+','+Y(c[1]).toFixed(1)).join('L')+'Z';
   const cen=r=>[r.reduce((a,c)=>a+c[0],0)/r.length, r.reduce((a,c)=>a+c[1],0)/r.length];
-  const col={conf:'#c4623a',check:'#c27a12',gone:'#b0aca2',cand:'#7a3e9d'};
+  const col={conf:'#c4623a',check:'#c27a12',gone:'#b0aca2',cand:'#7a3e9d',done:'#5f8a6e'};
   const cityDots=XP.filter(p=>p.c).map(p=>`<circle cx="${X(p.c[0]).toFixed(1)}" cy="${Y(p.c[1]).toFixed(1)}" r="3.2" fill="#fff" stroke="${col[grp(p.status)]}" stroke-width="1.5"><title>${p.name} · ${p.status}</title></circle>`).join('');
   const dots=NP.filter(p=>p.c).map(p=>`<circle cx="${X(p.c[0]).toFixed(1)}" cy="${Y(p.c[1]).toFixed(1)}" r="4.4" fill="${col[grp(p.status)]}" stroke="#fff" stroke-width="1.4"><title>${p.name} · ${p.status}</title></circle>`).join('');
   return `<svg viewBox="0 0 ${W+pad*2} ${H+pad*2}" role="img" aria-label="청주시 구 경계와 공고 공원·추가 후보 위치">
    ${rings.map((o,i)=>`<path d="${path(o.r)}" fill="${['#eef1ec','#e8ece6','#f1f2ee','#e9ede8'][i%4]}" stroke="#9aa39b" stroke-width=".8"/>`).join('')}
    ${rings.map(o=>{const c=cen(o.r);return `<text x="${X(c[0]).toFixed(0)}" y="${Y(c[1]).toFixed(0)}" text-anchor="middle" font-size="13" font-weight="700" fill="#9aa39b">${o.name}</text>`}).join('')}
    ${cityDots}${dots}</svg>
-   <div class="lg"><span><i style="background:#c4623a"></i>공고 · 장기미집행 확정</span><span><i style="background:#c27a12"></i>공고 · 재확인</span><span><i style="background:#fff;border:1.5px solid #7a3e9d"></i>공고 밖 장기미집행</span></div>`;
+   <div class="lg"><span><i style="background:#c4623a"></i>공고 · 장기미집행 확정</span><span><i style="background:#c27a12"></i>공고 · 재확인</span><span><i style="background:#fff;border:1.5px solid #7a3e9d"></i>공고 밖 장기미집행</span><span><i style="background:#fff;border:1.5px solid #5f8a6e"></i>공고 밖 · 이미 조성</span></div>`;
 }
 const nConf=NP.filter(p=>grp(p.status)==='conf').length, nCheck=NP.filter(p=>grp(p.status)==='check').length, nGone=NP.filter(p=>grp(p.status)==='gone').length;
 const xRank=XP.filter(p=>p.rank).length, xHeld=XP.filter(p=>!p.rank).length;
@@ -48,7 +48,7 @@ const pIntro = `<div class="pz-hero"><div>
   ${kpi('청주 공원시설',CS.n_polygons,'개','V-World 도시계획시설(공원) 경계')}
   ${kpi('그중 미집행',CS.unexecuted,'개',`지목이 아직 공원이 아님 · 집행 ${CS.executed}개`)}
   ${kpi('공고 40곳 중 장기미집행 확정',nConf,'곳',`재확인 ${nCheck} · 결정 폐지 ${nGone}`,true)}
-  ${kpi('공고 밖 장기미집행 후보',CS.extra_L,'곳',`약 ${CS.extra_L_area_ha}ha · 공고에 없음`)}
+  ${kpi('공고 밖 장기미집행',xRank,'곳',`규칙으로 찾은 ${CS.extra_L}곳 중 재확인 후 · 공고에 없음`)}
 </div>
 <div class="pz-divider"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">두 가지 과제</div><h2 class="pz-h2">교수님 피드백을 두 단계로 나눴습니다</h2>
 <div class="pz-lenses pz-order" style="grid-template-columns:repeat(${BS?4:3},minmax(0,1fr))">
@@ -99,7 +99,7 @@ ${dash('judge',3,'색 = 판별 결과 · 보라 = 공고 밖 장기미집행 · 
   ${kpi('청주 공원시설 중 미집행',CS.unexecuted,'개',`485개 중 · 장기미집행(10년↑) ${CS.classes['장기미집행(10년↑)']}개`)}
   ${kpi('공고 미집행 재현',pc(CS.recall_unexec),'',`지목 규칙만으로 공고 ${nVal}곳 중 ${Math.round(CS.recall_unexec*nVal)}곳`,true)}
   ${kpi('10년 이상까지 확정',pc(CS.recall_L),'',`놓친 곳 = 최근 변경고시로 날짜가 갱신된 곳`)}
-  ${kpi('공고 밖 장기미집행',CS.extra_L,'곳',`순위 ${xRank} · 재확인 ${xHeld} (20년 넘었는데 결정 존속)`)}
+  ${kpi('공고 밖 장기미집행',`${xRank} / ${CS.extra_L}`,'곳',`이미 조성 ${XP.filter(p=>grp(p.status)==='done').length} · 재확인 ${XP.filter(p=>grp(p.status)==='check').length}`)}
 </div>
 <div class="pz-res"><div>
   <p class="pz-sub">공고 40곳 판정</p><p class="pz-cap">공고는 입력이 아니라 정답지 — 규칙과 다른 곳은 근거를 따로 확인했습니다</p>
@@ -110,9 +110,14 @@ ${dash('judge',3,'색 = 판별 결과 · 보라 = 공고 밖 장기미집행 · 
    ['결정 폐지',nGone,'어린이공원152 — 2026-05-15 제2026-236호 우암동 205-1 일원 공원 결정 폐지']],[1])}
 </div><div class="pz-take" style="--tc:#c4623a"><div class="h">해석</div>
   <p>공고 40곳 중 <b>${nConf}곳</b>이 법령 조건을 모두 만족하는 장기미집행입니다. <b>${nCheck+nGone}곳</b>은 이미 사업이 시작됐거나, 10년이 안 됐거나, 결정이 폐지돼 따로 다뤄야 합니다.</p>
-  <p>청주 전체로 넓히면 공고에 없는 장기미집행이 <b>${CS.extra_L}곳(${CS.extra_L_area_ha}ha)</b> 더 나옵니다. 이 중 <b>${xRank}곳</b>은 공고 공원과 같은 지표로 순위에 넣었고, <b>${xHeld}곳</b>은 순위에서 뺐습니다: 토지대장 지목이 이미 "공원"인 곳 ${XP.filter(p=>/토지대장/.test(p.status)).length}곳(${XP.filter(p=>/토지대장/.test(p.status)).map(p=>p.name).slice(0,3).join('·')} 등 — 조성 완료 가능), 결정 후 20년이 넘었는데 결정이 살아 있는 곳 ${XP.filter(p=>/20년/.test(p.status)).length}곳(${XP.filter(p=>/20년/.test(p.status)).map(p=>p.name).join('·')}).</p>
+  <p>청주 전체로 넓히면 공고에 없는 장기미집행이 <b>${CS.extra_L}곳(${CS.extra_L_area_ha}ha)</b> 더 나옵니다. 공고 밖은 시가 확인한 목록이 아니라서 <b>토지대장 지목·현재 이용상황·최근 고시·결정 시점</b>으로 41곳을 다시 확인했습니다. 그 결과 <b>${xRank}곳만 장기미집행으로 유지</b>해 순위에 넣었고, <b>${XP.filter(p=>grp(p.status)==='done').length}곳은 이미 조성됐거나 공원으로 쓰이는 곳</b>(문암생태공원·호미골 체육공원 등)이라 제외, <b>${XP.filter(p=>grp(p.status)==='check').length}곳은 재확인</b>(개발사업 구역 안 ${XP.filter(p=>/개발사업/.test(p.status)).length}곳, 20년 경과 존속 ${XP.filter(p=>/년↑인데/.test(p.status)).length}곳)으로 돌렸습니다.</p>
 </div></div>
 ${more('공고 밖 장기미집행 큰 곳 10',table(['공원','유형','면적(ha)','판별','지목'],[...extra].sort((a,b)=>b.area-a.area).slice(0,10).map(p=>[p.name,p.type,(p.area/1e4).toFixed(1),p.rank?p.rank+'위':'재확인',p.jimok.replace(/ · 도로.*/,'')]),[2]))}
+${more('공고 밖 41곳 재확인 — 무엇으로 확인했나',`<p class="pz-cap">공고 40곳에서 먼저 기준을 검증: 공고 미집행 공원은 이용상황 "공원등"이 모두 0%, 이미 조성된 중앙공원이 섞인 근린공원8만 51%</p>`+table(['확인','자료','규칙','걸린 곳'],[
+ ['V1 토지대장 지목','V-World 토지소유정보(getPossessionAttr)','지목 "공원" ≥ 50% → 조성 완료',XP.filter(p=>/토지대장/.test(p.status)).length],
+ ['V2 현재 이용상황','V-World 토지특성(2026 이용상황)','"공원등"+"운동장등" ≥ 50% → 이미 공원',XP.filter(p=>/이용상황/.test(p.status)).length],
+ ['V3 최근 고시','V-World 도시계획시설 고시번호 → 토지이음 고시','도시개발·재개발 사업 고시 → 사업자 조성 가능',XP.filter(p=>/개발사업/.test(p.status)).length],
+ ['V4 결정 시점','표준데이터·V-World','20년 넘었는데 존속 → 실효 안 된 이유 확인',XP.filter(p=>/년↑인데/.test(p.status)).length]],[3])+table(['공원','판정','근거'],XP.filter(p=>!p.rank).map(p=>[p.name,grp(p.status)==='done'?'제외':'재확인',p.status.replace(/^(제외|재확인)\(|\)$/g,'')])))}
 ${more('문턱값 근거 — 지목 50%는 왜 괜찮나',(()=>{const J=S.jimok_threshold, hb=J.hist_0_to_1_by_0_1||J['hist_0_to_1_by_0.1'];const mx=Math.max(...hb);return `<p class="pz-cap">공원 경계 안 표본점 중 지목이 "공원"인 비율의 분포 (청주 공원시설 485개)</p><div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0">${hb.map((v,i)=>`<div title="${i*10}%: ${v}개" style="flex:1;background:${i<5?'#c4623a':'#3a7d5c'};height:${Math.max(2,Math.sqrt(v/mx)*86)}px;border-radius:3px 3px 0 0"></div>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--pz-ink2)"><span>0% (미집행)</span><span>50%</span><span>100% (조성 완료)</span></div>`+table(['문턱','집행으로 보는 수','공고 미집행 재현'],[['10%',J['0.1'],J.notice_unexec_all],['30%',J['0.3'],J.notice_unexec_all],['<b>50% (사용)</b>','<b>'+J['0.5']+'</b>',J.notice_unexec_all],['70%',J['0.7'],J.notice_unexec_all],['90%',J['0.9'],J.notice_unexec_all]],[1,2])+`<div class="pz-note">대부분 0% 또는 100%에 몰려 있고(막대 높이는 제곱근 축), 중간은 ${hb.slice(1,10).reduce((a,b)=>a+b,0)}개뿐입니다. 문턱을 10~90%로 바꿔도 집행 수는 ${J['0.9']}~${J['0.1']}개, 공고 미집행 재현은 항상 ${J.notice_unexec_all}이라 50%라는 선택이 결과를 좌우하지 않습니다.</div>`})())}
 </section>`;
 
