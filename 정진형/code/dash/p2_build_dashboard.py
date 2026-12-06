@@ -56,6 +56,48 @@ for k, ring in sorted(xgeom.items(), key=lambda kv: int(kv[0])):
     parks.append(dict(id=1000 + int(k), src='공고 밖 후보', name=p['name'], type=p['type'], area=int(float(p['area_m2'])), jimok=p['flags'], yrs=int(p['years']),
         dec_basis=p['dec_basis'], status=p['status'], flags='', vw=cc['vw_last_gosi'], std=cc['std_date'], poly=rnd(ring), c=cen(ring), gosi=[],
         ver={k2: ver[k][k2] for k2 in ('verdict', 'reason', 'note', 'jimok_park', 'use_park', 'use_main', 'last_gosi', 'gosi_title')}, **prio(uid)))
+
+# ---- 조절 화면용 원자료: 순위 밖 공원까지 전부(판별 문턱을 풀면 다시 들어올 수 있게) ----
+def gee(fn, tag):
+    out = {}
+    for l in open(os.path.join(P, fn), encoding='utf-8'):
+        if l.startswith(tag + '|'):
+            for rec in l[2:].strip().split(';'):
+                if rec:
+                    v = rec.split(','); k = ['id','ndvi_in','ndvi_ring','lsta_ring','lsta_in','pop_ring','ring_m2','area_m2','wc_natural','wc_crop','wc_built','wc_bare','wc_water','n_lst']
+                    out[int(v[0])] = {kk: float(x) for kk, x in zip(k, v)}
+    return out
+G1, G2 = gee('p2_gee_indicators.txt', 'X'), gee('p2_gee_indicators_extra41.txt', 'Y')
+def g12(d):
+    t = sum(v for k_, v in d.items() if k_.endswith('등급') or k_ == '평가외'); return (d.get('1등급', 0) + d.get('2등급', 0)) / t if t else None
+cost = {r['uid']: r for r in rd(os.path.join(P, 'p2_cost_all.csv'))}
+import collections
+_pa = {}
+for l in open(os.path.join(R, 'biz/data/vworld/parcels.txt'), encoding='utf-8'):
+    v = l.rstrip('\n').split('~')
+    if len(v) >= 5: _pa[(v[0], v[1])] = (int(v[2]), v[4])
+_jp = collections.defaultdict(lambda: [0, 0]); _up = collections.defaultdict(lambda: [0, 0])
+for (sid_, _), (a_, jm) in _pa.items():
+    _jp[sid_][0] += a_; _jp[sid_][1] += a_ if jm == '공원' else 0
+for l in open(os.path.join(R, 'biz/data/vworld/parcel_attr.txt'), encoding='utf-8'):
+    v = l.rstrip('\n').split('~')
+    if len(v) < 7: continue
+    a_ = _pa.get((v[0], v[1]), (0, ''))[0]; _up[v[0]][0] += a_; _up[v[0]][1] += a_ if v[6] in ('공원등', '운동장등') else 0
+share = lambda d, k: round(d[k][1] / d[k][0], 3) if d[k][0] else 0.0
+def xrec(uid, gg, yrs, jp, up, impl, dev, gone, dl, area):
+    c_ = cost.get(uid); e_ = ecv.get(uid)
+    ind = None
+    if gg and e_:
+        ind = dict(A1=yrs, B1=g12(e_['ecvam']), B2=g12(e_['eco']), B3=gg['wc_natural'], C1=gg['ndvi_ring'], C2=gg['pop_ring'] / gg['ring_m2'] * 1e6, C3=gg['lsta_ring'])
+    return dict(area=area, jp=jp, up=up, yrs=yrs, impl=impl, dev=dev, gone=gone, dl=dl, ind=ind,
+                cost=dict(lo=float(c_['low_krw']) / 1e8, base=float(c_['base_krw']) / 1e8, hi=float(c_['high_krw']) / 1e8, comp=float(c_['comp_eok'])) if c_ else None, sp=int(c_['special']) if c_ else 0)
+for p_ in parks:
+    if p_['src'] == '공고':
+        sid_ = str(p_['id']); st = p_['status']
+        p_['x'] = xrec('s' + sid_, G1.get(p_['id']), p_['yrs'], share(_jp, sid_), share(_up, sid_), int('집행 흔적' in st or '실시계획' in st), 0, int('폐지' in st), p_['expiry'], float(cand[sid_]['area_m2']))
+    else:
+        k_ = str(p_['id'] - 1000); v_ = ver[k_]
+        p_['x'] = xrec('c' + k_, G2.get(int(k_)), p_['yrs'], float(v_['jimok_park']), float(v_['use_park']), 0, int('개발사업' in v_['reason']), 0, 2026 - p_['yrs'] + 20, float((pri.get('c' + k_) or held.get('c' + k_))['area_m2']))
 TY = ['근린공원', '어린이공원', '소공원', '문화공원', '체육공원', '묘지공원', '공원']
 L = [l for l in open(os.path.join(P, 'p2_cheongju_parks_unexec.txt'), encoding='utf-8').read().split('\n') if l and not l.startswith('#')]
 xi = set(int(k) for k in xgeom)
@@ -68,7 +110,7 @@ for r in L[-1].split(';'):
                      sd=v[12], sn=v[13], site=v[14], cls=v[15]))
 man = json.load(open(os.path.join(R, 'biz/data/map/img/manifest.json')))
 sat = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(R, 'biz/data/map/img/citySat.jpg'), 'rb').read()).decode()
-DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, bsum=bsum)
+DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, bsum=bsum, ref=2026)
 tpl = open(os.path.join(H, 'p2_dashboard_template.html'), encoding='utf-8').read()
 out = os.path.join(J, '장기미집행_대상지_우선순위_대시보드.html')
 open(out, 'w', encoding='utf-8').write(tpl.replace('__DATA__', json.dumps(DATA, ensure_ascii=False, separators=(',', ':'))))

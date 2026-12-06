@@ -75,19 +75,19 @@ def score(w=(1/3, 1/3, 1/3), drop=None, method='pct'):
     ws = dict(zip('ABC', w)); tot = sum(ws[a] for a in s if s[a] is not None)
     return sum(ws[a] * s[a] for a in s if s[a] is not None) / tot, s, p
 sc, s, p = score()
-rank = rankdata(-sc, method='min').astype(int); top_n = math.ceil(n / 3)
+rank = rankdata(-np.round(sc, 10), method='min').astype(int); top_n = math.ceil(n / 3)
 def ptype(d, th=0.15): return '보전우선형' if d >= th else ('조성우선형' if d <= -th else '복합형')
 scen = {'동일(1/3)': dict(w=(1/3, 1/3, 1/3)), '시급성 중시': dict(w=(.5, .25, .25)), '보전 중시': dict(w=(.25, .5, .25)), '기후 중시': dict(w=(.25, .25, .5)),
         **{f'빼기:{k}': dict(drop=k) for k in raw}, '최소-최대 정규화': dict(method='minmax')}
 sens = {}; base_top = set(np.argsort(-sc)[:top_n])
 for nm, kw in scen.items():
-    s2, _, _ = score(**kw); sens[nm] = dict(rho=round(float(spearmanr(sc, s2)[0]), 3), top_keep=len(base_top & set(np.argsort(-s2)[:top_n])), ranks=rankdata(-s2, method='min').astype(int).tolist())
+    s2, _, _ = score(**kw); sens[nm] = dict(rho=round(float(spearmanr(sc, s2)[0]), 3), top_keep=len(base_top & set(np.argsort(-s2)[:top_n])), ranks=rankdata(-np.round(s2, 10), method='min').astype(int).tolist())
 stable = [sum(v['ranks'][j] <= top_n for v in sens.values()) for j in range(n)]
 out = []
 for j, (rec, gg, ec) in enumerate(rows):
     e = eff.get(rec['name'], {})
     out.append(dict(rank=int(rank[j]), **rec, **{k: (round(raw[k][j], 4) if raw[k][j] is not None else '') for k in raw}, **{'p_' + k: round(float(p[k][j]), 3) for k in p},
-        s_A=round(float(s['A'][j]), 3), s_B=round(float(s['B'][j]), 3), s_C=round(float(s['C'][j]), 3), score=round(float(sc[j]), 3),
+        s_A=round(float(s['A'][j]), 3), s_B=round(float(s['B'][j]), 3), s_C=round(float(s['C'][j]), 3), score=round(float(sc[j]), 3), score_full=float(sc[j]), sA_full=float(s['A'][j]), sB_full=float(s['B'][j]), sC_full=float(s['C'][j]),
         grade='상' if rank[j] <= top_n else ('중' if rank[j] <= math.ceil(2 * n / 3) else '하'), priority_type=ptype(s['B'][j] - s['C'][j]),
         stable=f'{stable[j]}/{len(sens)}', eff_kWh=e.get('kWh', ''), eff_tCO2=e.get('tCO2', ''),
         ecvam=json.dumps({k: round(v) for k, v in ec['ecvam'].items() if v >= 1}, ensure_ascii=False), eco=json.dumps({k: round(v) for k, v in ec['eco'].items() if v >= 1}, ensure_ascii=False)))

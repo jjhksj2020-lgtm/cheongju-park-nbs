@@ -75,6 +75,10 @@ for k, v in land.items():
     extra[uid] = dict(comp=priv * unit_eff(lp, cu['base']), cons=A * cc['base'], base=cost(cu['base'], cc['base']), lo=cost(cu['low'], cc['low']), hi=cost(cu['high'], cc['high']),
                       special=special, private_share=round(share, 3), land_price=round(lp) if lp else None, unknown_owner_share=round(unk / T, 3), src='V-World 토지소유·공시지가 → 사업성 규칙')
 COST = {**notice, **extra}
+with open(os.path.join(P, 'p2_cost_all.csv'), 'w', newline='', encoding='utf-8-sig') as f:   # 대시보드 조절용: 순위 밖 공원까지 전부
+    w = csv.writer(f); w.writerow(['uid', 'base_eok', 'low_eok', 'high_eok', 'comp_eok', 'cons_eok', 'special', 'private_share', 'land_price', 'base_krw', 'low_krw', 'high_krw'])
+    for u_, c_ in sorted(COST.items()):
+        w.writerow([u_, round(c_['base'] / EOK, 3), round((c_['lo'] or 0) / EOK, 3), round((c_['hi'] or 0) / EOK, 3), round(c_['comp'] / EOK, 3), round(c_['cons'] / EOK, 3), int(c_['special']), c_['private_share'], c_['land_price'] or '', repr(c_['base']), repr(c_['lo'] or 0.0), repr(c_['hi'] or 0.0)])
 
 # ---------- D 재정 축 + 종합점수 ----------
 pr = rd(os.path.join(P, 'p2_priority_all.csv'))
@@ -85,11 +89,11 @@ def pct(v, hi):
 base = np.array([COST[r['uid']]['base'] for r in pr]) / EOK
 area = np.array([float(r['area_m2']) for r in pr])
 D1 = pct(base, 0); D2 = pct(base * EOK / area, 0); sD = (D1 + D2) / 2
-sA, sB, sC = (np.array([float(r[k]) for r in pr]) for k in ('s_A', 's_B', 's_C'))
-need3 = np.array([float(r['score']) for r in pr])
+sA, sB, sC = (np.array([float(r[k]) for r in pr]) for k in ('sA_full', 'sB_full', 'sC_full'))
+need3 = np.array([float(r['score_full']) for r in pr])
 def score(w=(.25, .25, .25, .25)):
     return (w[0] * sA + w[1] * sB + w[2] * sC + w[3] * sD) / sum(w)
-s4 = score(); rank4 = rankdata(-s4, method='min').astype(int); rank3 = np.array([int(r['rank']) for r in pr])
+s4 = score(); rank4 = rankdata(-np.round(s4, 10), method='min').astype(int); rank3 = np.array([int(r['rank']) for r in pr])
 top_n = math.ceil(n / 3)
 
 # ---------- 기한(실효) ----------
