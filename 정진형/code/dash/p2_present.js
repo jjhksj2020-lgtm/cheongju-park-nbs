@@ -181,6 +181,7 @@ ${sec(2,'계산 구조',`<div class="pz-flow" style="--cols:3">
 </div>
 <div class="pz-note">연 예산은 시가 정하는 값이라 <b>참고선 420억과 그 절반·1/4</b> 세 경우로 계산했습니다. 국비(도시숲·생태축 등)는 필요성 파트의 요건 자료가 아직 없어 넣지 않았습니다 → 시 부담은 <b>높게 잡힌 값</b>입니다.</div>`)}
 ${dash('bud',3,'색 = 확보 연도 · 빨간 테두리 = 실효 기한 안에 못 끝냄 · 목록 위 칩으로 연 예산 바꾸기')}
+<div class="pz-note"><b>직접 바꿔 보기</b> — 대시보드 위쪽 <b>[조절]</b> 탭에서 ① 판별 문턱(지목·이용상황·연수, 재확인 대상 포함 여부) ② 필요성 가중치(A·B·C와 축 안 지표, 유형 경계) ③ 예산(재정 비중, 연 예산, 단가 수준, 특례)을 막대로 바꾸면 대상지·순위·확보 연도가 바로 다시 계산되고, 기본값과의 순위 상관·상위 겹침이 함께 나옵니다. 판별은 점수에 섞지 않고 통과/탈락 문턱으로만 둡니다.</div>
 <section class="pz-block"><h3 class="pz-h3"><span class="n">4</span>결과</h3>
 <div class="pz-kpis" style="--cols:4">
   ${kpi('시 부담 합계',BS.total_base_eok.toLocaleString(),'억',`공고 ${BS.total_by_source['공고']}억 · 공고 밖 ${BS.total_by_source['공고 밖 후보']}억`,true)}
