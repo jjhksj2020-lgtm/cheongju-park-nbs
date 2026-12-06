@@ -110,7 +110,6 @@ footer{color:var(--muted);font-size:11.5px}
       <button data-topic="judge" aria-pressed="true">판별</button>
       <button data-topic="prio" aria-pressed="false">우선순위</button>
       <button data-topic="ind" aria-pressed="false">지표</button>
-      <button data-topic="bud" aria-pressed="false">예산·연차</button>
       <button data-topic="tune" aria-pressed="false">조절</button>
     </div>
     <div class="tabs" role="group" aria-label="배경">
@@ -137,7 +136,7 @@ const hex = h => { h = h.replace('#',''); if (h.length===3) h = h.split('').map(
 const S = { tv:0, topic:'judge', bg:'sat', d3:false, sel:null, ind:'score', cityOn:true, fsrc:'all', ftype:'all', scn:'기준', view:{longitude:127.47, latitude:36.635, zoom:11.2, pitch:0, bearing:0} };
 const P = D.parks, byId = Object.fromEntries(P.map(p=>[p.id,p]));
 const IND = {
-  score:{l:'종합 점수', f:p=>p.score, fmt:v=>v.toFixed(3), hi:true},
+  score:{l:'우선순위 점수', f:p=>p.score, fmt:v=>v.toFixed(3), hi:true},
   A1_years_since:{l:'지정 경과연수', f:p=>p.ind.A1_years_since, fmt:v=>v+'년', hi:true, ax:'A'},
   B1_ecvam_g12:{l:'국토환경성평가 1·2등급', f:p=>p.ind.B1_ecvam_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
   B2_eco_g12:{l:'환경·생태적 평가 1·2등급 (생태자연도 대체)', f:p=>p.ind.B2_eco_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
@@ -145,6 +144,8 @@ const IND = {
   C1_ndvi_ring:{l:'주변 500m NDVI (낮을수록 우선)', f:p=>p.ind.C1_ndvi_ring, fmt:v=>v.toFixed(2), hi:false, ax:'C'},
   C2_pop_density:{l:'주변 500m 인구밀도', f:p=>p.ind.C2_pop_density, fmt:v=>Math.round(v).toLocaleString()+'명/km²', hi:true, ax:'C'},
   C3_lsta_ring:{l:'주변 500m 여름 지표온도 편차', f:p=>p.ind.C3_lsta_ring, fmt:v=>(v>0?'+':'')+v.toFixed(1)+'°C', hi:true, ax:'C'},
+  D1_city_cost:{l:'시 부담 총액 (낮을수록 우선)', f:p=>p.ind.D1_city_cost, fmt:v=>v.toFixed(1)+'억', hi:false, ax:'D'},
+  D2_cost_per_m2:{l:'㎡당 시 부담 (낮을수록 우선)', f:p=>p.ind.D2_cost_per_m2, fmt:v=>Math.round(v).toLocaleString()+'원/㎡', hi:false, ax:'D'},
 };
 const statusGroup = s => /폐지/.test(s) ? 'gone' : /^제외/.test(s) ? 'done' : /재확인|판별불가/.test(s) ? 'check' : /후보/.test(s) ? 'cand' : 'conf';
 const STATUS_L = {conf:'장기미집행 확정(공고)', cand:'장기미집행 후보(공고 밖)', check:'재확인 필요', done:'이미 조성·이용(제외)', gone:'결정 폐지'};
@@ -160,25 +161,20 @@ const ranked = P.filter(p=>p.rank).sort((a,b)=>a.rank-b.rank);
 const heldP = P.filter(p=>!p.rank);
 const NR = ranked.length, NS = Object.keys(D.summary.sensitivity).length;
 const minS = Math.min(...ranked.map(p=>p.score)), maxS = Math.max(...ranked.map(p=>p.score));
-const YB=[['y1','2027'],['y2','2028'],['y3','2029~2030'],['y4','2031~2035'],['y5','2036~']];
-const yBin = y => y<=2027?'y1':y<=2028?'y2':y<=2030?'y3':y<=2035?'y4':'y5';
-const SCN = D.bsum? Object.keys(D.bsum.plan).map(k=>k.split('(')[0]) : [];
-const SCN_L = D.bsum? Object.fromEntries(Object.keys(D.bsum.plan).map(k=>[k.split('(')[0],k])) : {};
-const risk = p => S.topic==='tune' ? !!(CUR.R[p.id] && !CUR.R[p.id].ok && !CUR.R[p.id].ex) : S.topic==='bud' && p.bud && !p.bud.ok[S.scn] && !p.bud.ex;
+const risk = p => false;
 function fillOf(p){
   if (S.topic==='tune'){ const r=CUR.R[p.id]; return r? gradeCol(r.grade) : hex(css('--gone')); }
   if (S.topic==='judge') return hex(css('--'+statusGroup(p.status)));
   if (!p.rank) return hex(css('--gone'));
   if (S.topic==='prio') return gradeCol(p.grade);
-  if (S.topic==='bud') return p.bud? hex(css('--'+yBin(p.bud.y[S.scn]))) : hex(css('--gone'));
   const t = pctOf(p); return t==null? hex(css('--gone')) : ramp(t);
 }
 // ---------------- 조절: ① 판별 문턱 → ② 필요성 가중치 → ③ 예산 (브라우저에서 다시 계산) ----------------
-// 기본값(TDEF)은 p2_verify_extra.py · p2_rank_all.py · p2_budget.py 와 같은 규칙 → 기본값 결과 = 문서·다른 탭 결과
+// 기본값(TDEF)은 p2_verify_extra.py · p2_rank_all.py 와 같은 규칙 → 기본값 결과 = 문서·[우선순위] 탭 결과
 const REF = D.ref || 2026;
 const TDEF = {inclExtra:true, gateNotice:false, tj:.5, tu:.5, ymin:10, inclImpl:false, inclDev:false, incl20:false,
   wA:1, wB:1, wC:1, wB1:1, wB2:1, wB3:1, wC1:1, wC2:1, wC3:1, th:.15,
-  wD:1, wD1:1, wD2:1, lvl:'base', sp0:false, annual:420, order:'deadline'};
+  wD:1, wD1:1, wD2:1, lvl:'base', sp0:false};
 const T = {...TDEF};
 const pc0 = v => Math.round(v*100)+'%';
 function avgRank(v){ const n=v.length, idx=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]), r=new Array(n);
@@ -201,12 +197,12 @@ function compute(t){
   const inc=[], out={};
   P.forEach(p=>{ const g=gate(p,t); if(g) out[p.id]=g; else inc.push(p); });
   const n=inc.length, R={};
-  if (n<3) return {inc:[], out, R, n:0, top:0, cost:0, risk:[], by2030:0, finish:REF};
+  if (n<3) return {inc:[], out, R, n:0, top:0, cost:0};
   const col=k=>inc.map(p=>p.x.ind[k]);
   const pr={A1:avgRank(col('A1')), B1:avgRank(col('B1')), B2:avgRank(col('B2')), B3:avgRank(col('B3')), C1:avgRank(col('C1')).map(v=>1-v), C2:avgRank(col('C2')), C3:avgRank(col('C3'))};
   const lv = {low:'lo', base:'base', high:'hi'}[t.lvl];
-  const c = inc.map(p=> t.sp0 && p.x.sp ? 0 : p.x.cost[lv]);
-  const d1=avgRank(c).map(v=>1-v), d2=avgRank(inc.map((p,i)=>c[i]*1e8/p.x.area)).map(v=>1-v);
+  const c = inc.map(p=> t.sp0 && p.x.sp ? 0 : Math.round(p.x.cost[lv]*1e6)/1e6);   // Python과 같은 반올림(같은 단가끼리 동점 유지)
+  const d1=avgRank(c).map(v=>1-v), d2=avgRank(inc.map(p=> t.sp0 && p.x.sp ? 0 : Math.round(p.x.cost[lv]*1e8/p.x.area*100)/100)).map(v=>1-v);
   const W=t.wA+t.wB+t.wC+t.wD;
   const rows=inc.map((p,i)=>{ const sA=pr.A1[i], sB=wavg([pr.B1,pr.B2,pr.B3],[t.wB1,t.wB2,t.wB3],i), sC=wavg([pr.C1,pr.C2,pr.C3],[t.wC1,t.wC2,t.wC3],i),
     sD=(t.wD1+t.wD2)? (d1[i]*t.wD1+d2[i]*t.wD2)/(t.wD1+t.wD2) : 0;
@@ -215,10 +211,8 @@ function compute(t){
   const top=Math.ceil(n/3), mid=Math.ceil(2*n/3);
   rows.forEach(r=>{ r.rank=1+rows.filter(q=>q.sc>r.sc+5e-11).length; r.grade=r.rank<=top?'상':r.rank<=mid?'중':'하'; });
   ['보전우선형','조성우선형','복합형'].forEach(ty=>rows.filter(r=>r.type===ty).sort((a,b)=>a.rank-b.rank).forEach((r,k)=>r.rt=k+1));
-  const key = r => t.order==='deadline' ? Math.max(r.p.x.dl, REF+1) : 0;
-  let cum=0; [...rows].sort((a,b)=>key(a)-key(b) || b.sc-a.sc).forEach(r=>{ cum+=r.cost; r.y=REF+Math.max(1, Math.ceil(cum/t.annual-1e-9)); r.ex=r.p.x.dl<=REF; r.ok=r.y<=r.p.x.dl; });
   rows.forEach(r=>R[r.p.id]=r);
-  return {inc, out, R, n, top, cost:cum, risk:rows.filter(r=>!r.ok&&!r.ex), by2030:rows.filter(r=>r.y<=2030).length, finish:Math.max(...rows.map(r=>r.y))};
+  return {inc, out, R, n, top, cost:rows.reduce((a,r)=>a+r.cost,0)};
 }
 function spearman(a,b){ const n=a.length; if(n<3) return null; const ra=avgRank(a), rb=avgRank(b), ma=ra.reduce((x,y)=>x+y,0)/n, mb=rb.reduce((x,y)=>x+y,0)/n;
   let sxy=0,sx=0,sy=0; for(let i=0;i<n;i++){ sxy+=(ra[i]-ma)*(rb[i]-mb); sx+=(ra[i]-ma)**2; sy+=(rb[i]-mb)**2; } return sx&&sy ? sxy/Math.sqrt(sx*sy) : null; }
@@ -233,31 +227,28 @@ function compare(){ const both=CUR.inc.filter(p=>BASE.R[p.id]);
 const fw = v => (+v).toFixed(1).replace(/\.0$/,'');
 const SL = {
   gate:[['tj','지목 "공원" 문턱',.1,.9,.05,pc0],['tu','이용상황 "공원" 문턱',.1,.9,.05,pc0],['ymin','장기미집행 연수',5,15,1,v=>v+'년']],
-  axis:[['wA','A 시급성',0,3,.25,fw],['wB','B 환경가치',0,3,.25,fw],['wC','C 개선필요',0,3,.25,fw]],
-  subB:[['wB1','국토환경성평가',0,3,.25,fw],['wB2','환경·생태 등급',0,3,.25,fw],['wB3','공원 안 자연피복',0,3,.25,fw]],
-  subC:[['wC1','주변 녹지 부족',0,3,.25,fw],['wC2','주변 인구밀도',0,3,.25,fw],['wC3','주변 여름 지표온도',0,3,.25,fw]],
+  axis:[['wA','A 시급성',0,3,.25,fw],['wB','B 환경가치',0,3,.25,fw],['wC','C 개선필요',0,3,.25,fw],['wD','D 재정 (예산)',0,3,.25,fw]],
+  subB:[['wB1','B 국토환경성평가',0,3,.25,fw],['wB2','B 환경·생태 등급',0,3,.25,fw],['wB3','B 공원 안 자연피복',0,3,.25,fw]],
+  subC:[['wC1','C 주변 녹지 부족',0,3,.25,fw],['wC2','C 주변 인구밀도',0,3,.25,fw],['wC3','C 주변 여름 지표온도',0,3,.25,fw]],
   type:[['th','유형 경계 (B−C)',.05,.3,.01,v=>'±'+(+v).toFixed(2)]],
-  bud:[['wD','D 재정 (A·B·C 대비)',0,3,.25,fw],['annual','연 예산',50,600,10,v=>v+'억']],
-  subD:[['wD1','시 부담 총액',0,3,.25,fw],['wD2','㎡당 시 부담',0,3,.25,fw]],
+  subD:[['wD1','D 시 부담 총액',0,3,.25,fw],['wD2','D ㎡당 시 부담',0,3,.25,fw]],
 };
 const TG = {
   gate:[['inclExtra','공고 밖 공원도 넣기'],['gateNotice','지목·이용상황 문턱을 공고 공원에도 적용'],['inclImpl','실시계획인가 받은 곳도 넣기'],['inclDev','개발사업 구역 안도 넣기'],['incl20','20년 넘었는데 존속하는 곳도 넣기']],
-  bud:[['sp0','민간공원 특례 가능(5만㎡↑)은 시 부담 0으로'],['orderScore','기한 무시하고 점수 순으로 확보']],
+  bud:[['sp0','민간공원 특례 가능(5만㎡↑)은 시 부담 0으로']],
 };
 const slHtml = (arr, sub) => arr.map(([k,l,mn,mx,st,f])=>`<label class="sl${sub?' sub':''}"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${T[k]}" data-k="${k}"><output id="o_${k}">${f(T[k])}</output></label>`).join('');
-const tgHtml = arr => arr.map(([k,l])=>`<label class="tg"><input type="checkbox" data-t="${k}" ${(k==='orderScore'?T.order==='score':T[k])?'checked':''}>${l}</label>`).join('');
+const tgHtml = arr => arr.map(([k,l])=>`<label class="tg"><input type="checkbox" data-t="${k}" ${T[k]?'checked':''}>${l}</label>`).join('');
 function buildTune(){
   const el=document.getElementById('tuneCtl');
   el.innerHTML=`<div class="tune">
   <details open><summary>① 판별 — 누구를 대상에 넣나 <small>통과/탈락 문턱</small></summary><div class="hint">점수가 아니라 조건입니다. 문턱을 넘으면 이미 조성된 곳으로 보고 뺍니다. 기본: 공고 밖만 검사</div>${slHtml(SL.gate)}${tgHtml(TG.gate)}</details>
-  <details open><summary>② 필요성 — 어디가 더 급한가 <small>가중치</small></summary><div class="hint">세 축의 상대 비중. 0이면 그 축을 빼고 봄</div>${slHtml(SL.axis)}
-    <details><summary style="font-weight:500;font-size:12.5px">축 안 지표 비중 ▾</summary>${slHtml(SL.subB,1)}${slHtml(SL.subC,1)}</details>${slHtml(SL.type)}</details>
-  <details open><summary>③ 예산 — 돈과 시간 <small>가중치·연 예산</small></summary><div class="hint">D 재정 = 적은 돈으로 할 수 있나. 0이면 필요성만으로 순위</div>${slHtml(SL.bud)}
-    <details><summary style="font-weight:500;font-size:12.5px">D 안 비중 ▾</summary>${slHtml(SL.subD,1)}</details>
-    <div class="chips" style="margin-top:6px">${[['low','단가 하한'],['base','단가 기준'],['high','단가 상한']].map(([k,l])=>`<button data-lvl="${k}" aria-pressed="${T.lvl===k}">${l}</button>`).join('')}</div>${tgHtml(TG.bud)}</details>
+  <details open><summary>② 우선순위 — 필요성과 예산을 한 점수로 <small>가중치</small></summary><div class="hint">네 축의 상대 비중. 0이면 그 축을 빼고 봄 (기본 1:1:1:1)</div>${slHtml(SL.axis)}
+    <details><summary style="font-weight:500;font-size:12.5px">축 안 지표 비중 ▾</summary>${slHtml(SL.subB,1)}${slHtml(SL.subC,1)}${slHtml(SL.subD,1)}</details>
+    <div class="chips" style="margin-top:6px">${[['low','단가 하한'],['base','단가 기준'],['high','단가 상한']].map(([k,l])=>`<button data-lvl="${k}" aria-pressed="${T.lvl===k}">${l}</button>`).join('')}</div>${tgHtml(TG.bud)}${slHtml(SL.type)}</details>
   <div class="row2"><span>기본값 = 문서·다른 탭 결과</span><button class="reset" id="tReset">기본값으로</button></div></div>`;
   el.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{ const k=i.dataset.k; T[k]=+i.value; const d=[].concat(...Object.values(SL)).find(x=>x[0]===k); document.getElementById('o_'+k).textContent=d[5](T[k]); retune(); });
-  el.querySelectorAll('input[data-t]').forEach(i=>i.onchange=()=>{ const k=i.dataset.t; if(k==='orderScore') T.order=i.checked?'score':'deadline'; else T[k]=i.checked; retune(); });
+  el.querySelectorAll('input[data-t]').forEach(i=>i.onchange=()=>{ const k=i.dataset.t; T[k]=i.checked; retune(); });
   el.querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>{ T.lvl=b.dataset.lvl; el.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x===b)); retune(); });
   document.getElementById('tReset').onclick=()=>{ Object.assign(T,TDEF); buildTune(); retune(); };
 }
@@ -265,19 +256,19 @@ function retune(){ CUR=compute(T); S.tv++; if(deckgl) deckgl.setProps({layers:la
 function tuneResHtml(){
   if (!CUR.n) return '<div class="note">대상이 3곳 미만입니다. 판별 문턱을 풀어 주세요.</div>';
   const cp=compare(), so=S.tsort||'rank';
-  let h=`<div class="note" style="margin:0 0 8px">대상 ${CUR.n}곳 · 우선(상) ${CUR.top}곳 = 보전 ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='보전우선형').length} · 조성 ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='조성우선형').length} · 복합 ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='복합형').length}\n연 ${T.annual}억이면 ${CUR.finish}년에 모두 확보 · 2030년까지 ${CUR.by2030}곳 · 실효 위험 ${CUR.risk.length}곳${CUR.risk.length?' ('+CUR.risk.slice(0,4).map(r=>r.p.name).join(', ')+(CUR.risk.length>4?' 외':'')+')':''}${cp.added.length?'\n새로 들어옴: '+cp.added.map(p=>p.name).join(', '):''}${cp.removed.length?'\n빠짐: '+cp.removed.map(p=>p.name).join(', '):''}</div>`;
-  h+='<div class="chips">'+[['rank','전체 순위'],['보전우선형','보전'],['조성우선형','조성'],['복합형','복합'],['year','확보 연도']].map(([k,l])=>`<button data-tsort="${k}" aria-pressed="${so===k}">${l}</button>`).join('')+'</div>';
+  let h=`<div class="note" style="margin:0 0 8px">대상 ${CUR.n}곳 · 우선(상) ${CUR.top}곳 = 보전 ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='보전우선형').length} · 조성 ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='조성우선형').length} · 복합 ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='복합형').length}\n대상 시 부담 합계 ${Math.round(CUR.cost).toLocaleString()}억${cp.added.length?'\n새로 들어옴: '+cp.added.map(p=>p.name).join(', '):''}${cp.removed.length?'\n빠짐: '+cp.removed.map(p=>p.name).join(', '):''}</div>`;
+  h+='<div class="chips">'+[['rank','전체 순위'],['보전우선형','보전'],['조성우선형','조성'],['복합형','복합']].map(([k,l])=>`<button data-tsort="${k}" aria-pressed="${so===k}">${l}</button>`).join('')+'</div>';
   let arr=CUR.inc.map(p=>CUR.R[p.id]);
-  if (so==='rank') arr.sort((a,b)=>a.rank-b.rank); else if (so==='year') arr.sort((a,b)=>a.y-b.y||a.rank-b.rank); else arr=arr.filter(r=>r.type===so).sort((a,b)=>a.rt-b.rt);
+  if (so==='rank') arr.sort((a,b)=>a.rank-b.rank); else arr=arr.filter(r=>r.type===so).sort((a,b)=>a.rt-b.rt);
   h+='<ul class="list">'+arr.map(r=>{ const p=r.p, b=BASE.R[p.id]; const d=b? b.rank-r.rank : null;
     const chg = d==null ? '<span class="chg up">새로</span>' : d>0 ? `<span class="chg up">▲${d}</span>` : d<0 ? `<span class="chg dn">▼${-d}</span>` : '<span class="chg">–</span>';
-    return `<li data-id="${p.id}"><span class="rk">${so==='rank'||so==='year'?r.rank:r.rt}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">점수 ${r.sc.toFixed(3)} · ${r.type} · ${r.cost.toFixed(1)}억 · 확보 ${r.y}${r.ok||r.ex?'':' ⚠'} · 기본 ${b?b.rank+'위':'—'} ${chg}</div></span><span>${gradePill(r.grade)}</span></li>`; }).join('')+'</ul>';
+    return `<li data-id="${p.id}"><span class="rk">${so==='rank'?r.rank:r.rt}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">점수 ${r.sc.toFixed(3)} · ${r.type} · ${r.cost.toFixed(1)}억 · 기본 ${b?b.rank+'위':'—'} ${chg}</div></span><span>${gradePill(r.grade)}</span></li>`; }).join('')+'</ul>';
   const outs=P.filter(p=>CUR.out[p.id]);
   h+=`<div class="sect">판별 문턱에서 빠진 곳 ${outs.length}</div><ul class="list">`+outs.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${CUR.out[p.id]}</div></span><span></span></li>`).join('')+'</ul>';
   return h;
 }
 function tuneCardHead(p){ const r=CUR.R[p.id], b=BASE.R[p.id];
-  return `<div class="note" style="margin:0 0 8px"><b>조절 결과</b> — `+(r?`${r.rank}위 / ${CUR.n} (${r.grade}) · ${r.type} 안 ${r.rt}위 · 점수 ${r.sc.toFixed(3)}\nA ${r.sA.toFixed(2)} · B ${r.sB.toFixed(2)} · C ${r.sC.toFixed(2)} · D ${r.sD.toFixed(2)} · 시 부담 ${r.cost.toFixed(1)}억 · 확보 ${r.y}년 (기한 ${p.x.dl})${r.ok||r.ex?'':' → 실효 위험'}\n기본값: ${b?b.rank+'위 · '+b.type:'대상 아님'}`:`대상에서 빠짐 — ${CUR.out[p.id]}`)+`</div>`; }
+  return `<div class="note" style="margin:0 0 8px"><b>조절 결과</b> — `+(r?`${r.rank}위 / ${CUR.n} (${r.grade}) · ${r.type} 안 ${r.rt}위 · 점수 ${r.sc.toFixed(3)}\nA ${r.sA.toFixed(2)} · B ${r.sB.toFixed(2)} · C ${r.sC.toFixed(2)} · D ${r.sD.toFixed(2)} · 시 부담 ${r.cost.toFixed(1)}억\n기본값: ${b?b.rank+'위 · '+b.type:'대상 아님'}`:`대상에서 빠짐 — ${CUR.out[p.id]}`)+`</div>`; }
 
 // ---------------- map ----------------
 let deckgl=null;
@@ -290,7 +281,7 @@ function layers(){
   const withPoly = P.filter(p=>p.poly);
   if (S.d3 && S.topic!=='judge') {
     L.push(new deck.ColumnLayer({id:'col', data:S.topic==='tune'?CUR.inc:ranked, getPosition:p=>p.c, diskResolution:12, radius:110, extruded:true, elevationScale:1,
-      getElevation:p=>{const t=S.topic==='tune'?(CUR.R[p.id]?CUR.R[p.id].sc:0):S.topic==='bud'?Math.min(1,(p.bud?p.bud.base:0)/60):S.topic==='prio'?(p.score-minS)/(maxS-minS):(pctOf(p)??0); return 300+t*4200;},
+      getElevation:p=>{const t=S.topic==='tune'?(CUR.R[p.id]?CUR.R[p.id].sc:0):S.topic==='prio'?(p.score-minS)/(maxS-minS):(pctOf(p)??0); return 300+t*4200;},
       getFillColor:p=>S.sel===p.id?[255,255,255]:fillOf(p), getLineColor:[20,20,20], pickable:true, updateTriggers:{getFillColor:[S.topic,S.ind,S.sel,S.scn,S.tv], getElevation:[S.topic,S.ind,S.tv]}}));
   } else {
     L.push(new deck.PolygonLayer({id:'parks', data:withPoly.flatMap(p=>p.poly.map(pp=>({p, ring:pp}))), getPolygon:d=>d.ring, getFillColor:d=>fillOf(d.p).concat(225),
@@ -306,8 +297,8 @@ function tipHtml(o){
   if(!o) return null;
   if (o.layer.id==='city'){ const c=o.object; return `<b>${c.sn||c.t}</b> · ${c.t}<br>${CITY_L[c.cls]} · ${(c.a/1e4).toFixed(2)}ha<br>지목 공원 ${c.j[0]}% · 임야 ${c.j[1]}% · 대지 ${c.j[2]}% · 전답 ${c.j[3]}%<br>지정고시 ${c.sd?c.sd.slice(0,4)+'.'+c.sd.slice(4,6):'미확인'} · 최근고시 ${c.dy}`; }
   const p = o.object.p || o.object;
-  if (S.topic==='tune'){ const r=CUR.R[p.id]; return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>`+(r?`조절 결과 ${r.rank}위 / ${CUR.n} · ${r.grade} · ${r.type}<br>점수 ${r.sc.toFixed(3)} · 시 부담 ${r.cost.toFixed(1)}억 · 확보 ${r.y}년 (기한 ${p.x.dl})${r.ok||r.ex?'':' · 실효 위험'}`:`빠짐: ${CUR.out[p.id]}`); }
-  return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>${p.status}${p.rank?`<br>${p.rank}위 · 점수 ${p.score.toFixed(3)} · ${p.grade} · ${p.ptype}`:''}${p.bud?`<br>시 부담 ${p.bud.base.toFixed(1)}억 · 확보 ${p.bud.y[S.scn]}년 (기한 ${p.bud.dl})${p.bud.ok[S.scn]?'':' · 실효 위험'}`:''}`;
+  if (S.topic==='tune'){ const r=CUR.R[p.id]; return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>`+(r?`조절 결과 ${r.rank}위 / ${CUR.n} · ${r.grade} · ${r.type}<br>점수 ${r.sc.toFixed(3)} · 시 부담 ${r.cost.toFixed(1)}억`:`빠짐: ${CUR.out[p.id]}`); }
+  return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>${p.status}${p.rank?`<br>${p.rank}위 · 점수 ${p.score.toFixed(3)} · ${p.grade} · ${p.ptype}`:''}${p.cost?`<br>시 부담 ${p.cost.base.toFixed(1)}억`:''}`;
 }
 function initMap(){
   if (!window.deck){ document.getElementById('map').innerHTML='<div class="fallback">지도 엔진(deck.gl)을 불러오지 못했습니다(인터넷 연결 필요). 오른쪽 표는 그대로 쓸 수 있습니다.</div>'; return; }
@@ -330,9 +321,7 @@ function legend(){
   } else if (S.topic==='prio'){
     h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위에서 뺌 — 재확인·폐지 (${heldP.length})</div><div style="color:var(--muted);margin-top:4px">3D 높이 = 종합 점수</div>`;
   } else if (S.topic==='tune'){
-    h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별 문턱에서 빠짐 (${Object.keys(CUR.out).length})</div><div class="row"><span class="sw" style="background:transparent;border:2.5px solid #d62828"></span>연 ${T.annual}억이면 실효 전에 못 끝냄 (${CUR.risk.length})</div><div style="color:var(--muted);margin-top:4px">3D 높이 = 조절 점수</div>`;
-  } else if (S.topic==='bud'){
-    h=`<h4>확보 연도 — ${SCN_L[S.scn]}</h4>`+YB.map(([k,l])=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${l} (${ranked.filter(p=>p.bud&&yBin(p.bud.y[S.scn])===k).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:transparent;border:2.5px solid #d62828"></span>예산 때문에 실효 전에 못 끝냄 (${ranked.filter(p=>risk(p)).length})</div><div class="row" style="color:var(--muted)">2026 실효(이미 기한 도래) ${D.bsum.expired_now.length}곳: ${D.bsum.expired_now.join(', ')}</div><div style="color:var(--muted);margin-top:4px">순서: 실효가 이른 해부터 → 같은 해 안에서 예산 반영 점수. 3D 높이 = 시 부담</div>`;
+    h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별 문턱에서 빠짐 (${Object.keys(CUR.out).length})</div><div style="color:var(--muted);margin-top:4px">3D 높이 = 조절 점수</div>`;
   } else {
     const m=IND[S.ind]; h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 안 백분위로 칠함</div>`;
   }
@@ -346,27 +335,24 @@ function kpis(){
   const el=document.getElementById('kpis'); let k=[];
   if (S.topic==='judge') k=[[P.filter(p=>p.src==='공고'&&statusGroup(p.status)==='conf').length+' / 40','공고 중 장기미집행 확정'],[P.filter(p=>statusGroup(p.status)==='check').length+'곳','재확인 (공고 '+P.filter(p=>p.src==='공고'&&statusGroup(p.status)==='check').length+' · 공고 밖 '+P.filter(p=>p.src!=='공고'&&statusGroup(p.status)==='check').length+')'],
     [Math.round(D.csum.recall_unexec*100)+'%','청주 전체 규칙의 공고 미집행 재현'],[P.filter(p=>p.src!=='공고'&&p.rank).length+' / '+D.csum.extra_L,'공고 밖 장기미집행 (재확인 후 유지)']];
-  else if (S.topic==='prio') { const W=['시급성 중시','보전 중시','기후 중시'].map(x=>D.summary.sensitivity[x].rho); k=[[ranked.filter(p=>p.grade==='상').length+'곳','우선(상) · 공고 '+ranked.filter(p=>p.grade==='상'&&p.src==='공고').length+' / 공고 밖 '+ranked.filter(p=>p.grade==='상'&&p.src!=='공고').length],[ranked.filter(p=>p.grade==='상'&&p.ptype==='보전우선형').length+' · '+ranked.filter(p=>p.grade==='상'&&p.ptype==='조성우선형').length,'우선 중 보전형 · 조성형'],
+  else if (S.topic==='prio') { const W=['시급성 중시','환경가치 중시','개선필요 중시','재정 중시'].map(x=>D.summary.sensitivity[x].rho); k=[[ranked.filter(p=>p.grade==='상').length+'곳','우선(상) · 공고 '+ranked.filter(p=>p.grade==='상'&&p.src==='공고').length+' / 공고 밖 '+ranked.filter(p=>p.grade==='상'&&p.src!=='공고').length],[ranked.filter(p=>p.grade==='상'&&p.ptype==='보전우선형').length+' · '+ranked.filter(p=>p.grade==='상'&&p.ptype==='조성우선형').length,'우선 중 보전형 · 조성형'],
     [Math.min(...W).toFixed(2)+'~'+Math.max(...W).toFixed(2),'가중치 바꿀 때 순위 상관'],[ranked.filter(p=>p.stable && +p.stable.split('/')[0]>=9).length+'곳',NS+'개 시나리오 중 9개↑ 상위 유지']]; }
-  else if (S.topic==='tune') { const cp=compare(); k=[[CUR.n+'곳',`대상 (기본 ${BASE.n}곳${cp.added.length||cp.removed.length?` · +${cp.added.length} −${cp.removed.length}`:''})`],[cp.rho==null?'—':cp.rho.toFixed(2),'기본값과 순위 상관 (겹치는 곳)'],[cp.keep+' / '+cp.nc,'우선(상) 중 기본값에서도 상'],[Math.round(CUR.cost).toLocaleString()+'억',`시 부담 · 실효 위험 ${CUR.risk.length}곳`]]; }
-  else if (S.topic==='bud') { const B=D.bsum, pl=B.plan[SCN_L[S.scn]]; k=[[B.total_base_eok.toLocaleString()+'억','시 부담 합계 (시 직접 확보·국비 제외)'],[pl.at_risk.length+'곳','예산 때문에 실효 전에 못 끝냄'],[pl.by_2030+' / '+NR,'2030년까지 확보'],[B.rank_corr_3_vs_4.toFixed(2),'예산 넣기 전후 순위 상관']]; }
-  else { const m=IND[S.ind]; const v=ranked.map(p=>m.f(p)).filter(x=>x!=null).sort((a,b)=>a-b); k=[[m.fmt(v[Math.floor(v.length/2)]),'중앙값'],[m.fmt(v[0])+' ~ '+m.fmt(v[v.length-1]),'범위'],[m.ax?{A:'시급성',B:'환경가치',C:'개선필요'}[m.ax]:'세 축 평균','축'],[ranked.length+'곳','대상']]; }
+  else if (S.topic==='tune') { const cp=compare(); k=[[CUR.n+'곳',`대상 (기본 ${BASE.n}곳${cp.added.length||cp.removed.length?` · +${cp.added.length} −${cp.removed.length}`:''})`],[cp.rho==null?'—':cp.rho.toFixed(2),'기본값과 순위 상관 (겹치는 곳)'],[cp.keep+' / '+cp.nc,'우선(상) 중 기본값에서도 상'],[Math.round(CUR.cost).toLocaleString()+'억','대상 시 부담 합계']]; }
+  else { const m=IND[S.ind]; const v=ranked.map(p=>m.f(p)).filter(x=>x!=null).sort((a,b)=>a-b); k=[[m.fmt(v[Math.floor(v.length/2)]),'중앙값'],[m.fmt(v[0])+' ~ '+m.fmt(v[v.length-1]),'범위'],[m.ax?{A:'시급성',B:'환경가치',C:'개선필요',D:'재정'}[m.ax]:'네 축 평균','축'],[ranked.length+'곳','대상']]; }
   el.innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 }
 function listHtml(){
   let h='';
   if (S.topic==='ind') h+='<div class="chips">'+Object.entries(IND).map(([k,m])=>`<button data-ind="${k}" aria-pressed="${S.ind===k}">${m.l.replace(' (낮을수록 우선)','')}</button>`).join('')+'</div>';
   const ORD={conf:0,cand:1,check:2,done:3,gone:4};
-  if (S.topic==='bud') h+='<div class="chips">'+SCN.map(k=>`<button data-scn="${k}" aria-pressed="${S.scn===k}">${SCN_L[k]}</button>`).join('')+'</div>';
   if (S.topic!=='judge') h+='<div class="chips">'+[['all','전체'],['공고','공고'],['공고 밖 후보','공고 밖']].map(([k,l])=>`<button data-fsrc="${k}" aria-pressed="${S.fsrc===k}">${l}</button>`).join('')+'<span style="width:8px"></span>'+[['all','모든 유형'],['보전우선형','보전'],['조성우선형','조성'],['복합형','복합']].map(([k,l])=>`<button data-ftype="${k}" aria-pressed="${S.ftype===k}">${l}</button>`).join('')+'</div>';
   const keep = p => (S.fsrc==='all'||p.src===S.fsrc) && (S.ftype==='all'||p.ptype===S.ftype);
   let arr = S.topic==='judge' ? [...P].sort((a,b)=>ORD[statusGroup(a.status)]-ORD[statusGroup(b.status)]||a.id-b.id) :
-            S.topic==='prio' ? ranked.filter(keep) : S.topic==='bud' ? ranked.filter(keep).filter(p=>p.bud).sort((a,b)=>a.bud.y[S.scn]-b.bud.y[S.scn]||['실효 ~2030','실효 2031~2035','실효 2036~'].indexOf(a.bud.dg)-['실효 ~2030','실효 2031~2035','실효 2036~'].indexOf(b.bud.dg)||b.bud.s4-a.bud.s4) : [...ranked].filter(keep).sort((a,b)=>(pctOf(b)??-1)-(pctOf(a)??-1));
+            S.topic==='prio' ? ranked.filter(keep) : [...ranked].filter(keep).sort((a,b)=>(pctOf(b)??-1)-(pctOf(a)??-1));
   h+='<ul class="list">'+arr.map((p,i)=>{
     let right='', meta='';
     if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha · ${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${p.status}`; }
-    else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`점수 ${p.score.toFixed(3)} · A ${p.sA.toFixed(2)} / B ${p.sB.toFixed(2)} / C ${p.sC.toFixed(2)} · ${p.ptype} ${p.rtype}위 · 상위유지 ${p.stable}`; }
-    else if (S.topic==='bud'){ const b=p.bud; right=`<span class="pill" style="background:var(--${b.ok[S.scn]?yBin(b.y[S.scn]):b.ex?'check':'conf'});color:${['y4','y5'].includes(yBin(b.y[S.scn]))&&b.ok[S.scn]?'var(--ink)':'#fff'}">${b.y[S.scn]}${b.ok[S.scn]?'':b.ex?' 기한 도래':' 위험'}</span>`; meta=`시 부담 ${b.base.toFixed(1)}억${b.sp?' (특례 가능)':''} · 기한 ${b.dl}${b.ex?'(도래)':''} · 예산 반영 ${b.r4}위 (필요성 ${p.rank}위) · ${p.ptype}`; }
+    else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`점수 ${p.score.toFixed(3)} · A ${p.sA.toFixed(2)} B ${p.sB.toFixed(2)} C ${p.sC.toFixed(2)} D ${p.sD.toFixed(2)} · 시 부담 ${p.cost.base.toFixed(1)}억 · ${p.ptype} ${p.rtype}위`; }
     else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
     const rk = S.topic==='judge' ? p.id : S.topic==='prio' ? p.rank : (i+1);
     return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
@@ -392,11 +378,11 @@ function cardHtml(p){
   if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;
   if (p.rank){
     h+=`<h3>우선순위 ${p.rank}위 / ${NR} · ${p.ptype} 안 ${p.rtype}위 · 점수 ${p.score.toFixed(3)}</h3>`;
-    [['A 시급성',p.sA,'--conf'],['B 환경가치',p.sB,'--keep'],['C 개선필요',p.sC,'--build']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
+    [['A 시급성',p.sA,'--conf'],['B 환경가치',p.sB,'--keep'],['C 개선필요',p.sC,'--build'],['D 재정',p.sD,'--accent']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
     h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
     if (p.ecv) h+=`<h3>국토환경성평가 등급 면적 (종합 / 환경·생태적)</h3><div class="note">종합: ${Object.entries(p.ecv).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}\n환경·생태적: ${Object.entries(p.eco||{}).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}</div>`;
     h+=`<h3>민감도 (${NS}개 시나리오 순위)</h3><div class="note">상위 1/3 유지 ${p.stable}\n${Object.entries(p.scen).map(([k,v])=>k.replace('빼기:','−')+' '+v+'위').join(' · ')}</div>`;
-    if (p.bud){ const b=p.bud; h+=`<h3>예산 (시 부담) · 예산 반영 ${b.r4}위 / ${NR} (${p.ptype} 안 ${b.r4t}위)</h3><div class="axis"><span>D 재정</span><span class="track"><i style="width:${Math.round(b.sD*100)}%;background:var(--accent)"></i></span><span style="text-align:right">${b.sD.toFixed(2)}</span></div><table><tr><th>시 부담 기준 (범위)</th><td>${b.base.toFixed(1)}억 (${b.lo.toFixed(1)}~${b.hi.toFixed(1)}억)</td></tr><tr><th>보상 · 조성</th><td>${b.comp.toFixed(1)}억 · ${b.cons.toFixed(1)}억</td></tr>${b.sp?'<tr><th>민간공원 특례</th><td>가능(5만㎡↑) — 성사되면 시 부담이 크게 줄지만 면적 일부 개발 전제</td></tr>':''}<tr><th>㎡당 시 부담</th><td>${b.m2.toLocaleString()}원</td></tr><tr><th>사유지 비율 · 공시지가</th><td>${b.ps==null?'—':Math.round(b.ps*100)+'%'} · ${b.lp?Math.round(b.lp).toLocaleString()+'원/㎡':'—'}</td></tr><tr><th>실효 기한</th><td>${b.dl} (${b.dlb})${b.ex?' — <b>이미 기한 도래</b>':''}</td></tr><tr><th>확보 연도</th><td>${Object.entries(b.y).map(([k,v])=>`${SCN_L[k]||k} ${v}${b.ok[k]?'':' ⚠'}`).join('<br>')}</td></tr></table><div class="note">비용 출처: ${b.src}. 국비 미반영(필요성 파트 요건 미수령) → 시 부담은 높게 잡힌 값.${p.ptype==='보전우선형'?' 보전형은 조성비를 다 들이지 않고 보상(매입)만 할 수도 있음 → 보상비가 하한.':''}</div>`; }
+    if (p.cost){ const c=p.cost; h+=`<h3>예산 (시 부담)</h3><table><tr><th>시 부담 기준 (범위)</th><td>${c.base.toFixed(1)}억 (${c.lo.toFixed(1)}~${c.hi.toFixed(1)}억)</td></tr><tr><th>보상 · 조성</th><td>${c.comp.toFixed(1)}억 · ${c.cons.toFixed(1)}억</td></tr>${c.sp?'<tr><th>민간공원 특례</th><td>가능(5만㎡↑) — 면적 일부 개발 전제</td></tr>':''}<tr><th>사유지 비율 · 공시지가</th><td>${c.ps==null?'—':Math.round(c.ps*100)+'%'} · ${c.lp?Math.round(c.lp).toLocaleString()+'원/㎡':'—'}</td></tr></table><div class="note">사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유). 국비 미반영 → 높게 잡힌 값.${p.ptype==='보전우선형'?' 보전형은 매입(보상)만 할 수도 있음.':''}</div>`; }
     if (p.kwh!=null) h+=`<h3>조성하면 (11번 알고리즘)</h3><table><tr><th>여름 냉방전력 저감</th><td>${Math.round(p.kwh).toLocaleString()} kWh/년</td></tr><tr><th>탄소 저감</th><td>${p.tco2} tCO₂/년</td></tr></table>`;
   }
   return h+'</div>';
@@ -410,7 +396,6 @@ function panel(){
 function bindList(b){
   b.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>select(+li.dataset.id));
   b.querySelectorAll('[data-ind]').forEach(x=>x.onclick=()=>{S.ind=x.dataset.ind; redraw();});
-  b.querySelectorAll('[data-scn]').forEach(x=>x.onclick=()=>{S.scn=x.dataset.scn; redraw();});
   b.querySelectorAll('[data-fsrc]').forEach(x=>x.onclick=()=>{S.fsrc=x.dataset.fsrc; redraw();});
   b.querySelectorAll('[data-ftype]').forEach(x=>x.onclick=()=>{S.ftype=x.dataset.ftype; redraw();});
   const bk=document.getElementById('back'); if(bk) bk.onclick=()=>{S.sel=null; redraw();};

@@ -1,6 +1,6 @@
 // 발표판 — 대시보드 데이터 D만 읽어 숫자를 만든다(지도 엔진이 없어도 설명 페이지는 뜬다). 구성은 total/ 발표판을 따른다.
 (function(){
-const D = window.D, P = D.parks, C = D.city, S = D.summary, CS = D.csum, BS = D.bsum;
+const D = window.D, P = D.parks, C = D.city, S = D.summary, CS = D.csum;
 const $ = id => document.getElementById(id);
 const nf = v => v==null?'—':Math.round(v).toLocaleString('ko-KR');
 const pc = v => Math.round(v*100)+'%';
@@ -51,11 +51,10 @@ const pIntro = `<div class="pz-hero"><div>
   ${kpi('공고 밖 장기미집행',xRank,'곳',`규칙으로 찾은 ${CS.extra_L}곳 중 재확인 후 · 공고에 없음`)}
 </div>
 <div class="pz-divider"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">두 가지 과제</div><h2 class="pz-h2">교수님 피드백을 두 단계로 나눴습니다</h2>
-<div class="pz-lenses pz-order" style="grid-template-columns:repeat(${BS?4:3},minmax(0,1fr))">
+<div class="pz-lenses pz-order" style="grid-template-columns:repeat(3,minmax(0,1fr))">
   <button class="pz-lens" style="--tc:#2b6cb0" data-go="data"><div class="k">과제 1</div><div class="t">데이터 파이프라인</div><div class="q">흩어진 공공 데이터를 한 표로</div><div class="d">V-World·공공데이터포털·국토환경성평가·위성·인구·기상 자료를 MCP 도구로 연결하고, 공원 1개 = 1행으로 합칩니다.</div><div class="go">자료 보기 →</div></button>
   <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">과제 2-①</div><div class="t">대상지 판별</div><div class="q">정말 장기미집행인가?</div><div class="d">국토계획법·공원녹지법 조건(10년 이상, 사업 미시행, 실효 전)으로 청주 전체에서 골라내고 공고와 대조합니다.</div><div class="go">판별 보기 →</div></button>
-  <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">과제 2-②</div><div class="t">우선순위</div><div class="q">어디부터 지키고, 어디부터 만드나?</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·열환경을 합쳐 순서와 처방(보전/조성)을 냅니다.</div><div class="go">우선순위 보기 →</div></button>
-  ${BS?`<button class="pz-lens" style="--tc:#2b6cb0" data-go="bud"><div class="k">과제 2-③</div><div class="t">예산·기간</div><div class="q">돈과 시간 안에서 어디부터?</div><div class="d">사업성 파트 비용 규칙으로 시 부담을 계산해 재정 축을 더하고, 연 예산으로 실효 전 확보 가능 여부를 봅니다.</div><div class="go">예산 보기 →</div></button>`:''}
+  <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">과제 2-②</div><div class="t">우선순위</div><div class="q">필요성과 예산을 한 점수로</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·열환경(필요성)과 시 부담(예산)을 한 점수로 합쳐 순서와 처방(보전/조성)을 냅니다.</div><div class="go">우선순위 보기 →</div></button>
 </div></div>`;
 
 // ---------- 2. 데이터 ----------
@@ -121,116 +120,72 @@ ${more('공고 밖 41곳 재확인 — 무엇으로 확인했나',`<p class="pz-
 ${more('문턱값 근거 — 지목 50%는 왜 괜찮나',(()=>{const J=S.jimok_threshold, hb=J.hist_0_to_1_by_0_1||J['hist_0_to_1_by_0.1'];const mx=Math.max(...hb);return `<p class="pz-cap">공원 경계 안 표본점 중 지목이 "공원"인 비율의 분포 (청주 공원시설 485개)</p><div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin:6px 0">${hb.map((v,i)=>`<div title="${i*10}%: ${v}개" style="flex:1;background:${i<5?'#c4623a':'#3a7d5c'};height:${Math.max(2,Math.sqrt(v/mx)*86)}px;border-radius:3px 3px 0 0"></div>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--pz-ink2)"><span>0% (미집행)</span><span>50%</span><span>100% (조성 완료)</span></div>`+table(['문턱','집행으로 보는 수','공고 미집행 재현'],[['10%',J['0.1'],J.notice_unexec_all],['30%',J['0.3'],J.notice_unexec_all],['<b>50% (사용)</b>','<b>'+J['0.5']+'</b>',J.notice_unexec_all],['70%',J['0.7'],J.notice_unexec_all],['90%',J['0.9'],J.notice_unexec_all]],[1,2])+`<div class="pz-note">대부분 0% 또는 100%에 몰려 있고(막대 높이는 제곱근 축), 중간은 ${hb.slice(1,10).reduce((a,b)=>a+b,0)}개뿐입니다. 문턱을 10~90%로 바꿔도 집행 수는 ${J['0.9']}~${J['0.1']}개, 공고 미집행 재현은 항상 ${J.notice_unexec_all}이라 50%라는 선택이 결과를 좌우하지 않습니다.</div>`})())}
 </section>`;
 
-// ---------- 4. 우선순위 ----------
-const PRIO_STRUCT = `${sec(2,'평가 구조 — 세 축, 지표 일곱',`<div class="pz-flow" style="--cols:3">
-  ${stepc('A 시급성','오래 묶여 있었나','지정 후 경과연수 (실효가 가까울수록 높음)','A1 = 기준년도 − 결정년도','표준데이터 · 공고 실효년도 · V-World 고시연도')}
-  ${stepc('B 환경가치','실효되면 무엇을 잃나','B1 국토환경성평가(종합) 1·2등급 비율 · B2 환경·생태적 평가 1·2등급 비율(생태자연도 대체) · B3 공원 안 수목·초지·습지 비율','등급이 높을수록·자연피복이 많을수록 ↑','국토환경성평가지도 · WorldCover',true)}
-  ${stepc('C 개선필요','주변이 얼마나 덥고 녹지가 없나','C1 500m 권역 NDVI(낮을수록 ↑) · C2 인구밀도 · C3 여름 지표온도 편차','기후 대응 필요','Sentinel-2 · GHS-POP · Landsat')}
+// ---------- 4. 우선순위 (필요성 + 예산 한 점수) ----------
+const PRIO_STRUCT = `${sec(2,'평가 구조 — 네 축을 한 점수로',`<div class="pz-flow" style="--cols:4">
+  ${stepc('A 시급성','오래 묶여 있었나','A1 지정 후 경과연수','오래될수록 ↑','표준데이터 · 공고 실효년도 · V-World')}
+  ${stepc('B 환경가치','실효되면 무엇을 잃나','B1 국토환경성평가 1·2등급 · B2 환경·생태적 평가 1·2등급(생태자연도 대체) · B3 공원 안 자연피복','높을수록 ↑','국토환경성평가지도 · WorldCover',true)}
+  ${stepc('C 개선필요','주변이 덥고 녹지가 없나','C1 500m NDVI(낮을수록 ↑) · C2 인구밀도 · C3 여름 지표온도','높을수록 ↑','Sentinel-2 · GHS-POP · Landsat')}
+  ${stepc('D 재정(예산)','적은 돈으로 할 수 있나','D1 시 부담 총액 · D2 ㎡당 시 부담 (둘 다 낮을수록 ↑)','보상 + 조성비','사업성 파트 단가 · 공시지가 · 토지소유')}
 </div>
-<div class="pz-note"><b>대상</b> — 공고 장기미집행 ${ranked.filter(p=>p.src==='공고').length}곳 + 공고 밖 장기미집행 ${xRank}곳 = <b>${NR}곳</b> (재확인·폐지 ${held.length}곳은 순위에서 뺌). <b>점수 계산</b> — 지표마다 ${NR}곳 안 백분위(0~1) → 축 안에서 평균 → <b>세 축 동일 가중 평균</b> = 종합 점수. 상위 1/3 = 우선(상). 환경가치 − 개선필요 ≥ 0.15면 <b>보전우선형</b>, ≤ −0.15면 <b>조성우선형</b>, 그 사이는 복합형.</div>`)}`;
-const axisCol={A:'#c4623a',B:'#3a7d5c',C:'#c27a12'};
+<div class="pz-note"><b>점수</b> = 지표마다 대상 ${NR}곳 안 백분위 → 축 안 평균 → <b>네 축 같은 비중(1/4씩) 평균</b>. 상위 1/3 = 우선(상). <b>유형</b>(처방): B − C ≥ 0.15 보전우선형(매입·보전), ≤ −0.15 조성우선형(조성), 그 사이 복합형.</div>`)}`;
+const axisCol={A:'#c4623a',B:'#3a7d5c',C:'#c27a12',D:'#2b6cb0'};
 const ofType = t => ranked.filter(p=>p.ptype===t);
-const bars = arr => `<div class="pz-rank">${arr.map(p=>`<div class="pz-r"><span class="no">${p.rtype}</span><span class="nm">${p.name}${srcT(p)}<small>${p.type} · ${(p.area/1e4).toFixed(2)}ha · 전체 ${p.rank}위</small></span>
- <span class="tr">${[['A',p.sA],['B',p.sB],['C',p.sC]].map(([k,v])=>`<span style="width:${v/3*100}%;background:${axisCol[k]}"></span>`).join('')}</span>
+const bars = arr => `<div class="pz-rank">${arr.map(p=>`<div class="pz-r"><span class="no">${p.rtype}</span><span class="nm">${p.name}${srcT(p)}<small>${p.type} · ${(p.area/1e4).toFixed(2)}ha · ${p.cost.base.toFixed(1)}억 · 전체 ${p.rank}위</small></span>
+ <span class="tr">${[['A',p.sA],['B',p.sB],['C',p.sC],['D',p.sD]].map(([k,v])=>`<span style="width:${v/4*100}%;background:${axisCol[k]}"></span>`).join('')}</span>
  <span class="val">${p.score.toFixed(3)}<small>${p.grade} · 유지 ${p.stable}</small></span></div>`).join('')}</div>`;
-const legendAx = `<div class="pz-legend"><span><i style="background:${axisCol.A}"></i>시급성</span><span><i style="background:${axisCol.B}"></i>환경가치</span><span><i style="background:${axisCol.C}"></i>개선필요</span></div>`;
-const sens = S.sensitivity, sk=Object.keys(sens).filter(k=>k!=='동일(1/3)');
-const tp = t => ranked.filter(p=>p.grade==='상'&&p.ptype===t).length;
-const W3 = ['시급성 중시','보전 중시','기후 중시'].map(k=>sens[k].rho);
-const keep1 = ofType('보전우선형')[0], build1 = ofType('조성우선형')[0];
-const pPrio = `${head('과제 2-②','우선순위','어디부터 지키고, 어디부터 만드나?')}
-${why('왜 순위와 "유형"을 함께 보나','같은 장기미집행이라도 <b>숲이 남아 있는 공원</b>은 실효되면 숲이 사라지므로 <b>매입·보전</b>이 급하고, <b>녹지가 없는 밀집 시가지의 공원</b>은 <b>조성</b>이 기후 대응 효과가 큽니다. 그래서 점수 하나로 줄 세우되, 어느 쪽 이유로 높은지(보전우선형/조성우선형)를 함께 표시하고, <b>유형 안 순위</b>도 따로 냅니다.',['교수님 제시 지표: 지정 연도 · NDVI · 환경평가 등급 · 토지피복 · 인구밀도','+ 생태(환경·생태적 평가) · 기상(여름 지표온도)'])}
+const legendAx = `<div class="pz-legend">${[['A','시급성'],['B','환경가치'],['C','개선필요'],['D','재정']].map(([k,l])=>`<span><i style="background:${axisCol[k]}"></i>${l}</span>`).join('')}</div>`;
+const sens = S.sensitivity, sk=Object.keys(sens).filter(k=>k!=='네 축 동일');
+const W4 = ['시급성 중시','환경가치 중시','개선필요 중시','재정 중시'].map(k=>sens[k].rho);
+const pPrio = `${head('과제 2-②','우선순위','필요성과 예산을 한 점수로 — 어디부터 하나?')}
+${why('어떻게 정하나','판별을 통과한 장기미집행 공원에 <b>필요성(시급성·환경가치·개선필요)</b>과 <b>예산(시 부담)</b>을 한 점수로 매겨 순위를 냅니다. 어느 쪽 이유로 높은지(숲을 지킬 곳 / 공원을 만들 곳)를 유형으로 함께 표시합니다.',['교수님 제시 지표: 지정 연도 · NDVI · 환경평가 등급 · 토지피복 · 인구밀도','+ 생태 · 기상(여름 지표온도) · 예산(사업성 파트 비용)'])}
 ${PRIO_STRUCT}
-${dash('prio',3,'색 = 등급(상·중·하) · 목록 위 칩으로 공고/공고 밖·유형 거르기 · [지표] 탭에서 지표별 색')}
+${dash('prio',3,'색 = 등급(상·중·하) · [조절] 탭에서 판별 문턱과 네 축 가중치를 바꿔 보기')}
 <section class="pz-block"><h3 class="pz-h3"><span class="n">4</span>결과</h3>
 <div class="pz-kpis" style="--cols:4">
-  ${kpi('순위 대상',NR,'곳',`공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${xRank} · 뺀 곳 ${held.length}`)}
-  ${kpi('우선(상) 공원',ranked.filter(p=>p.grade==='상').length,'곳',`공고 ${ranked.filter(p=>p.grade==='상'&&p.src==='공고').length} · 공고 밖 ${ranked.filter(p=>p.grade==='상'&&p.src!=='공고').length}`,true)}
-  ${kpi('가중치 바꿀 때',`${Math.min(...W3).toFixed(2)}~${Math.max(...W3).toFixed(2)}`,'','기본 순위와 순위 상관(Spearman)')}
-  ${kpi('결과가 단단한 곳',ranked.filter(p=>+p.stable.split('/')[0]>=9).length,'곳',NS+'개 시나리오 중 9개 이상 상위 유지')}
+  ${kpi('순위 대상',NR,'곳',`공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${xRank} · 판별에서 뺀 곳 ${held.length}`)}
+  ${kpi('우선(상)',ranked.filter(p=>p.grade==='상').length,'곳',`보전 ${S.type_top['보전우선형']} · 조성 ${S.type_top['조성우선형']} · 복합 ${S.type_top['복합형']}`,true)}
+  ${kpi('시 부담 합계',Math.round(S.total_cost_eok).toLocaleString(),'억',`보전 ${Math.round(S.cost_by_type['보전우선형'])} · 조성 ${Math.round(S.cost_by_type['조성우선형'])} · 복합 ${Math.round(S.cost_by_type['복합형'])}억`)}
+  ${kpi('가중치 바꿀 때',`${Math.min(...W4).toFixed(2)}~${Math.max(...W4).toFixed(2)}`,'','기본 순위와 순위 상관')}
 </div>
-<div class="pz-take" style="--tc:#3a7d5c;margin:14px 0"><div class="h">가장 중요한 발견</div>
-  <p>한 줄로 세우면 상위 1/3(${ranked.filter(p=>p.grade==='상').length}곳)이 <b>조성 ${tp('조성우선형')} · 복합 ${tp('복합형')} · 보전 ${tp('보전우선형')}</b>입니다. 환경가치(숲)와 개선필요(밀집 시가지)가 서로 반대 방향이라, 세 축을 평균하면 숲 공원은 C축에서 깎여 중위권에 모입니다. 그래서 <b>처방은 유형 안 순위로 정하는 것</b>이 맞고, 전체 순위는 "어느 유형이든 급한 곳" 참고용으로 둡니다.</p>
-</div>
-<div class="pz-res" style="grid-template-columns:1fr 1fr"><div><p class="pz-sub">보전우선형 — 매입·보전 순서</p><p class="pz-cap">${ofType('보전우선형').length}곳 중 상위 8 · 막대 = 세 축이 점수에 보탠 몫</p>${legendAx}${bars(ofType('보전우선형').slice(0,8))}</div>
+<div class="pz-res" style="grid-template-columns:1fr 1fr;margin-top:14px"><div><p class="pz-sub">보전우선형 — 매입·보전 순서</p><p class="pz-cap">${ofType('보전우선형').length}곳 중 상위 8 · 막대 = 네 축이 점수에 보탠 몫</p>${legendAx}${bars(ofType('보전우선형').slice(0,8))}</div>
 <div><p class="pz-sub">조성우선형 — 공원 조성 순서</p><p class="pz-cap">${ofType('조성우선형').length}곳 중 상위 8 · 보라 글씨 = 공고 밖</p>${legendAx}${bars(ofType('조성우선형').slice(0,8))}</div></div>
 <div class="pz-take" style="--tc:#3a7d5c;margin-top:14px"><div class="h">해석</div>
-  <p>보전 1순위 <b>${keep1.name}</b>: 국토환경성평가 1·2등급 ${pc(keep1.ind.B1_ecvam_g12)}, 환경·생태적 1·2등급 ${pc(keep1.ind.B2_eco_g12)} → 실효되면 잃는 숲이 가장 큼.</p>
-  <p>조성 1순위 <b>${build1.name}</b>${build1.src==='공고'?'':'(공고 밖)'}: 주변 인구밀도 ${nf(build1.ind.C2_pop_density)}명/km², 여름 지표온도 ${build1.ind.C3_lsta_ring>0?'+':''}${build1.ind.C3_lsta_ring.toFixed(1)}°C.</p>
-  <ul><li>상위권에 공고 밖 공원이 많습니다 — 공고 목록만 보면 급한 곳을 놓칠 수 있다는 뜻입니다(단, 공고 밖은 결정 시점이 하한값).</li><li>조성형 공고 공원은 열·에너지 알고리즘의 냉방전력·탄소 저감을 카드에 붙였습니다(점수에는 미반영).</li></ul>
+  <ul><li>상위권은 시가지 소공원(조성형)이 많습니다 — 주변이 덥고 빽빽하며 비용이 적어서입니다. 숲 공원(보전형)은 비용이 크고 주변이 한적해 전체 순위에서는 중간에 모이므로, 처방은 유형 안 순서로 봅니다.</li>
+  <li>비용이 큰 곳: ${S.top5_cost.slice(0,3).map(x=>`${x[0]}(${x[1]}억)`).join(', ')}. 시 부담은 국비 미반영이라 높게 잡힌 값입니다.</li>
+  <li>시급성 지표를 빼면 순위가 가장 크게 흔들립니다(ρ ${sens['빼기:A1_years_since'].rho}) → 결정고시일 확보가 가장 중요한 남은 일입니다.</li></ul>
 </div>
-${more('민감도 전체',table(['시나리오','순위 상관 ρ',`상위 ${S.top_n}곳 유지`],sk.map(k=>[k.replace('빼기:','지표 빼기: '),sens[k].rho.toFixed(3),sens[k].top_keep+' / '+S.top_n]),[1,2])+`<div class="pz-note">시급성 지표를 빼면 ρ ${sens['빼기:A1_years_since'].rho}로 가장 크게 흔들립니다(축에 지표가 하나뿐이고 공고 밖은 하한값). B1·B2는 상관 ${S.indicator_corr['B1_ecvam_g12~B2_eco_g12']}, 개선필요 세 지표는 ${S.indicator_corr['C2_pop_density~C3_lsta_ring']}~${-S.indicator_corr['C1_ndvi_ring~C3_lsta_ring']}로 묶여 있어 각각 사실상 한 차원입니다 — 지표를 빼도 순위가 거의 안 바뀌는 이유.</div>`)}
-${more('문턱값 근거 — 유형 경계 0.15',table(['경계값','보전','조성','복합','상위 1/3 중 보전·조성·복합'],['0.1','0.15','0.2'].map(t=>[t==='0.15'?'<b>±0.15 (사용)</b>':'±'+t,S.type_threshold[t]['보전우선형'],S.type_threshold[t]['조성우선형'],S.type_threshold[t]['복합형'],`${S.type_threshold_top[t]['보전우선형']} · ${S.type_threshold_top[t]['조성우선형']} · ${S.type_threshold_top[t]['복합형']}`]),[1,2,3])+`<div class="pz-note">경계를 ±0.10~0.20으로 바꾸면 복합형만 ${S.type_threshold['0.1']['복합형']}~${S.type_threshold['0.2']['복합형']}곳으로 늘고 줄 뿐, 보전·조성의 큰 갈래와 상위권 구성은 그대로입니다.</div>`)}
+${more('민감도 — 가중치·지표·정규화',table(['시나리오','순위 상관 ρ',`상위 ${S.top_n}곳 유지`],sk.map(k=>[k.replace('빼기:','지표 빼기: '),sens[k].rho.toFixed(3),sens[k].top_keep+' / '+S.top_n]),[1,2]))}
+${more('문턱값 근거 — 유형 경계 0.15',table(['경계값','보전','조성','복합'],['0.1','0.15','0.2'].map(t=>[t==='0.15'?'<b>±0.15 (사용)</b>':'±'+t,S.type_threshold[t]['보전우선형'],S.type_threshold[t]['조성우선형'],S.type_threshold[t]['복합형']]),[1,2,3]))}
 </section>`;
-
-
-// ---------- 4-2. 예산·기간 ----------
-const pBud = !BS ? '' : (()=>{
-  const SC = Object.keys(BS.plan), sc0 = SC[0];
-  const yb = p => p.bud.y[sc0.split('(')[0]];
-  const byT = t => ranked.filter(p=>p.bud && p.ptype===t).sort((a,b)=>a.bud.r4t-b.bud.r4t);
-  const row = p => [p.bud.r4t, `${p.name}${srcT(p)}`, p.bud.base.toFixed(1)+(p.bud.sp?' <small>특례 가능</small>':''), p.bud.dl+(p.bud.ex?' <small>도래</small>':''), SC.map(k=>{const v=p.bud.y[k.split('(')[0]], ok=p.bud.ok[k.split('(')[0]]; return ok||p.bud.ex?v:`<b style="color:#c4623a">${v}</b>`}).join(' · '), `${p.rank} → ${p.bud.r4}`];
-  const tb = t => table(['순','공원','시 부담(억)','기한',`확보 연도 (${SC.map(k=>k.match(/\((.*)\)/)[1]).join(' · ')})`,'순위 (필요성 → 예산 반영)'], byT(t).slice(0,8).map(row), [2,3]);
-  const risk = SC.map(k=>[k, BS.plan[k].at_risk.length, BS.plan[k].by_2030, BS.plan[k].finish_year, BS.plan[k].at_risk.slice(0,6).join(', ')+(BS.plan[k].at_risk.length>6?' 외':'')]);
-  return `${head('과제 2-③','예산·기간','돈과 시간 안에서, 어디부터 하나?')}
-${why('왜 예산을 더하나','필요성 순위는 "어디가 더 급한가"만 답합니다. 실제로는 <b>실효 기한 전에</b>, <b>정해진 예산 안에서</b> 땅을 사거나 조성해야 합니다. 그래서 사업성 파트의 비용 규칙(보상·조성 단가, 공시지가, 민간공원 특례)을 그대로 써서 <b>공고 밖 공원까지 시 부담을 계산</b>하고, ① 재정 축(D)을 점수에 더하고 ② 연 예산으로 <b>언제 확보할 수 있는지, 실효 전에 되는지</b>를 계산했습니다.',['기간 = 실효년도','필요성 = A·B·C','예산 = D + 연 예산 누적'])}
-${sec(2,'계산 구조',`<div class="pz-flow" style="--cols:3">
-  ${stepc('D 재정','적은 돈으로 할 수 있나','D1 시 부담 총액(낮을수록 ↑) · D2 ㎡당 시 부담(낮을수록 ↑) — 총액만 쓰면 작은 공원만 유리해서 ㎡당을 함께 봄','시 부담 = 시가 직접 확보할 때 보상(사유지 × 단가) + 조성(면적 × 단가). 특례는 0으로 두지 않고 따로 표시','사업성 파트 params.yaml · V-World 토지소유·2026 공시지가')}
-  ${stepc('종합','필요성 + 재정','A 시급성 · B 환경가치 · C 개선필요 · D 재정을 같은 가중(1/4)으로 평균 → 예산 반영 점수','유형(보전/조성)은 그대로 B − C로 나눔',null,true)}
-  ${stepc('연차 계획','언제 확보하나','① 실효가 이른 해부터 → ② 같은 해 안에서는 예산 반영 점수 순 → ③ 시 부담을 연 예산으로 누적해 확보 연도 계산','확보 연도 > 실효 기한이면 "실효 위험"','연 420억 = 사업성 파트 1단계 참고선(2020~25 공원 매입 실적 2,100억 ÷ 5년)')}
-</div>
-<div class="pz-note">연 예산은 시가 정하는 값이라 <b>참고선 420억과 그 절반·1/4</b> 세 경우로 계산했습니다. 국비(도시숲·생태축 등)는 필요성 파트의 요건 자료가 아직 없어 넣지 않았습니다 → 시 부담은 <b>높게 잡힌 값</b>입니다.</div>`)}
-${dash('bud',3,'색 = 확보 연도 · 빨간 테두리 = 실효 기한 안에 못 끝냄 · 목록 위 칩으로 연 예산 바꾸기')}
-<div class="pz-note"><b>직접 바꿔 보기</b> — 대시보드 위쪽 <b>[조절]</b> 탭에서 ① 판별 문턱(지목·이용상황·연수, 재확인 대상 포함 여부) ② 필요성 가중치(A·B·C와 축 안 지표, 유형 경계) ③ 예산(재정 비중, 연 예산, 단가 수준, 특례)을 막대로 바꾸면 대상지·순위·확보 연도가 바로 다시 계산되고, 기본값과의 순위 상관·상위 겹침이 함께 나옵니다. 판별은 점수에 섞지 않고 통과/탈락 문턱으로만 둡니다.</div>
-<section class="pz-block"><h3 class="pz-h3"><span class="n">4</span>결과</h3>
-<div class="pz-kpis" style="--cols:4">
-  ${kpi('시 부담 합계',BS.total_base_eok.toLocaleString(),'억',`공고 ${BS.total_by_source['공고']}억 · 공고 밖 ${BS.total_by_source['공고 밖 후보']}억`,true)}
-  ${kpi('유형별',`${BS.total_by_type['보전우선형']} · ${BS.total_by_type['조성우선형']}`,'억',`보전 · 조성 (복합 ${BS.total_by_type['복합형']}억)`)}
-  ${kpi('예산 넣기 전후',BS.rank_corr_3_vs_4.toFixed(2),'',`순위 상관 · 상위 ${BS.top_n}곳 중 ${BS.top_keep_3_vs_4}곳 유지`)}
-  ${kpi('특례 가능(5만㎡↑)',BS.special.length,'곳',`${BS.special.join(', ')} · 성사되면 최대 ${BS.special_saving_eok}억 절감`)}
-</div>
-<p class="pz-sub" style="margin-top:18px">연 예산별 — 실효 전에 다 되나?</p>
-${table(['연 예산','예산 때문에 실효 위험','2030년까지 확보','모두 끝나는 해','위험한 곳'],risk,[1,2,3])}
-<div class="pz-note">2026년에 실효되는 <b>${BS.expired_now.join(', ')}</b>은 예산과 상관없이 이미 기한이 온 곳이라 위험 수에서 따로 뺐습니다(시 확인 필요).</div>
-<div class="pz-res" style="grid-template-columns:1fr 1fr;margin-top:14px"><div><p class="pz-sub">보전우선형 — 예산 반영 순서</p><p class="pz-cap">붉은 숫자 = 그 예산이면 실효 뒤에 확보 · 보전형 합계 ${BS.total_by_type['보전우선형']}억 중 보상비 ${BS.comp_by_type['보전우선형']}억</p>${tb('보전우선형')}</div>
-<div><p class="pz-sub">조성우선형 — 예산 반영 순서</p><p class="pz-cap">보라 글씨 = 공고 밖</p>${tb('조성우선형')}</div></div>
-<div class="pz-take" style="--tc:#2b6cb0;margin-top:14px"><div class="h">해석</div>
-  <p>돈이 가장 많이 드는 곳은 ${BS.top5_cost.map(x=>`${x[0]}(${x[1]}억)`).join(', ')}입니다. 큰 비용은 몇 곳에 몰려 있어, 이 공원들을 특례·국비로 돌릴 수 있느냐가 전체 일정을 좌우합니다.</p>
-  <p>참고선(연 420억)이면 ${BS.plan[sc0].finish_year}년까지 모두 확보되고 예산 때문에 실효되는 곳이 없습니다(절반이어도 ${BS.plan[SC[1]].at_risk.length}곳). 예산이 1/4(연 105억)로 줄면 ${BS.plan[SC[2]].at_risk.length}곳이 실효 전에 확보되지 못하는데, 대부분 비용이 큰 공고 밖 대형 공원 뒤에 밀린 곳입니다. <b>기한이 이른 곳부터 순서를 지키고, 대형 공원의 재원(특례·국비)을 먼저 정하는 것</b>이 핵심입니다.</p>
-  <ul><li>재정 축을 넣어도 순위 상관 ${BS.rank_corr_3_vs_4} — 필요성 순서의 큰 틀은 유지되고, 비싼 공원이 조금 내려갑니다.</li><li>보전형 비용의 대부분은 조성비입니다. 숲을 그대로 지키는 목적이면 보상(매입)만으로도 되므로 실제 필요액은 보상비(${BS.comp_by_type['보전우선형']}억)에 가깝습니다.</li><li>5만㎡ 이상 ${BS.special.length}곳은 민간공원 특례가 가능하지만, 면적 일부 개발이 전제라 보전 목적과 맞는지 따로 판단해야 합니다.</li></ul>
-</div>
-${more('민감도 — 재정 축 가중치',table(['시나리오','순위 상관 ρ',`상위 ${BS.top_n}곳 유지`],Object.entries(BS.sensitivity).map(([k,v])=>[k,v.rho.toFixed(3),v.top_keep+' / '+BS.top_n]),[1,2]))}
-${more('비용 계산의 한계',`<dl class="pz-dl"><dt>국비</dt><dd>도시숲(조성비 50%)·생태축(56~68%) 요건은 필요성 파트 자료가 들어오면 반영 → 시 부담 감소</dd><dt>공고 밖 소유</dt><dd>V-World 토지소유정보로 계산. 소유 기록이 없는 면적(평균 ${Math.round(BS.extra_land.unknown_owner_mean*100)}%)은 사유지로 계산(사업성 파트와 같은 보수적 가정)</dd><dt>단가</dt><dd>보상 23~34만원/㎡(청주 실적)과 공시지가×(1~1/0.655) 중 큰 값, 조성 6.1~13.9만원/㎡(청주 실적). 월명공원 실적 재현 통과</dd><dt>연 예산</dt><dd>참고선일 뿐, 실제 예산은 시가 정함. 공원 외 사업과 나눠 쓰므로 실제 가용액은 더 작을 수 있음</dd></dl>`)}
-</section>`;})();
 
 // ---------- 5. 한계·다음 ----------
 const pNext = `${head('정리','한계와 다음 단계','무엇이 끝났고, 무엇이 남았나')}
-${sec(1,'끝난 것',`<div class="pz-steps3"><div><div class="t">파이프라인</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 확인, 원본·조회 기록</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 공고 밖 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위·예산</div><div class="d">${NR}곳(공고+공고 밖) 순위·유형·유형 안 순위, ${NS}개 시나리오 민감도, 문턱값 점검${BS?`, 시 부담 ${BS.total_base_eok}억·재정 축·연차 확보 계획`:''}</div></div></div>`)}
+${sec(1,'끝난 것',`<div class="pz-steps3"><div><div class="t">파이프라인</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 확인, 원본·조회 기록</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 공고 밖 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위</div><div class="d">${NR}곳에 필요성(A·B·C)과 예산(D)을 한 점수로 — 순위·유형, ${NS}개 시나리오 민감도, 대시보드 [조절]로 가중치 직접 조정</div></div></div>`)}
 ${sec(2,'남은 것 — 데이터로 더 할 수 없는 것',table(['할 일','왜','필요한 것'],[
  ['재확인 '+held.length+'곳 확정','10년 미만·실시계획인가·20년 경과 존속은 법정 장기미집행이 아닐 수 있음','토지이음 고시 조서 · 청주시 확인'],
  ['결정고시일 확보','시급성 축이 가장 민감(빼면 ρ '+S.sensitivity['빼기:A1_years_since'].rho+'), 공고 밖은 하한값','고시 첨부 조서·청주시 도시계획시설 현황'],
  ['국비 요건 반영','시 부담이 높게 잡혀 있음(도시숲 50%·생태축 56~68%)','필요성 파트 need.csv'],
  ['생태자연도 원자료','지금은 환경·생태적 평가 등급으로 대체','환경공간정보서비스 접속 또는 WMS 키'],
  ['공고 밖 '+xRank+'곳 현장 확인','지목만 안 바뀐 조성 완료 공원일 수 있음','항공사진·현장'],
- ['기준 확인','환경평가 방향(보전가치 높음 = 우선)·세 축 동일 가중·유형 안 순위를 처방 기준으로','교수님·팀 확인']]))}
+ ['기준 확인','환경평가 방향(보전가치 높음 = 우선)·네 축 동일 가중·유형 안 순서를 처방 기준으로','교수님·팀 확인']]))}
 <section class="pz-block"><h3 class="pz-h3"><span class="n">3</span>자료 출처</h3><div class="pz-src">V-World 2D데이터 API(LT_C_UQ162, LP_PA_CBND_BUBUN) · 공공데이터포털 전국도시공원정보표준데이터(15012890) · 청주시 공고 제2026-2004호 · 토지이음 고시정보 · 국토환경성평가지도(한국환경연구원) · ESA WorldCover 2021 · Copernicus Sentinel-2 · USGS Landsat 8/9 C2L2 · JRC GHS-POP 2025 · ECMWF ERA5-Land. 법령: 국토의 계획 및 이용에 관한 법률 제48조·시행령 제42조, 도시공원 및 녹지 등에 관한 법률 제17조·시행규칙 별표3. 설계·결과 문서: 정진형/12·13.</div></section>`;
 
 // ---------- 페이지 넘기기 ----------
-const PAGES=[['intro','왜 하나',pIntro,'var(--pz-ink)'],['data','데이터',pData,'#2b6cb0'],['judge','판별',pJudge,'#c4623a'],['prio','우선순위',pPrio,'#3a7d5c'],...(BS?[['bud','예산·기간',pBud,'#2b6cb0']]:[]),['next','정리',pNext,'var(--pz-ink2)']];
+const PAGES=[['intro','왜 하나',pIntro,'var(--pz-ink)'],['data','데이터',pData,'#2b6cb0'],['judge','판별',pJudge,'#c4623a'],['prio','우선순위',pPrio,'#3a7d5c'],['next','정리',pNext,'var(--pz-ink2)']];
 $('pzMain').innerHTML=PAGES.map(([id,,h,c])=>`<div class="pz-page" id="pg-${id}" style="--tc:${c}">${h}</div>`).join('');
 $('pzSteps').innerHTML=PAGES.map(([id,l],i)=>`<button data-i="${i}"><i>${i+1}</i>${l}</button>`).join('');
 const app=$('app'); let cur=0;
 function placeApp(id){
   const slot=$('slot-'+id); if(!slot||!app) return;
   slot.appendChild(app); app.hidden=false;
-  const want=id==='judge'?'judge':id==='bud'?'bud':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
+  const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   setTimeout(()=>window.dispatchEvent(new Event('resize')),60);
 }
 function go(i){
   cur=Math.max(0,Math.min(PAGES.length-1,i)); const id=PAGES[cur][0];
   document.querySelectorAll('.pz-page').forEach(el=>el.classList.toggle('on',el.id==='pg-'+id));
   document.querySelectorAll('#pzSteps button').forEach((b,k)=>{if(k===cur)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
-  if(id==='judge'||id==='prio'||id==='bud') placeApp(id); else if(app){ $('pzHome').appendChild(app); }
+  if(id==='judge'||id==='prio') placeApp(id); else if(app){ $('pzHome').appendChild(app); }
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1; $('pzPos').textContent=`${cur+1} / ${PAGES.length} · ${PAGES[cur][1]}`;
   window.scrollTo({top:0,behavior:'instant'}); history.replaceState(null,'','#'+id);
 }

@@ -16,8 +16,6 @@ summ = json.load(open(os.path.join(P, 'p2_summary_all.json'), encoding='utf-8'))
 csum = json.load(open(os.path.join(P, 'p2_cheongju_summary.json'), encoding='utf-8'))
 ccand = {r['idx']: r for r in rd(os.path.join(P, 'p2_cheongju_candidates.csv'))}
 ver = {r['idx']: r for r in rd(os.path.join(P, 'p2_extra41_verify.csv'))}
-bud = {r['uid']: r for r in rd(os.path.join(P, 'p2_budget_plan.csv'))} if os.path.exists(os.path.join(P, 'p2_budget_plan.csv')) else {}
-bsum = json.load(open(os.path.join(P, 'p2_budget_summary.json'), encoding='utf-8')) if bud else None
 mcplog = json.load(open(os.path.join(D, 'raw', 'mcp_selftest_log.json'), encoding='utf-8'))
 def dec(s):
     v = list(map(int, s.split(','))); x, y = v[0], v[1]; pts = [[x / 1e5, y / 1e5]]
@@ -25,7 +23,7 @@ def dec(s):
     return pts
 gu = [{'name': l.split('~')[0], 'poly': dec(l.split('~')[1])} for l in open(os.path.join(R, 'biz/data/vworld/gu.txt'), encoding='utf-8').read().split('\n') if l]
 num = lambda x: (float(x) if x not in ('', None) else None)
-IK = ['A1_years_since', 'B1_ecvam_g12', 'B2_eco_g12', 'B3_lc_natural', 'C1_ndvi_ring', 'C2_pop_density', 'C3_lsta_ring']
+IK = ['A1_years_since', 'B1_ecvam_g12', 'B2_eco_g12', 'B3_lc_natural', 'C1_ndvi_ring', 'C2_pop_density', 'C3_lsta_ring', 'D1_city_cost', 'D2_cost_per_m2']
 rnd = lambda ring: [[[[round(x, 5), round(y, 5)] for x, y in rr] for rr in pp] for pp in ring]
 def cen(ring):
     big = max(ring, key=lambda pp: len(pp[0])); r0 = big[0]
@@ -33,16 +31,11 @@ def cen(ring):
 def prio(uid):
     p = pri.get(uid, {}); s = sens.get(uid, {}); e = ecv.get(uid, {})
     return dict(rank=int(p['rank']) if p else None, score=num(p.get('score')), grade=p.get('grade'), ptype=p.get('priority_type'), rtype=int(p['rank_in_type']) if p else None,
-        sA=num(p.get('s_A')), sB=num(p.get('s_B')), sC=num(p.get('s_C')),
+        sA=num(p.get('s_A')), sB=num(p.get('s_B')), sC=num(p.get('s_C')), sD=num(p.get('s_D')),
+        cost=dict(base=num(p['city_base_eok']), lo=num(p['city_low_eok']), hi=num(p['city_high_eok']), comp=num(p['comp_eok']), cons=num(p['cons_eok']), sp=int(p['special']), ps=num(p['private_share']), lp=num(p['land_price'])) if p else None,
         ind={k: num(p.get(k)) for k in IK} if p else {}, pct={k: num(p.get('p_' + k)) for k in IK} if p else {},
         stable=s.get('top_third_in', ''), scen={k: s[k] for k in s if k not in ('uid', 'name', 'base_rank', 'top_third_in')} if s else {},
-        ecv=e.get('ecvam'), eco=e.get('eco'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')), bud=budget(uid))
-def budget(uid):
-    b = bud.get(uid)
-    if not b: return None
-    return dict(r4=int(b['rank4']), r4t=int(b['rank4_in_type']), s4=float(b['score4']), g4=b['grade4'], sD=float(b['s_D']), base=float(b['city_base_eok']), lo=float(b['city_low_eok']), hi=float(b['city_high_eok']),
-        m2=int(b['krw_per_m2']), comp=float(b['comp_base_eok']), cons=float(b['cons_base_eok']), ex=int(b['expired_now']), sp=int(b['special']), ps=num(b['private_share']), lp=num(b['land_price']), src=b['cost_src'], dl=int(b['deadline']), dlb=b['deadline_basis'], dg=b['deadline_group'],
-        y={k[5:]: int(b[k]) for k in b if k.startswith('year_')}, ok={k[3:]: int(b[k]) for k in b if k.startswith('ok_')})
+        ecv=e.get('ecvam'), eco=e.get('eco'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')))
 parks = []
 for sid, c in sorted(cand.items(), key=lambda kv: int(kv[0])):
     g = geom.get(sid); ring = g[5] if g else None
@@ -110,7 +103,7 @@ for r in L[-1].split(';'):
                      sd=v[12], sn=v[13], site=v[14], cls=v[15]))
 man = json.load(open(os.path.join(R, 'biz/data/map/img/manifest.json')))
 sat = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(R, 'biz/data/map/img/citySat.jpg'), 'rb').read()).decode()
-DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, bsum=bsum, ref=2026)
+DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, ref=2026)
 tpl = open(os.path.join(H, 'p2_dashboard_template.html'), encoding='utf-8').read()
 out = os.path.join(J, '장기미집행_대상지_우선순위_대시보드.html')
 open(out, 'w', encoding='utf-8').write(tpl.replace('__DATA__', json.dumps(DATA, ensure_ascii=False, separators=(',', ':'))))
