@@ -723,6 +723,20 @@ body.deck-open{overflow:hidden}
 <style>
 .sx-end{align-items:center}
 </style>
+<style>
+/* ===== 넓은 화면에서 내용 폭 넓히기 (좌우 빈 공간 줄임) ===== */
+.sx-hero{max-width:1840px;padding-left:clamp(24px,3.2vw,72px);padding-right:clamp(24px,3.2vw,72px);grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.sx-vis{width:min(820px,92%)}
+.sx-sec{max-width:1840px;padding-left:clamp(24px,3.2vw,72px);padding-right:clamp(24px,3.2vw,72px)}
+.sx-end{max-width:1840px;margin-left:clamp(24px,3.2vw,72px);margin-right:clamp(24px,3.2vw,72px)}
+@media (min-width:1912px){ .sx-end{margin-left:auto;margin-right:auto} }
+.sx-nav{padding-left:clamp(24px,3.2vw,72px);padding-right:clamp(24px,3.2vw,72px)}
+.sx-deck .pz-main,.sx-dbot{max-width:1880px;padding-left:clamp(20px,2.6vw,60px);padding-right:clamp(20px,2.6vw,60px)}
+.sx-dtop{padding-left:clamp(20px,2.6vw,60px);padding-right:clamp(20px,2.6vw,60px)}
+@media (min-width:1600px){ .sx-deck .pz-slot #app .main{grid-template-columns:minmax(0,1fr) 430px} }
+.satattr{position:absolute;right:8px;bottom:6px;z-index:3;font-size:11px;color:#fff;background:rgba(0,0,0,.38);padding:1px 7px;border-radius:4px;pointer-events:none}
+.satattr:empty{display:none}
+</style>
 
 <div id="pzHome" hidden></div>
 
@@ -743,14 +757,10 @@ body.deck-open{overflow:hidden}
       <button data-bg="sat" aria-pressed="true">위성</button>
       <button data-bg="none" aria-pressed="false">없음</button>
     </div>
-    <div class="tabs" role="group" aria-label="3D">
-      <button data-3d="0" aria-pressed="true">2D</button>
-      <button data-3d="1" aria-pressed="false">3D</button>
-    </div>
   </div>
 </header>
 <div class="main">
-  <div class="mapbox"><div id="map"></div><button class="fitbtn" id="fitBtn" type="button" title="청주 전체가 보이게">⤢ 청주 전체</button><div class="legend" id="legend"></div><div class="mtip" id="tip" hidden></div></div>
+  <div class="mapbox"><div id="map"></div><button class="fitbtn" id="fitBtn" type="button" title="청주 전체가 보이게">⤢ 청주 전체</button><span class="satattr" id="satAttr">위성 © V-World</span><div class="legend" id="legend"></div><div class="mtip" id="tip" hidden></div></div>
   <aside class="panel"><div class="kpis" id="kpis"></div><div class="pbody" id="pbody"></div></aside>
 </div>
 <footer id="foot"></footer>
@@ -897,9 +907,24 @@ function tuneCardHead(p){ const r=CUR.R[p.id], b=BASE.R[p.id];
 
 // ---------------- map ----------------
 let deckgl=null;
+// 위성 타일: 확대할수록 선명한 사진을 불러오고 청주 밖까지 이어짐. V-World가 안 되면 Esri, 둘 다 안 되면 내장 사진만
+const SAT_SRC=[
+  {url:'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', max:18, attr:'위성 © V-World'},
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', max:18, attr:'위성 © Esri, Maxar, Earthstar Geographics'}];
+let satI=0, satOk=0, satFail=0;
+function satAttr(){ const el=document.getElementById('satAttr'); if(el) el.textContent = S.bg!=='sat' ? '' : (satI<SAT_SRC.length ? SAT_SRC[satI].attr : '위성 © V-World (내장 사진)'); }
+function satTiles(){
+  if(!deck.TileLayer || satI>=SAT_SRC.length) return null;
+  const src=SAT_SRC[satI];
+  return new deck.TileLayer({id:'sat-tiles-'+satI, data:src.url, minZoom:6, maxZoom:src.max, tileSize:256, maxRequests:10, refinementStrategy:'best-available',
+    onTileLoad:()=>{ satOk++; },
+    onTileError:()=>{ satFail++; if(!satOk && satFail>=3){ satI++; satFail=0; satAttr(); if(deckgl) deckgl.setProps({layers:layers()}); } },
+    renderSubLayers:p=>{ const bb=p.tile.bbox||{}; const b=('west' in bb)?[bb.west,bb.south,bb.east,bb.north]:[p.tile.boundingBox[0][0],p.tile.boundingBox[0][1],p.tile.boundingBox[1][0],p.tile.boundingBox[1][1]];
+      return new deck.BitmapLayer(p,{data:null, image:p.data, bounds:b, opacity:0.95}); }});
+}
 function layers(){
   const L=[];
-  if (S.bg==='sat') L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85}));
+  if (S.bg==='sat'){ L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85})); const tl=satTiles(); if(tl) L.push(tl); }
   L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:hex(css('--muted')).concat(160), widthUnits:'pixels', getWidth:1.4}));
   if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:c=>Math.sqrt(c.a)/1.2, radiusMinPixels:3, radiusMaxPixels:15,
     getFillColor:c=>cityCol(c.cls).concat(205), getLineColor:[20,20,20,170], lineWidthMinPixels:0.8, stroked:true, pickable:true, updateTriggers:{getFillColor:S.topic}}));
@@ -970,6 +995,7 @@ function fitAll(anim){
   deckgl.setProps({initialViewState:{...S.view, transitionDuration:anim?600:0}});
 }
 window.__fitMap=fitAll;
+document.querySelectorAll('[data-bg]').forEach(b=>b.addEventListener('click',()=>setTimeout(satAttr,0)));
 document.getElementById('fitBtn').onclick=()=>fitAll(true);
 let rzT=null; window.addEventListener('resize',()=>{clearTimeout(rzT); rzT=setTimeout(()=>{ if(!S.sel) fitAll(false); },180);});
 // ---------------- legend ----------------
@@ -980,9 +1006,9 @@ function legend(){
     h+=`<h4 style="margin-top:8px">그 밖의 미집행 공원시설 (점 ${D.city.filter(c=>!c.site).length})</h4>`+Object.entries(CITY_L).filter(([k])=>D.city.some(c=>!c.site&&c.cls===k)).map(([k,l])=>`<div class="row"><span class="dot" style="background:var(--${{L:'conf',U:'check',P:'old',N:'gone'}[k]})"></span>${l} (${D.city.filter(c=>!c.site&&c.cls===k).length})</div>`).join('');
     h+=`<div class="row" style="margin-top:6px"><label><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}> 점 보기</label></div><div style="color:var(--muted);margin-top:4px">원 크기 = 면적. 집행(지목 공원) ${D.csum.executed}곳은 표시 안 함</div>`;
   } else if (S.topic==='prio'){
-    h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위에서 뺌 — 재확인·폐지 (${heldP.length})</div><div style="color:var(--muted);margin-top:4px">3D 높이 = 종합 점수</div>`;
+    h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위에서 뺌 — 재확인·폐지 (${heldP.length})</div>`;
   } else if (S.topic==='tune'){
-    h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별에서 빠짐 (${Object.keys(CUR.out).length})</div><div style="color:var(--muted);margin-top:4px">3D 높이 = 조절 점수</div>`;
+    h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별에서 빠짐 (${Object.keys(CUR.out).length})</div>`;
   } else {
     const m=IND[S.ind]; h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 안 백분위로 칠함</div>`;
   }
@@ -1263,7 +1289,7 @@ const SN = {
  judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['점(그 밖의 미집행)','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
  'judge-why': sn([['C1','V-World'],['C2','도시공원 표준데이터 · V-World 고시연도'],['C3','연속지적 지목 · 토지대장(공고 밖) · 토지이음 실시계획인가'],['C4','공고 실효년도 · 토지이음 조성계획'],['법령','국토계획법 제48조 · 시행령 제42조 · 공원녹지법 제17조']]),
  'judge-result': sn([[`미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}`,'V-World 경계 + 연속지적 지목 + 표준데이터'],[`재현 ${pc(CS.recall_unexec)} · ${pc(CS.recall_L)}`,'정답지 = 청주시 공고 제2026-2004호'],['재확인·폐지 근거','토지이음 고시 (2019·2024 실시계획인가, 제2026-236호 폐지)'],['공고 밖 재확인','V-World 토지소유정보(지목) · 토지특성(이용상황) · 토지이음 고시']]),
- prio: sn([['배경 위성사진','© V-World'],['등급 색 · 3D 높이','아래 네 축 아홉 지표로 낸 종합 점수'],['[지표] 탭','표준데이터 · 국토환경성평가지도 · WorldCover · Sentinel-2 · GHS-POP · Landsat · 사업성 파트 비용'],['[조절] 탭','같은 지표를 브라우저에서 다시 계산(기본값 = 문서 결과)']]),
+ prio: sn([['배경 위성사진','© V-World'],['등급 색','아래 네 축 아홉 지표로 낸 종합 점수'],['[지표] 탭','표준데이터 · 국토환경성평가지도 · WorldCover · Sentinel-2 · GHS-POP · Landsat · 사업성 파트 비용'],['[조절] 탭','같은 지표를 브라우저에서 다시 계산(기본값 = 문서 결과)']]),
  'prio-struct': sn([['A1','표준데이터 · 공고 실효년도 · V-World 고시연도'],['B1 · B2','국토환경성평가지도 WebGIS 도형분석'],['B3','ESA WorldCover 2021'],['C1','Sentinel-2 (GEE)'],['C2','GHS-POP 2025'],['C3','Landsat 8/9 · ERA5-Land'],['D1 · D2','사업성 파트 비용 규칙 · 2026 공시지가 · 토지소유'],['500m 권역','공원녹지법 시행규칙 별표3']]),
  'prio-result': sn([['순위·등급·유형','A1 · B1~B3 · C1~C3 · D1~D2 아홉 지표 (평가 구조 장 참고)'],['시 부담 합계','사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유) · 국비 미반영'],['가중치 바꿀 때 ρ',`민감도 시나리오 ${NS}개`]]),
  'prio-rank': sn([['빨강 시급성','표준데이터 · 공고 · V-World 고시연도'],['초록 환경가치','국토환경성평가지도 · WorldCover'],['주황 개선필요','Sentinel-2 · GHS-POP · Landsat'],['파랑 재정 · 억','사업성 파트 비용(시 부담 기준값)'],[`유지 n/${NS}`,`민감도 시나리오 ${NS}개`]]),
