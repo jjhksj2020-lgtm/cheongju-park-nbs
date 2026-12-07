@@ -724,47 +724,6 @@ body.deck-open{overflow:hidden}
 .sx-end{align-items:center}
 </style>
 <style>
-/* 첫 화면 입체 지도: 펼친 채로 천천히 떠 있음 */
-.sx-vis.live{animation:sxfloat 6.5s ease-in-out infinite}
-@keyframes sxfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.sx-vis.live .sx-layer.is-main{animation:sxpulse 3.2s ease-in-out infinite}
-@keyframes sxpulse{0%,100%{box-shadow:5px 6px 0 0 var(--sx-or),5px 6px 0 1px #e0560f,0 0 40px rgba(242,105,30,.45),10px 14px 24px rgba(28,26,23,.10)}50%{box-shadow:5px 6px 0 0 var(--sx-or),5px 6px 0 1px #e0560f,0 0 70px rgba(242,105,30,.75),10px 14px 24px rgba(28,26,23,.10)}}
-/* Get ready 누를 때: 판별 판이 위로 솟으며 빛남 */
-.sx-vis.launch .sx-layer.is-main{transform:translateZ(calc(0 * var(--gap) + 120px)) scale(1.08);box-shadow:5px 6px 0 0 var(--sx-or),0 0 120px rgba(242,105,30,.95);transition:transform .4s cubic-bezier(.3,.9,.3,1),box-shadow .3s;animation:none}
-.sx-vis.launch .sx-layer:not(.is-main){opacity:.35;transition:opacity .3s}
-.sx-vis.launch .sx-tag{opacity:0;transition:opacity .2s}
-/* 덱이 열릴 때는 빨리 */
-.sx-deck.in{animation:sxdeck .28s ease-out}
-/* 지도 상자: CSS 대신 스크립트 애니메이션(날아와 커짐) 사용 */
-.sx-mapin .pz-slot #app .mapbox{animation:none}
-.sx-mapin .pz-slot #app .mapbox::after{animation-delay:1.3s}
-.sx-mapin .pz-slot #app .mapbox::before{animation-delay:1.25s}
-.sx-mapin .pz-slot #app aside{animation-delay:1.3s}
-.sx-mapin .pz-slot #app header,.sx-mapin .pz-strip{animation-delay:1.15s}
-.sx-mapin .pz-slot #app .legend{animation-delay:1.55s}
-.sx-mapin .pz-head{animation:sxfade .5s ease-out .15s both}
-.sx-mapin .pz-srcnote{animation:sxfade .6s ease-out 1.6s both}
-.sx-dim{position:fixed;inset:0;z-index:40;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(20,12,6,.15),rgba(20,12,6,.85) 75%)}
-.sx-shock{position:fixed;z-index:41;pointer-events:none;border-radius:50%;border:3px solid rgba(242,105,30,.95);box-shadow:0 0 40px rgba(242,105,30,.6),inset 0 0 40px rgba(242,105,30,.35)}
-.sx-flashbox{position:fixed;z-index:41;pointer-events:none;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(255,210,170,.95),rgba(242,105,30,.35) 55%,transparent 80%);mix-blend-mode:screen}
-@media (prefers-reduced-motion:reduce){ .sx-vis.live,.sx-vis.live .sx-layer.is-main{animation:none} }
-</style>
-<style>
-/* ===== 지도 등장: 단순하게 (이전 효과 덮어씀) ===== */
-.sx-vis.live .sx-layer.is-main{animation:none}
-.sx-mapin .pz-slot #app .mapbox{animation:sxmapsimple .55s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 50%}
-@keyframes sxmapsimple{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.sx-mapin .pz-slot #app .mapbox::after,.sx-mapin .pz-slot #app .mapbox::before{content:none;animation:none}
-.sx-mapin .pz-slot #app aside{animation:sxside2 .45s ease-out .1s both}
-@keyframes sxside2{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
-.sx-mapin .pz-slot #app header,.sx-mapin .pz-strip{animation:sxfade .35s ease-out both}
-.sx-mapin .pz-slot #app .legend{animation:sxfade .4s ease-out .2s both}
-.sx-mapin .pz-srcnote{animation:sxfade .4s ease-out .25s both}
-.sx-mapin .pz-head{animation:none}
-/* 덱이 열려 있는 동안 뒤의 첫 화면 애니메이션은 멈춤 */
-body.deck-open .sx-vis,body.deck-open .sx-pt{animation-play-state:paused}
-</style>
-<style>
 /* ===== 첫 화면 성능 개선 ===== */
 .sx-vis.live{animation:none}
 .sx-vis.open .sx-stack{transform:rotateX(58deg) rotateZ(-42deg)}
@@ -776,13 +735,6 @@ body.deck-open .sx-vis,body.deck-open .sx-pt{animation-play-state:paused}
 .sx-vis.open .sx-glow{opacity:.75}
 .sx-pt{box-shadow:none;will-change:transform}
 .sx-tag{will-change:opacity,transform}
-/* ===== 덱: 작은 카드에서 커짐 ===== */
-.sx-deck.in{animation:none}
-.sx-deck{will-change:auto}
-.sx-deck.growing{will-change:transform,opacity;overflow:hidden;border-radius:22px;box-shadow:0 30px 90px rgba(28,26,23,.28)}
-/* 처음 열 때(커지는 중)는 지도 상자 자체 효과 없이, 패널·범례만 뒤이어 */
-.sx-mapin-open .pz-slot #app aside{animation:sxside2 .4s ease-out .55s both}
-.sx-mapin-open .pz-slot #app .legend{animation:sxfade .4s ease-out .65s both}
 </style>
 <style>
 /* ===== 첫 화면: 쌓이는 동작 없이 접힌 상태 → 펼침 ===== */
@@ -1512,62 +1464,44 @@ function fitPage(pg){
 }
 const app=$('app'), deckEl=$('sxDeck'); let cur=0, inDeck=false, homeY=0;
 const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let skipIntro=false;
 // 지도 등장: 살짝 커지며 부드럽게 나타남 (가벼운 transform·opacity만 사용)
-function playMapIntro(pg, opening){ pg.classList.remove('sx-mapin','sx-mapin-open'); void pg.offsetWidth; pg.classList.add(opening?'sx-mapin-open':'sx-mapin'); }
-function placeApp(id, from){
+// 지도 등장(처음 버전): 기울어진 입체 판에서 펴지며 나타남 + 주황 빛줄기·테두리, 패널 밀려 들어옴
+function playMapIntro(pg){ pg.classList.remove('sx-mapin'); void pg.offsetWidth; pg.classList.add('sx-mapin'); }
+function placeApp(id){
   const slot=$('slot-'+id); if(!slot||!app) return;
   slot.appendChild(app); app.hidden=false;
   if(window.__initMap) window.__initMap();
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
-  playMapIntro($('pg-'+id), from);
-  const noIntro=skipIntro; skipIntro=false;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize'));
-    if(!noIntro && !REDUCE && window.__mapIntro) window.__mapIntro(from?780:120); else if(window.__fitMap) window.__fitMap(false); }));
-  [300,700].forEach(ms=>setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },ms));
+  playMapIntro($('pg-'+id));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); }));
+  setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },300);
+  setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },1700);
 }
-function go(i, from){
+function go(i){
   cur=Math.max(0,Math.min(PAGES.length-1,i)); const [id,ch,sub,,,m]=PAGES[cur];
   document.querySelectorAll('#pzMain .pz-page').forEach(el=>el.classList.toggle('on',el.id==='pg-'+id));
   document.querySelectorAll('.sx-chg').forEach(g=>g.classList.toggle('on',+g.dataset.ch===ch));
   document.querySelectorAll('.sx-dots [data-pg]').forEach(b=>{ if(+b.dataset.pg===cur) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
-  if(m) placeApp(id, from); else if(app){ $('pzHome').appendChild(app); }
+  if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
   $('pzPos').textContent=`${cur+1} / ${PAGES.length} · ${CH[ch]} · ${sub}`;
   try{history.replaceState(null,'','#'+id);}catch(e){}
 }
-// 페이지 전체가 작은 카드에서 화면 가득 커짐 (transform·opacity만 — 가벼움)
-let deckAnim=null;
-function openDeck(i, origin){
-  const opening=!inDeck;
-  if(opening){ homeY=window.scrollY; inDeck=true; deckEl.hidden=false; document.body.classList.add('deck-open');
-    const o=origin||{x:innerWidth/2,y:innerHeight/2};
-    deckEl.style.transformOrigin=`${Math.round(o.x)}px ${Math.round(o.y)}px`;
-    if(deckAnim) deckAnim.cancel();
-    if(!REDUCE && deckEl.animate){ deckEl.classList.add('growing');
-      deckAnim=deckEl.animate([{transform:'scale(.16)',opacity:0},{transform:'scale(.3)',opacity:1,offset:.18},{transform:'scale(1)',opacity:1}],{duration:820,easing:'cubic-bezier(.22,.8,.22,1)'});
-      deckAnim.onfinish=()=>{ deckEl.classList.remove('growing'); deckAnim=null; if(window.__fitMap) window.__fitMap(false); };
-    }
-  }
-  go(i, opening);
+function openDeck(i){
+  if(!inDeck){ homeY=window.scrollY; inDeck=true; deckEl.hidden=false; document.body.classList.add('deck-open'); deckEl.classList.remove('in'); void deckEl.offsetWidth; deckEl.classList.add('in'); }
+  go(i);
 }
-function originOf(el){ const r=el&&el.getBoundingClientRect(); return r&&r.width&&r.bottom>0&&r.top<innerHeight ? {x:r.left+r.width/2, y:r.top+r.height/2} : null; }
-function launch(k, el){ if(inDeck) go(k); else openDeck(k, originOf(el)); }
+function launch(k){ if(inDeck) go(k); else openDeck(k); }
 function closeDeck(target){
-  const done=()=>{ inDeck=false; deckEl.hidden=true; deckEl.classList.remove('growing'); document.body.classList.remove('deck-open'); if(app) $('pzHome').appendChild(app);
-    try{history.replaceState(null,'',target?'#'+target:location.pathname+location.search);}catch(e){}
-    if(target && $(target)) $(target).scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo(0,homeY); };
-  if(REDUCE || !deckEl.animate || target){ done(); return; }
-  if(deckAnim) deckAnim.cancel();
-  deckEl.style.transformOrigin='50% 50%'; deckEl.classList.add('growing');
-  deckAnim=deckEl.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.86)',opacity:0}],{duration:300,easing:'cubic-bezier(.4,0,1,1)'});
-  deckAnim.onfinish=()=>{ deckAnim=null; done(); };
+  inDeck=false; deckEl.hidden=true; document.body.classList.remove('deck-open'); if(app) $('pzHome').appendChild(app);
+  try{history.replaceState(null,'',target?'#'+target:location.pathname+location.search);}catch(e){}
+  if(target && $(target)) $(target).scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo(0,homeY);
 }
-document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>launch(0, b.closest('.sx-hero')? $('sxVis') : b));
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>launch(0));
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>closeDeck());
-document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); launch(k, a); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) launch(k, b); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
+document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); launch(k); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) launch(k); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
 $('pzSteps').onclick=e=>{ const s=e.target.closest('[data-pg]'); if(s) return go(+s.dataset.pg); const b=e.target.closest('.sx-chb'); if(b) go(PAGES.findIndex(p=>p[1]===+b.dataset.ch)); };
 $('pzPrev').onclick=()=>go(cur-1); $('pzNext').onclick=()=>go(cur+1);
 document.addEventListener('keydown',e=>{ if(!inDeck||document.querySelector('dialog[open]')) return; if(e.target.closest('input,select,textarea')) return;
@@ -1579,7 +1513,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(inDe
 const q=$('sxQ');
 function findPark(v){ v=(v||'').trim(); if(!v) return null; return P.find(p=>p.name===v) || P.find(p=>p.name.includes(v)); }
 function searchGo(){ const p=findPark(q.value); if(!p){ q.classList.add('miss'); setTimeout(()=>q.classList.remove('miss'),900); return; }
-  skipIntro=true; openDeck(p.rank?3:0, originOf(q)); setTimeout(()=>{ if(window.__selectPark) window.__selectPark(p.id); },650); q.blur(); }
+  openDeck(p.rank?3:0); setTimeout(()=>{ if(window.__selectPark) window.__selectPark(p.id); },650); q.blur(); }
 q.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); searchGo(); } });
 q.addEventListener('change',()=>{ if(P.some(p=>p.name===q.value)) searchGo(); });
 
