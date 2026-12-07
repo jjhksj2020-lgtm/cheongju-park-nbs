@@ -749,6 +749,21 @@ body.deck-open{overflow:hidden}
 .sx-flashbox{position:fixed;z-index:41;pointer-events:none;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(255,210,170,.95),rgba(242,105,30,.35) 55%,transparent 80%);mix-blend-mode:screen}
 @media (prefers-reduced-motion:reduce){ .sx-vis.live,.sx-vis.live .sx-layer.is-main{animation:none} }
 </style>
+<style>
+/* ===== 지도 등장: 단순하게 (이전 효과 덮어씀) ===== */
+.sx-vis.live .sx-layer.is-main{animation:none}
+.sx-mapin .pz-slot #app .mapbox{animation:sxmapsimple .55s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 50%}
+@keyframes sxmapsimple{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.sx-mapin .pz-slot #app .mapbox::after,.sx-mapin .pz-slot #app .mapbox::before{content:none;animation:none}
+.sx-mapin .pz-slot #app aside{animation:sxside2 .45s ease-out .1s both}
+@keyframes sxside2{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.sx-mapin .pz-slot #app header,.sx-mapin .pz-strip{animation:sxfade .35s ease-out both}
+.sx-mapin .pz-slot #app .legend{animation:sxfade .4s ease-out .2s both}
+.sx-mapin .pz-srcnote{animation:sxfade .4s ease-out .25s both}
+.sx-mapin .pz-head{animation:none}
+/* 덱이 열려 있는 동안 뒤의 첫 화면 애니메이션은 멈춤 */
+body.deck-open .sx-vis,body.deck-open .sx-pt{animation-play-state:paused}
+</style>
 
 <div id="pzHome" hidden></div>
 
@@ -1448,44 +1463,15 @@ function fitPage(pg){
 }
 const app=$('app'), deckEl=$('sxDeck'); let cur=0, inDeck=false, homeY=0;
 const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// 지도 등장: 기울어진 입체 판(첫 화면 '판별' 판)이 날아와 펴지며 화면 가득 커지고, 닿는 순간 충격파·스캔 빛
-function playMapIntro(pg, from){
-  pg.classList.remove('sx-mapin'); void pg.offsetWidth; pg.classList.add('sx-mapin');
-  const mb=pg.querySelector('.mapbox'); if(!mb || !mb.animate || REDUCE) return;
-  const fr=mb.getBoundingClientRect(); if(!fr.width) return;
-  let dx=0, dy=60, s=.2;
-  if(from){ dx=(from.left+from.width/2)-(fr.left+fr.width/2); dy=(from.top+from.height/2)-(fr.top+fr.height/2); s=Math.max(.14,Math.min(.6,from.width/fr.width*.85)); }
-  const T = (x,y,rx,rz,sc) => `translate(${x}px,${y}px) perspective(1600px) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sc})`;
-  const DUR=2100, HIT=.62;
-  mb.animate([
-    {transform:T(dx,dy,58,-42,s), opacity:0, filter:'blur(2px) saturate(.6) brightness(1.15)', borderRadius:'44px', boxShadow:'0 0 0 2px rgba(242,105,30,.9),0 0 60px rgba(242,105,30,.7)', easing:'ease-out'},
-    {offset:.08, transform:T(dx*.97,dy*.97,58,-42,s*1.05), opacity:1, filter:'none', easing:'cubic-bezier(.45,0,.35,1)'},
-    {offset:.24, transform:T(dx*.72,dy*.72,54,-38,s*1.5), borderRadius:'38px', easing:'cubic-bezier(.4,0,.25,1)'},
-    {offset:.46, transform:T(dx*.2,dy*.2,30,-18,.72), borderRadius:'26px', boxShadow:'0 0 0 2px rgba(242,105,30,.9),0 0 90px rgba(242,105,30,.6)', easing:'cubic-bezier(.3,0,.2,1)'},
-    {offset:HIT, transform:T(0,0,0,0,1.07), borderRadius:'14px', boxShadow:'0 0 0 3px rgba(242,105,30,1),0 40px 140px rgba(242,105,30,.6)', easing:'cubic-bezier(.3,0,.3,1)'},
-    {offset:.78, transform:T(0,0,0,0,.982), boxShadow:'0 0 0 2px rgba(242,105,30,.5),0 20px 60px rgba(242,105,30,.25)', easing:'ease-in-out'},
-    {offset:.9, transform:T(0,0,0,0,1.006), easing:'ease-out'},
-    {transform:T(0,0,0,0,1), opacity:1, boxShadow:'0 0 0 0 rgba(242,105,30,0),0 0 0 rgba(242,105,30,0)'}
-  ],{duration:DUR, easing:'linear', fill:'backwards'});
-  // 화면 어둡게 → 밝게 (조명)
-  const dim=document.createElement('div'); dim.className='sx-dim'; deckEl.appendChild(dim);
-  dim.animate([{opacity:.78},{opacity:.6,offset:HIT*.9},{opacity:0}],{duration:DUR*.95,easing:'ease-out'}).onfinish=()=>dim.remove();
-  // 닿는 순간: 충격파 고리 2개 + 번쩍
-  const cx=fr.left+fr.width/2, cy=fr.top+fr.height/2, R=Math.max(fr.width,fr.height);
-  [0,140].forEach((d,i)=>{ const r=document.createElement('div'); r.className='sx-shock'; Object.assign(r.style,{left:cx-R/2+'px',top:cy-R/2+'px',width:R+'px',height:R+'px'}); deckEl.appendChild(r);
-    r.animate([{transform:'scale(.35)',opacity:0},{transform:'scale(.42)',opacity:i?.5:.95,offset:.05},{transform:`scale(${i?1.5:1.25})`,opacity:0}],{duration:1100,delay:DUR*HIT-60+d,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'}).onfinish=()=>r.remove(); });
-  const fl=document.createElement('div'); fl.className='sx-flashbox'; Object.assign(fl.style,{left:fr.left+'px',top:fr.top+'px',width:fr.width+'px',height:fr.height+'px'}); deckEl.appendChild(fl);
-  fl.animate([{opacity:0},{opacity:.55,offset:.2},{opacity:0}],{duration:650,delay:DUR*HIT-40,fill:'both'}).onfinish=()=>fl.remove();
-  // 화면이 살짝 울림
-  const main=$('pzMain'); main.animate([{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-3px)'},{transform:'translateY(1px)'},{transform:'none'}],{duration:380,delay:DUR*HIT-20,easing:'ease-out'});
-}
+// 지도 등장: 살짝 커지며 부드럽게 나타남 (가벼운 transform·opacity만 사용)
+function playMapIntro(pg){ pg.classList.remove('sx-mapin'); void pg.offsetWidth; pg.classList.add('sx-mapin'); }
 function placeApp(id, from){
   const slot=$('slot-'+id); if(!slot||!app) return;
   slot.appendChild(app); app.hidden=false;
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
-  playMapIntro($('pg-'+id), from);
+  playMapIntro($('pg-'+id));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); }));
-  [300,1100,2250].forEach(ms=>setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },ms));
+  [300,700].forEach(ms=>setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },ms));
 }
 function go(i, from){
   cur=Math.max(0,Math.min(PAGES.length-1,i)); const [id,ch,sub,,,m]=PAGES[cur];
@@ -1502,16 +1488,7 @@ function openDeck(i, from){
   if(!inDeck){ homeY=window.scrollY; inDeck=true; deckEl.hidden=false; document.body.classList.add('deck-open'); deckEl.classList.remove('in'); void deckEl.offsetWidth; deckEl.classList.add('in'); }
   go(i, from);
 }
-// Get ready: 첫 화면 '판별'(MAIN) 판이 빛나며 떠오른 뒤, 그 자리에서 판별 지도가 날아와 커짐
-let launching=false;
-function launch(k){
-  if(inDeck){ go(k); return; } if(launching) return;
-  const el=document.querySelector('.sx-layer.is-main'); const r=el&&el.getBoundingClientRect();
-  const onScreen = r && r.width && r.bottom>0 && r.top<innerHeight;
-  if(!onScreen || REDUCE){ openDeck(k); return; }
-  launching=true; vis.classList.add('open','launch');
-  setTimeout(()=>{ const r2=el.getBoundingClientRect(); openDeck(k, r2); vis.classList.remove('launch'); launching=false; }, 420);
-}
+function launch(k){ if(inDeck) go(k); else openDeck(k); }
 function closeDeck(target){
   inDeck=false; deckEl.hidden=true; document.body.classList.remove('deck-open'); if(app) $('pzHome').appendChild(app);
   try{history.replaceState(null,'',target?'#'+target:location.pathname+location.search);}catch(e){}
