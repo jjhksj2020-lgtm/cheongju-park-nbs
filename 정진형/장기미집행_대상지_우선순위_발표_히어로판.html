@@ -723,6 +723,32 @@ body.deck-open{overflow:hidden}
 <style>
 .sx-end{align-items:center}
 </style>
+<style>
+/* 첫 화면 입체 지도: 펼친 채로 천천히 떠 있음 */
+.sx-vis.live{animation:sxfloat 6.5s ease-in-out infinite}
+@keyframes sxfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.sx-vis.live .sx-layer.is-main{animation:sxpulse 3.2s ease-in-out infinite}
+@keyframes sxpulse{0%,100%{box-shadow:5px 6px 0 0 var(--sx-or),5px 6px 0 1px #e0560f,0 0 40px rgba(242,105,30,.45),10px 14px 24px rgba(28,26,23,.10)}50%{box-shadow:5px 6px 0 0 var(--sx-or),5px 6px 0 1px #e0560f,0 0 70px rgba(242,105,30,.75),10px 14px 24px rgba(28,26,23,.10)}}
+/* Get ready 누를 때: 판별 판이 위로 솟으며 빛남 */
+.sx-vis.launch .sx-layer.is-main{transform:translateZ(calc(0 * var(--gap) + 120px)) scale(1.08);box-shadow:5px 6px 0 0 var(--sx-or),0 0 120px rgba(242,105,30,.95);transition:transform .4s cubic-bezier(.3,.9,.3,1),box-shadow .3s;animation:none}
+.sx-vis.launch .sx-layer:not(.is-main){opacity:.35;transition:opacity .3s}
+.sx-vis.launch .sx-tag{opacity:0;transition:opacity .2s}
+/* 덱이 열릴 때는 빨리 */
+.sx-deck.in{animation:sxdeck .28s ease-out}
+/* 지도 상자: CSS 대신 스크립트 애니메이션(날아와 커짐) 사용 */
+.sx-mapin .pz-slot #app .mapbox{animation:none}
+.sx-mapin .pz-slot #app .mapbox::after{animation-delay:1.3s}
+.sx-mapin .pz-slot #app .mapbox::before{animation-delay:1.25s}
+.sx-mapin .pz-slot #app aside{animation-delay:1.3s}
+.sx-mapin .pz-slot #app header,.sx-mapin .pz-strip{animation-delay:1.15s}
+.sx-mapin .pz-slot #app .legend{animation-delay:1.55s}
+.sx-mapin .pz-head{animation:sxfade .5s ease-out .15s both}
+.sx-mapin .pz-srcnote{animation:sxfade .6s ease-out 1.6s both}
+.sx-dim{position:fixed;inset:0;z-index:40;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(20,12,6,.15),rgba(20,12,6,.85) 75%)}
+.sx-shock{position:fixed;z-index:41;pointer-events:none;border-radius:50%;border:3px solid rgba(242,105,30,.95);box-shadow:0 0 40px rgba(242,105,30,.6),inset 0 0 40px rgba(242,105,30,.35)}
+.sx-flashbox{position:fixed;z-index:41;pointer-events:none;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(255,210,170,.95),rgba(242,105,30,.35) 55%,transparent 80%);mix-blend-mode:screen}
+@media (prefers-reduced-motion:reduce){ .sx-vis.live,.sx-vis.live .sx-layer.is-main{animation:none} }
+</style>
 
 <div id="pzHome" hidden></div>
 
@@ -1313,7 +1339,7 @@ const heroVis = `<div class="sx-vis" id="sxVis" tabindex="0" aria-label="판별 
     ${LAYERS.map((l,i)=>`<div class="sx-layer${l[3]?' is-main':''}" style="--i:${i}">${layerSVG(i)}<span class="sx-no">${l[0]}</span></div>`).join('')}
   </div></div>
   ${LAYERS.map((l,i)=>`<div class="sx-tag ${i%2?'l':'r'}${l[3]?' is-main':''}" style="--i:${i}"><span class="n">${l[0]}</span><div><b>${l[1]}${l[3]?` <em>${l[3]}</em>`:''}</b><small>${l[2]}</small></div></div>`).join('')}
-  <div class="sx-hint"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 2l10 5-4.5 1.5L7 13z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>마우스를 올리면 판별 과정이 펼쳐집니다</div>
+  <div class="sx-hint"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 2l10 5-4.5 1.5L7 13z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>누르면 접었다 펼 수 있습니다</div>
 </div>`;
 
 const ico = {
@@ -1397,12 +1423,11 @@ document.querySelectorAll('.pz-dlg').forEach(d=>{ d.querySelector('.pz-dlg-x').o
 
 // ---------- 히어로 입체 지도 동작 ----------
 const vis=$('sxVis');
-vis.addEventListener('mouseenter',()=>vis.classList.add('open'));
-vis.addEventListener('mouseleave',()=>vis.classList.remove('open'));
 vis.addEventListener('click',()=>vis.classList.toggle('open'));
-vis.addEventListener('focus',()=>vis.classList.add('open')); vis.addEventListener('blur',()=>vis.classList.remove('open'));
+vis.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); vis.classList.toggle('open'); } });
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
-setTimeout(()=>{ if(!vis.matches(':hover')) { vis.classList.add('open'); setTimeout(()=>{ if(!vis.matches(':hover')) vis.classList.remove('open'); },2600); } },1500);
+// 판이 쌓이며 내려온 뒤 저절로 펼쳐지고 그대로 둠 (마우스를 올리지 않아도 됨)
+setTimeout(()=>vis.classList.add('open','live'),1350);
 
 // 스크롤하면 나타나기
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{rootMargin:'0px 0px -8% 0px'}) : null;
@@ -1422,40 +1447,80 @@ function fitPage(pg){
   pg.style.animation=anim;
 }
 const app=$('app'), deckEl=$('sxDeck'); let cur=0, inDeck=false, homeY=0;
-function placeApp(id){
+const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 지도 등장: 기울어진 입체 판(첫 화면 '판별' 판)이 날아와 펴지며 화면 가득 커지고, 닿는 순간 충격파·스캔 빛
+function playMapIntro(pg, from){
+  pg.classList.remove('sx-mapin'); void pg.offsetWidth; pg.classList.add('sx-mapin');
+  const mb=pg.querySelector('.mapbox'); if(!mb || !mb.animate || REDUCE) return;
+  const fr=mb.getBoundingClientRect(); if(!fr.width) return;
+  let dx=0, dy=60, s=.2;
+  if(from){ dx=(from.left+from.width/2)-(fr.left+fr.width/2); dy=(from.top+from.height/2)-(fr.top+fr.height/2); s=Math.max(.14,Math.min(.6,from.width/fr.width*.85)); }
+  const T = (x,y,rx,rz,sc) => `translate(${x}px,${y}px) perspective(1600px) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sc})`;
+  const DUR=2100, HIT=.62;
+  mb.animate([
+    {transform:T(dx,dy,58,-42,s), opacity:0, filter:'blur(2px) saturate(.6) brightness(1.15)', borderRadius:'44px', boxShadow:'0 0 0 2px rgba(242,105,30,.9),0 0 60px rgba(242,105,30,.7)', easing:'ease-out'},
+    {offset:.08, transform:T(dx*.97,dy*.97,58,-42,s*1.05), opacity:1, filter:'none', easing:'cubic-bezier(.45,0,.35,1)'},
+    {offset:.24, transform:T(dx*.72,dy*.72,54,-38,s*1.5), borderRadius:'38px', easing:'cubic-bezier(.4,0,.25,1)'},
+    {offset:.46, transform:T(dx*.2,dy*.2,30,-18,.72), borderRadius:'26px', boxShadow:'0 0 0 2px rgba(242,105,30,.9),0 0 90px rgba(242,105,30,.6)', easing:'cubic-bezier(.3,0,.2,1)'},
+    {offset:HIT, transform:T(0,0,0,0,1.07), borderRadius:'14px', boxShadow:'0 0 0 3px rgba(242,105,30,1),0 40px 140px rgba(242,105,30,.6)', easing:'cubic-bezier(.3,0,.3,1)'},
+    {offset:.78, transform:T(0,0,0,0,.982), boxShadow:'0 0 0 2px rgba(242,105,30,.5),0 20px 60px rgba(242,105,30,.25)', easing:'ease-in-out'},
+    {offset:.9, transform:T(0,0,0,0,1.006), easing:'ease-out'},
+    {transform:T(0,0,0,0,1), opacity:1, boxShadow:'0 0 0 0 rgba(242,105,30,0),0 0 0 rgba(242,105,30,0)'}
+  ],{duration:DUR, easing:'linear', fill:'backwards'});
+  // 화면 어둡게 → 밝게 (조명)
+  const dim=document.createElement('div'); dim.className='sx-dim'; deckEl.appendChild(dim);
+  dim.animate([{opacity:.78},{opacity:.6,offset:HIT*.9},{opacity:0}],{duration:DUR*.95,easing:'ease-out'}).onfinish=()=>dim.remove();
+  // 닿는 순간: 충격파 고리 2개 + 번쩍
+  const cx=fr.left+fr.width/2, cy=fr.top+fr.height/2, R=Math.max(fr.width,fr.height);
+  [0,140].forEach((d,i)=>{ const r=document.createElement('div'); r.className='sx-shock'; Object.assign(r.style,{left:cx-R/2+'px',top:cy-R/2+'px',width:R+'px',height:R+'px'}); deckEl.appendChild(r);
+    r.animate([{transform:'scale(.35)',opacity:0},{transform:'scale(.42)',opacity:i?.5:.95,offset:.05},{transform:`scale(${i?1.5:1.25})`,opacity:0}],{duration:1100,delay:DUR*HIT-60+d,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'}).onfinish=()=>r.remove(); });
+  const fl=document.createElement('div'); fl.className='sx-flashbox'; Object.assign(fl.style,{left:fr.left+'px',top:fr.top+'px',width:fr.width+'px',height:fr.height+'px'}); deckEl.appendChild(fl);
+  fl.animate([{opacity:0},{opacity:.55,offset:.2},{opacity:0}],{duration:650,delay:DUR*HIT-40,fill:'both'}).onfinish=()=>fl.remove();
+  // 화면이 살짝 울림
+  const main=$('pzMain'); main.animate([{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-3px)'},{transform:'translateY(1px)'},{transform:'none'}],{duration:380,delay:DUR*HIT-20,easing:'ease-out'});
+}
+function placeApp(id, from){
   const slot=$('slot-'+id); if(!slot||!app) return;
   slot.appendChild(app); app.hidden=false;
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
-  // 지도 등장 애니메이션: 기울어진 입체 판에서 펴지며 나타남
-  const pg=$('pg-'+id); pg.classList.remove('sx-mapin'); void pg.offsetWidth; pg.classList.add('sx-mapin');
+  playMapIntro($('pg-'+id), from);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); }));
-  setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },300);
-  setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },1700);
+  [300,1100,2250].forEach(ms=>setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },ms));
 }
-function go(i){
+function go(i, from){
   cur=Math.max(0,Math.min(PAGES.length-1,i)); const [id,ch,sub,,,m]=PAGES[cur];
   document.querySelectorAll('#pzMain .pz-page').forEach(el=>el.classList.toggle('on',el.id==='pg-'+id));
   document.querySelectorAll('.sx-chg').forEach(g=>g.classList.toggle('on',+g.dataset.ch===ch));
   document.querySelectorAll('.sx-dots [data-pg]').forEach(b=>{ if(+b.dataset.pg===cur) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
-  if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); }
+  if(m) placeApp(id, from); else if(app){ $('pzHome').appendChild(app); }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
   $('pzPos').textContent=`${cur+1} / ${PAGES.length} · ${CH[ch]} · ${sub}`;
   try{history.replaceState(null,'','#'+id);}catch(e){}
 }
-function openDeck(i){
+function openDeck(i, from){
   if(!inDeck){ homeY=window.scrollY; inDeck=true; deckEl.hidden=false; document.body.classList.add('deck-open'); deckEl.classList.remove('in'); void deckEl.offsetWidth; deckEl.classList.add('in'); }
-  go(i);
+  go(i, from);
+}
+// Get ready: 첫 화면 '판별'(MAIN) 판이 빛나며 떠오른 뒤, 그 자리에서 판별 지도가 날아와 커짐
+let launching=false;
+function launch(k){
+  if(inDeck){ go(k); return; } if(launching) return;
+  const el=document.querySelector('.sx-layer.is-main'); const r=el&&el.getBoundingClientRect();
+  const onScreen = r && r.width && r.bottom>0 && r.top<innerHeight;
+  if(!onScreen || REDUCE){ openDeck(k); return; }
+  launching=true; vis.classList.add('open','launch');
+  setTimeout(()=>{ const r2=el.getBoundingClientRect(); openDeck(k, r2); vis.classList.remove('launch'); launching=false; }, 420);
 }
 function closeDeck(target){
   inDeck=false; deckEl.hidden=true; document.body.classList.remove('deck-open'); if(app) $('pzHome').appendChild(app);
   try{history.replaceState(null,'',target?'#'+target:location.pathname+location.search);}catch(e){}
   if(target && $(target)) $(target).scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo(0,homeY);
 }
-document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>openDeck(0));
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>launch(0));
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>closeDeck());
-document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); openDeck(k); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) openDeck(k); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
+document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); launch(k); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) launch(k); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
 $('pzSteps').onclick=e=>{ const s=e.target.closest('[data-pg]'); if(s) return go(+s.dataset.pg); const b=e.target.closest('.sx-chb'); if(b) go(PAGES.findIndex(p=>p[1]===+b.dataset.ch)); };
 $('pzPrev').onclick=()=>go(cur-1); $('pzNext').onclick=()=>go(cur+1);
 document.addEventListener('keydown',e=>{ if(!inDeck||document.querySelector('dialog[open]')) return; if(e.target.closest('input,select,textarea')) return;
