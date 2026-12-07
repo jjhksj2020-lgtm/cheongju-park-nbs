@@ -716,6 +716,13 @@ body.deck-open{overflow:hidden}
 .pz-slot #app .tune .reset{font-size:13.5px;padding:5px 12px}
 .pz-slot #app .chg{font-size:13px}
 </style>
+<style>
+#app[hidden],#pzHome[hidden]{display:none!important}
+.sx-h1{margin-top:0}
+</style>
+<style>
+.sx-end{align-items:center}
+</style>
 
 <div id="pzHome" hidden></div>
 
@@ -1106,11 +1113,11 @@ const pIntro = `<div class="pz-hero"><div class="pz-cmap">${cityMap()}</div><div
   ${kpi('공고 40곳 중 장기미집행 확정',nConf,'곳',`재확인 ${nCheck} · 결정 폐지 ${nGone}`,true)}
   ${kpi('공고 밖 장기미집행',xRank,'곳',`규칙으로 찾은 ${CS.extra_L}곳 중 재확인 후 · 공고에 없음`)}
 </div>`;
-const pIntro2 = `<div class="pz-head"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">두 가지 과제</div><h2 class="pz-h2">교수님 피드백을 두 단계로 나눴습니다</h2></div>
+const pIntro2 = `<div class="pz-head"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">진행 방향</div><h2 class="pz-h2">데이터를 모으고, 대상지를 가려내고, 우선순위를 정합니다</h2></div>
 <div class="pz-lenses pz-order" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-  <button class="pz-lens" style="--tc:#2b6cb0" data-go="data"><div class="k">과제 1</div><div class="t">데이터 파이프라인</div><div class="q">흩어진 공공 데이터를 한 표로</div><div class="d">V-World·공공데이터포털·국토환경성평가·위성·인구·기상 자료를 MCP 도구로 연결하고, 공원 1개 = 1행으로 합칩니다.</div><div class="go">자료 보기 →</div></button>
-  <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">과제 2-①</div><div class="t">대상지 판별</div><div class="q">정말 장기미집행인가?</div><div class="d">국토계획법·공원녹지법 조건(10년 이상, 사업 미시행, 실효 전)으로 청주 전체에서 골라내고 공고와 대조합니다.</div><div class="go">판별 보기 →</div></button>
-  <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">과제 2-②</div><div class="t">우선순위</div><div class="q">필요성과 예산을 한 점수로</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·열환경(필요성)과 시 부담(예산)을 한 점수로 합쳐 순서와 처방(보전/조성)을 냅니다.</div><div class="go">우선순위 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#2b6cb0" data-go="data"><div class="k">1단계</div><div class="t">데이터 파이프라인</div><div class="q">흩어진 공공 데이터를 한 표로</div><div class="d">V-World·공공데이터포털·국토환경성평가·위성·인구·기상 자료를 MCP 도구로 연결하고, 공원 1개 = 1행으로 합칩니다.</div><div class="go">자료 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">2단계</div><div class="t">대상지 판별</div><div class="q">정말 장기미집행인가?</div><div class="d">국토계획법·공원녹지법 조건(10년 이상, 사업 미시행, 실효 전)으로 청주 전체에서 골라내고 공고와 대조합니다.</div><div class="go">판별 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">3단계</div><div class="t">우선순위</div><div class="q">필요성과 예산을 한 점수로</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·열환경(필요성)과 시 부담(예산)을 한 점수로 합쳐 순서와 처방(보전/조성)을 냅니다.</div><div class="go">우선순위 보기 →</div></button>
 </div>`;
 
 // ---------- 2. 데이터 ----------
@@ -1126,9 +1133,9 @@ const SRC = [
  ['인구','GHS-POP 2025 (100m, GEE)','500m 권역 인구밀도','우선순위 C2'],
  ['기상·열환경','Landsat 8/9 지표온도 2022~25 여름 78장 · ERA5-Land','500m 권역 여름 지표온도 편차','우선순위 C3 (기후 대응)'],
 ];
-const pData = `${head('과제 1','데이터 파이프라인','어떤 데이터를, 어떻게 모았나')}
+const pData = `${head('02','데이터','어떤 데이터를, 어떻게 모았나')}
 ${why('왜 파이프라인부터인가','장기미집행 여부는 한 자료로 알 수 없습니다. <b>경계(V-World)</b>, <b>결정 시점(표준데이터·고시)</b>, <b>집행 여부(지목·고시)</b>, <b>환경 가치(국토환경성평가·토지피복)</b>, <b>기후 필요(위성·인구·기온)</b>가 서로 다른 기관에 흩어져 있습니다. 이를 같은 공원 ID·같은 좌표계로 묶어야 판별과 우선순위를 같은 표 위에서 계산할 수 있습니다.',['모든 값은 공공 원천에서만 (가상 데이터 없음)','원천·조회일 기록','같은 결과를 다시 만들 수 있게 코드로'])}`;
-const pDataB = `${head('과제 1','데이터 파이프라인','MCP로 연결한 구조')}
+const pDataB = `${head('02','데이터','MCP로 연결한 구조')}
 ${sec(2,'MCP로 연결한 구조',`<div class="pz-flow" style="--cols:4">
   ${stepc('수집','MCP 도구 '+D.mcp.tools.length+'개','Claude와 분석 스크립트가 같은 도구로 자료를 받습니다. 인증키는 환경변수로만.',D.mcp.tools.join(' · '),'code/mcp/park_data_mcp.py')}
   ${stepc('원본 보관','data/raw','받은 원본 + 조회 기록(주소·시각, 키 제외)','meta.json')}
@@ -1138,15 +1145,15 @@ ${sec(2,'MCP로 연결한 구조',`<div class="pz-flow" style="--cols:4">
 ${mores(
  more('MCP 실행 기록 (실제로 돌린 결과)',`<div class="pz-note">${D.mcp.at} · MCP 클라이언트가 서버(<b>${D.mcp.server}</b>)를 stdio로 띄워 도구 목록을 받고 호출했습니다 (code/mcp/mcp_selftest.py).<br>도구: ${D.mcp.tools.join(', ')}<br>${D.mcp.steps.map(x=>`<b>${x.tool}</b> → ${x.ok?'응답 받음':'실패'}: ${x.result.replace(/[{}\n"]/g,' ').slice(0,90)}`).join('<br>')}<br>클라우드 작업 공간에는 인증키를 두지 않아 V-World 호출은 "키 없음"으로 끝납니다. 팀원 PC에서 VWORLD_KEY·DATA_GO_KR_KEY 환경변수를 넣으면 같은 도구가 실제 자료를 받아 data/raw에 저장합니다. 이번 분석 자료는 같은 API를 브라우저에서 호출해 받았습니다.</div>`),
  more('받지 못한 자료와 대체',`<dl class="pz-dl"><dt>생태자연도</dt><dd>환경공간정보서비스 접속 불가(인증서 오류) → 국토환경성평가지도의 <b>환경·생태적 평가 등급</b>(생태자연도·식생·습지 등 생태 항목으로 매긴 등급)을 B2로 대체. 종합 등급(B1)과 상관 ${S.indicator_corr['B1_ecvam_g12~B2_eco_g12']} — 생태자연도 원자료가 확보되면 B2만 바꾸면 됨</dd><dt>토지피복지도(환경부)</dt><dd>같은 사이트 → ESA WorldCover 10m로 대체</dd><dt>결정고시일 전체</dt><dd>표준데이터로 ${P.filter(p=>p.dec_std).length}곳 확인 → 모두 "실효년도 − 20년"과 ±1년 일치 → 나머지는 이 식으로 추정</dd><dt>국토환경성평가 오픈API</dt><dd>이메일 신청 필요 → 사이트의 공개 '도형 분석' 기능으로 공원 경계별 등급 면적 산출(참고용·법적 효력 없음 안내)</dd></dl>`))}`)}`;
-const pData2 = `${head('과제 1','데이터 파이프라인','수집한 자료 10종')}
+const pData2 = `${head('02','데이터','수집한 자료 10종')}
 <div class="pz-card">${table(['자료','원천','받은 값','쓰임'],SRC.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
 
 // ---------- 3. 판별 ----------
 const nVal = CS.notice_matched;
 const xDone = XP.filter(p=>grp(p.status)==='done').length, xChk = XP.filter(p=>grp(p.status)==='check').length;
-const pJudge = `${head('과제 2-①','대상지 판별','정말 장기미집행인가?')}
+const pJudge = `${head('03','판별','정말 장기미집행인가?')}
 ${dash('judge','대시보드','색 = 판별 결과 · 보라 = 공고 밖 장기미집행 · 점 = 그 밖의 미집행 · 공원을 누르면 근거')}`;
-const pJudge2 = `${head('과제 2-①','대상지 판별','왜 다시 판별하고, 무엇으로 판별하나')}
+const pJudge2 = `${head('03','판별','판별 기준')}
 ${why('왜 다시 판별하나','공고 목록을 그대로 쓰면 <b>이미 사업이 시작됐거나</b>, <b>결정 후 10년이 안 됐거나</b>, <b>공원 결정이 폐지된 곳</b>이 섞여도 알 수 없습니다. 반대로 <b>공고에 없는 장기미집행</b>도 놓칩니다. 그래서 청주 전체 공원시설에서 법령 조건으로 직접 골라내고, 공고는 정답지로 대조했습니다.',['국토계획법 제48조 (20년 실효)','시행령 제42조 (10년 = 장기미집행)','공원녹지법 제17조 (조성계획 10년)'])}
 ${sec(2,'판별 조건 네 가지',`<div class="pz-flow" style="--cols:4">
   ${stepc('C1','시설 결정이 있다','도시계획시설(공원) 경계가 지금 V-World에 있는가','LT_C_UQ162 폴리곤','V-World')}
@@ -1154,7 +1161,7 @@ ${sec(2,'판별 조건 네 가지',`<div class="pz-flow" style="--cols:4">
   ${stepc('C3','사업이 시행되지 않았다','경계 안 지목 "공원" < 50%(연속지적 + 공고 밖은 토지대장으로 재점검), 실시계획인가 고시 없음','조성이 끝나면 지목이 공원으로 바뀜','연속지적 · 토지이음',true)}
   ${stepc('C4','아직 실효 전','실효(결정 + 20년)가 기준일 이후 · 조성계획 고시 여부','국토계획법 제48조','공고 · 토지이음')}
 </div>`)}`;
-const pJudge3 = `${head('과제 2-①','대상지 판별','결과')}
+const pJudge3 = `${head('03','판별','판별 결과')}
 <div class="pz-kpis" style="--cols:4">
   ${kpi('청주 공원시설 중 미집행',CS.unexecuted,'개',`485개 중 · 장기미집행(10년↑) ${CS.classes['장기미집행(10년↑)']}개`)}
   ${kpi('공고 미집행 재현',pc(CS.recall_unexec),'',`지목 규칙만으로 공고 ${nVal}곳 중 ${Math.round(CS.recall_unexec*nVal)}곳`,true)}
@@ -1191,11 +1198,11 @@ const legendAx = `<div class="pz-legend">${[['A','시급성'],['B','환경가치
 const sens = S.sensitivity, sk=Object.keys(sens).filter(k=>k!=='네 축 동일');
 const W4 = ['시급성 중시','환경가치 중시','개선필요 중시','재정 중시'].map(k=>sens[k].rho);
 const nTopAll = ranked.filter(p=>p.grade==='상').length;
-const pPrio = `${head('과제 2-②','우선순위','필요성과 예산을 한 점수로 — 어디부터 하나?')}
+const pPrio = `${head('04','우선순위','필요성과 예산을 한 점수로 — 어디부터 하나?')}
 ${dash('prio','대시보드','색 = 등급(상·중·하) · [조절] 탭에서 네 축 가중치를 바꿔 보기')}`;
-const pPrio2 = `${head('과제 2-②','우선순위','어떻게 정하나')}
+const pPrio2 = `${head('04','우선순위','평가 방법')}
 ${why('어떻게 정하나','판별을 통과한 장기미집행 공원에 <b>필요성(시급성·환경가치·개선필요)</b>과 <b>예산(시 부담)</b>을 한 점수로 매겨 순위를 냅니다. 어느 쪽 이유로 높은지(숲을 지킬 곳 / 공원을 만들 곳)를 유형으로 함께 표시합니다.',['교수님 제시 지표: 지정 연도 · NDVI · 환경평가 등급 · 토지피복 · 인구밀도','+ 생태 · 기상(여름 지표온도) · 예산(사업성 파트 비용)'])}`;
-const pPrioB = `${head('과제 2-②','우선순위','평가 구조')}
+const pPrioB = `${head('04','우선순위','평가 구조')}
 ${sec(2,'평가 구조 — 네 축을 한 점수로',`<div class="pz-flow" style="--cols:4">
   ${stepc('A 시급성','오래 묶여 있었나','A1 지정 후 경과연수','오래될수록 ↑','표준데이터 · 공고 실효년도 · V-World')}
   ${stepc('B 환경가치','실효되면 무엇을 잃나','B1 국토환경성평가 1·2등급 · B2 환경·생태적 평가 1·2등급(생태자연도 대체) · B3 공원 안 자연피복','높을수록 ↑','국토환경성평가지도 · WorldCover',true)}
@@ -1203,7 +1210,7 @@ ${sec(2,'평가 구조 — 네 축을 한 점수로',`<div class="pz-flow" style
   ${stepc('D 재정(예산)','적은 돈으로 할 수 있나','D1 시 부담 총액 · D2 ㎡당 시 부담 (둘 다 낮을수록 ↑)','보상 + 조성비','사업성 파트 단가 · 공시지가 · 토지소유')}
 </div>
 <div class="pz-note"><b>점수</b> = 지표마다 대상 ${NR}곳 안 백분위 → 축 안 평균 → <b>네 축 같은 비중(1/4씩) 평균</b>. 상위 1/3 = 우선(상). <b>유형</b>(처방): B − C ≥ 0.15 보전우선형(매입·보전), ≤ −0.15 조성우선형(조성), 그 사이 복합형.</div>`)}`;
-const pPrio3 = `${head('과제 2-②','우선순위','결과')}
+const pPrio3 = `${head('04','우선순위','우선순위 결과')}
 <div class="pz-kpis" style="--cols:4">
   ${kpi('순위 대상',NR,'곳',`공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${xRank} · 판별에서 뺀 곳 ${held.length}`)}
   ${kpi('우선(상)',nTopAll,'곳',`보전 ${S.type_top['보전우선형']} · 조성 ${S.type_top['조성우선형']} · 복합 ${S.type_top['복합형']}`,true)}
@@ -1218,14 +1225,14 @@ const pPrio3 = `${head('과제 2-②','우선순위','결과')}
 ${mores(
  more('민감도 — 가중치·지표·정규화',table(['시나리오','순위 상관 ρ',`상위 ${S.top_n}곳 유지`],sk.map(k=>[k.replace('빼기:','지표 빼기: '),sens[k].rho.toFixed(3),sens[k].top_keep+' / '+S.top_n]),[1,2])),
  more('문턱값 근거 — 유형 경계 0.15',table(['경계값','보전','조성','복합'],['0.1','0.15','0.2'].map(t=>[t==='0.15'?'<b>±0.15 (사용)</b>':'±'+t,S.type_threshold[t]['보전우선형'],S.type_threshold[t]['조성우선형'],S.type_threshold[t]['복합형']]),[1,2,3])))}`;
-const pPrio4 = `${head('과제 2-②','우선순위','유형 안 순위 — 보전형과 조성형')}
+const pPrio4 = `${head('04','우선순위','유형별 순위 — 보전형 · 조성형')}
 <div class="pz-res" style="grid-template-columns:1fr 1fr"><div class="pz-card"><p class="pz-sub">보전우선형 — 매입·보전 순서</p><p class="pz-cap">${ofType('보전우선형').length}곳 중 상위 8 · 막대 = 네 축이 점수에 보탠 몫</p>${legendAx}${bars(ofType('보전우선형').slice(0,8))}</div>
 <div class="pz-card"><p class="pz-sub">조성우선형 — 공원 조성 순서</p><p class="pz-cap">${ofType('조성우선형').length}곳 중 상위 8 · 보라 글씨 = 공고 밖</p>${legendAx}${bars(ofType('조성우선형').slice(0,8))}</div></div>`;
 
 // ---------- 5. 한계·다음 ----------
-const pNext = `${head('정리','한계와 다음 단계','무엇이 끝났고, 무엇이 남았나')}
+const pNext = `${head('05','정리','성과')}
 ${sec(1,'끝난 것',`<div class="pz-steps3"><div><div class="t">파이프라인</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 확인, 원본·조회 기록</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 공고 밖 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위</div><div class="d">${NR}곳에 필요성(A·B·C)과 예산(D)을 한 점수로 — 순위·유형, ${NS}개 시나리오 민감도, 대시보드 [조절]로 가중치 직접 조정</div></div></div>`)}`;
-const pNextB = `${head('정리','한계와 다음 단계','남은 것')}
+const pNextB = `${head('05','정리','남은 과제')}
 ${sec(2,'남은 것 — 데이터로 더 할 수 없는 것',table(['할 일','왜','필요한 것'],[
  ['재확인 '+held.length+'곳 확정','10년 미만·실시계획인가·20년 경과 존속은 법정 장기미집행이 아닐 수 있음','토지이음 고시 조서 · 청주시 확인'],
  ['결정고시일 확보','시급성 축이 가장 민감(빼면 ρ '+S.sensitivity['빼기:A1_years_since'].rho+'), 공고 밖은 하한값','고시 첨부 조서·청주시 도시계획시설 현황'],
@@ -1265,7 +1272,7 @@ const USE = [
  ['분석 단위 500m','법령','도시공원 및 녹지 등에 관한 법률 시행규칙 별표3','근린공원 유치거리'],
  ['설계 · 결과','문서','정진형/12·13','전체'],
 ];
-const pSrc = `${head('정리','한계와 다음 단계','자료 출처 — 어떤 자료를 어디에 썼나')}
+const pSrc = `${head('05','정리','자료 출처')}
 <div class="pz-card">${table(['쓴 곳','자료','원천','이 발표에서 나온 값'],USE.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
 
 // ======================================================================
@@ -1317,10 +1324,9 @@ const ico = {
   search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 };
-const NAV = [['why','왜 하나'],['data','데이터'],['judge','판별'],['prio','우선순위'],['next','정리']];
+const NAV = [['why','목적'],['data','데이터'],['judge','판별'],['prio','우선순위'],['next','정리']];
 const pHero = `<section class="sx-hero" id="top">
   <div class="sx-hero-l">
-    <div class="sx-eyebrow"><i></i>2040 청주시 공원녹지기본계획 · 교수님 피드백(2026-12-01) 반영</div>
     <h1 class="sx-h1">어느 땅이 정말<br>장기미집행 공원이고,<br><em>어디부터</em> 지켜야 하는가</h1>
     <p class="sx-lead">공원으로 지정만 되고 만들지 못한 땅은 결정 후 20년이 지나면 공원 지정이 사라집니다. 공공 데이터로 대상지를 다시 판별하고, 필요성과 예산을 한 점수로 순서를 정했습니다.</p>
     <div class="sx-cta"><button class="sx-btn or" type="button" data-start>Get ready ${ico.arrow}</button><a class="sx-btn wh" href="#why">${ico.play}어떻게 했나 보기</a></div>
@@ -1337,11 +1343,11 @@ const pHero = `<section class="sx-hero" id="top">
 const whyIntro = pIntro.replace(/<div class="pz-eyebrow"[^>]*>2040 청주시[\s\S]*?<\/div>\s*/,'').replace(/<h1 class="pz-h1">[\s\S]*?<\/h1>\s*/,'');
 const secHead = (no,t,sub) => `<div class="sx-sechead"><span class="sx-secno">${no}</span><h2>${t}</h2>${sub?`<p>${sub}</p>`:''}</div>`;
 const pHome = `${pHero}
-<section class="sx-sec" id="why" style="--tc:var(--pz-ink)">${secHead('01','왜 하나','장기미집행 공원과 이 작업의 범위')}
+<section class="sx-sec" id="why" style="--tc:var(--pz-ink)">${secHead('01','목적','장기미집행 공원, 무엇을 확인하나')}
   <div class="sx-rv">${whyIntro}${SN.intro}</div>
   <div class="sx-rv">${pIntro2}</div>
 </section>
-<section class="sx-sec" id="data" style="--tc:#2b6cb0">${secHead('02','데이터','어떤 데이터를, 어떻게 모았나')}
+<section class="sx-sec" id="data" style="--tc:#2b6cb0">${secHead('02','데이터','공공 데이터 10종과 수집 구조')}
   <div class="sx-rv">${pData}</div>
   <div class="sx-rv">${pDataB}</div>
   <div class="sx-rv">${pData2}</div>
@@ -1352,15 +1358,15 @@ const pHome = `${pHero}
 const CH=['판별','우선순위','정리'];
 const PAGES=[
  ['judge',0,'지도',pJudge,'#c4623a',1],
- ['judge-why',0,'왜·조건',pJudge2,'#c4623a',0],
+ ['judge-why',0,'기준',pJudge2,'#c4623a',0],
  ['judge-result',0,'결과',pJudge3,'#c4623a',0],
  ['prio',1,'지도',pPrio,'#3a7d5c',1],
- ['prio-why',1,'왜',pPrio2,'#3a7d5c',0],
+ ['prio-why',1,'방법',pPrio2,'#3a7d5c',0],
  ['prio-struct',1,'평가 구조',pPrioB,'#3a7d5c',0],
  ['prio-result',1,'결과',pPrio3,'#3a7d5c',0],
- ['prio-rank',1,'유형 안 순위',pPrio4,'#3a7d5c',0],
- ['next',2,'끝난 것',pNext,'var(--pz-ink2)',0],
- ['next-todo',2,'남은 것',pNextB,'var(--pz-ink2)',0],
+ ['prio-rank',1,'유형별 순위',pPrio4,'#3a7d5c',0],
+ ['next',2,'성과',pNext,'var(--pz-ink2)',0],
+ ['next-todo',2,'남은 과제',pNextB,'var(--pz-ink2)',0],
  ['sources',2,'자료 출처',pSrc,'var(--pz-ink2)',0]];
 
 const shell = `
@@ -1381,6 +1387,7 @@ const shell = `
   <div class="sx-dbot"><button class="sx-btn wh" id="pzPrev" type="button">← 이전</button><span class="pos" id="pzPos"></span><button class="sx-btn bk" id="pzNext" type="button">다음 →</button></div>
 </div>`;
 document.body.insertAdjacentHTML('afterbegin', shell);
+if($('app')&&$('pzHome')) $('pzHome').appendChild($('app'));
 $('pzMain').innerHTML=PAGES.map(([id,,,h,c,m])=>`<div class="pz-page${m?' pz-mappage':' pz-fitpage'}" id="pg-${id}" style="--tc:${c}">${m?h+(SN[id]||''):`<div class="pz-fit">${h}${SN[id]||''}</div>`}</div>`).join('');
 
 // 팝업
