@@ -16,8 +16,6 @@ summ = json.load(open(os.path.join(P, 'p2_summary_all.json'), encoding='utf-8'))
 csum = json.load(open(os.path.join(P, 'p2_cheongju_summary.json'), encoding='utf-8'))
 ccand = {r['idx']: r for r in rd(os.path.join(P, 'p2_cheongju_candidates.csv'))}
 ver = {r['idx']: r for r in rd(os.path.join(P, 'p2_extra41_verify.csv'))}
-bud = {r['uid']: r for r in rd(os.path.join(P, 'p2_budget_plan.csv'))} if os.path.exists(os.path.join(P, 'p2_budget_plan.csv')) else {}
-bsum = json.load(open(os.path.join(P, 'p2_budget_summary.json'), encoding='utf-8')) if bud else None
 mcplog = json.load(open(os.path.join(D, 'raw', 'mcp_selftest_log.json'), encoding='utf-8'))
 def dec(s):
     v = list(map(int, s.split(','))); x, y = v[0], v[1]; pts = [[x / 1e5, y / 1e5]]
@@ -25,7 +23,7 @@ def dec(s):
     return pts
 gu = [{'name': l.split('~')[0], 'poly': dec(l.split('~')[1])} for l in open(os.path.join(R, 'biz/data/vworld/gu.txt'), encoding='utf-8').read().split('\n') if l]
 num = lambda x: (float(x) if x not in ('', None) else None)
-IK = ['A1_years_since', 'B1_ecvam_g12', 'B2_eco_g12', 'B3_lc_natural', 'C1_ndvi_ring', 'C2_pop_density', 'C3_lsta_ring']
+IK = ['A1_years_since', 'B1_ecvam_g12', 'B2_eco_g12', 'B3_lc_natural', 'C1_ndvi_ring', 'C2_pop_density', 'C3_lsta_ring', 'D1_city_cost', 'D2_cost_per_m2']
 rnd = lambda ring: [[[[round(x, 5), round(y, 5)] for x, y in rr] for rr in pp] for pp in ring]
 def cen(ring):
     big = max(ring, key=lambda pp: len(pp[0])); r0 = big[0]
@@ -33,16 +31,11 @@ def cen(ring):
 def prio(uid):
     p = pri.get(uid, {}); s = sens.get(uid, {}); e = ecv.get(uid, {})
     return dict(rank=int(p['rank']) if p else None, score=num(p.get('score')), grade=p.get('grade'), ptype=p.get('priority_type'), rtype=int(p['rank_in_type']) if p else None,
-        sA=num(p.get('s_A')), sB=num(p.get('s_B')), sC=num(p.get('s_C')),
+        sA=num(p.get('s_A')), sB=num(p.get('s_B')), sC=num(p.get('s_C')), sD=num(p.get('s_D')),
+        cost=dict(base=num(p['city_base_eok']), lo=num(p['city_low_eok']), hi=num(p['city_high_eok']), comp=num(p['comp_eok']), cons=num(p['cons_eok']), sp=int(p['special']), ps=num(p['private_share']), lp=num(p['land_price'])) if p else None,
         ind={k: num(p.get(k)) for k in IK} if p else {}, pct={k: num(p.get('p_' + k)) for k in IK} if p else {},
         stable=s.get('top_third_in', ''), scen={k: s[k] for k in s if k not in ('uid', 'name', 'base_rank', 'top_third_in')} if s else {},
-        ecv=e.get('ecvam'), eco=e.get('eco'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')), bud=budget(uid))
-def budget(uid):
-    b = bud.get(uid)
-    if not b: return None
-    return dict(r4=int(b['rank4']), r4t=int(b['rank4_in_type']), s4=float(b['score4']), g4=b['grade4'], sD=float(b['s_D']), base=float(b['city_base_eok']), lo=float(b['city_low_eok']), hi=float(b['city_high_eok']),
-        m2=int(b['krw_per_m2']), comp=float(b['comp_base_eok']), cons=float(b['cons_base_eok']), ex=int(b['expired_now']), sp=int(b['special']), ps=num(b['private_share']), lp=num(b['land_price']), src=b['cost_src'], dl=int(b['deadline']), dlb=b['deadline_basis'], dg=b['deadline_group'],
-        y={k[5:]: int(b[k]) for k in b if k.startswith('year_')}, ok={k[3:]: int(b[k]) for k in b if k.startswith('ok_')})
+        ecv=e.get('ecvam'), eco=e.get('eco'), kwh=num(p.get('eff_kWh')), tco2=num(p.get('eff_tCO2')))
 parks = []
 for sid, c in sorted(cand.items(), key=lambda kv: int(kv[0])):
     g = geom.get(sid); ring = g[5] if g else None
@@ -56,6 +49,48 @@ for k, ring in sorted(xgeom.items(), key=lambda kv: int(kv[0])):
     parks.append(dict(id=1000 + int(k), src='공고 밖 후보', name=p['name'], type=p['type'], area=int(float(p['area_m2'])), jimok=p['flags'], yrs=int(p['years']),
         dec_basis=p['dec_basis'], status=p['status'], flags='', vw=cc['vw_last_gosi'], std=cc['std_date'], poly=rnd(ring), c=cen(ring), gosi=[],
         ver={k2: ver[k][k2] for k2 in ('verdict', 'reason', 'note', 'jimok_park', 'use_park', 'use_main', 'last_gosi', 'gosi_title')}, **prio(uid)))
+
+# ---- 조절 화면용 원자료: 순위 밖 공원까지 전부(판별 문턱을 풀면 다시 들어올 수 있게) ----
+def gee(fn, tag):
+    out = {}
+    for l in open(os.path.join(P, fn), encoding='utf-8'):
+        if l.startswith(tag + '|'):
+            for rec in l[2:].strip().split(';'):
+                if rec:
+                    v = rec.split(','); k = ['id','ndvi_in','ndvi_ring','lsta_ring','lsta_in','pop_ring','ring_m2','area_m2','wc_natural','wc_crop','wc_built','wc_bare','wc_water','n_lst']
+                    out[int(v[0])] = {kk: float(x) for kk, x in zip(k, v)}
+    return out
+G1, G2 = gee('p2_gee_indicators.txt', 'X'), gee('p2_gee_indicators_extra41.txt', 'Y')
+def g12(d):
+    t = sum(v for k_, v in d.items() if k_.endswith('등급') or k_ == '평가외'); return (d.get('1등급', 0) + d.get('2등급', 0)) / t if t else None
+cost = {r['uid']: r for r in rd(os.path.join(P, 'p2_cost_all.csv'))}
+import collections
+_pa = {}
+for l in open(os.path.join(R, 'biz/data/vworld/parcels.txt'), encoding='utf-8'):
+    v = l.rstrip('\n').split('~')
+    if len(v) >= 5: _pa[(v[0], v[1])] = (int(v[2]), v[4])
+_jp = collections.defaultdict(lambda: [0, 0]); _up = collections.defaultdict(lambda: [0, 0])
+for (sid_, _), (a_, jm) in _pa.items():
+    _jp[sid_][0] += a_; _jp[sid_][1] += a_ if jm == '공원' else 0
+for l in open(os.path.join(R, 'biz/data/vworld/parcel_attr.txt'), encoding='utf-8'):
+    v = l.rstrip('\n').split('~')
+    if len(v) < 7: continue
+    a_ = _pa.get((v[0], v[1]), (0, ''))[0]; _up[v[0]][0] += a_; _up[v[0]][1] += a_ if v[6] in ('공원등', '운동장등') else 0
+share = lambda d, k: round(d[k][1] / d[k][0], 3) if d[k][0] else 0.0
+def xrec(uid, gg, yrs, jp, up, impl, dev, gone, dl, area):
+    c_ = cost.get(uid); e_ = ecv.get(uid)
+    ind = None
+    if gg and e_:
+        ind = dict(A1=yrs, B1=g12(e_['ecvam']), B2=g12(e_['eco']), B3=gg['wc_natural'], C1=gg['ndvi_ring'], C2=gg['pop_ring'] / gg['ring_m2'] * 1e6, C3=gg['lsta_ring'])
+    return dict(area=area, jp=jp, up=up, yrs=yrs, impl=impl, dev=dev, gone=gone, dl=dl, ind=ind,
+                cost=dict(lo=float(c_['low_krw']) / 1e8, base=float(c_['base_krw']) / 1e8, hi=float(c_['high_krw']) / 1e8, comp=float(c_['comp_eok'])) if c_ else None, sp=int(c_['special']) if c_ else 0)
+for p_ in parks:
+    if p_['src'] == '공고':
+        sid_ = str(p_['id']); st = p_['status']
+        p_['x'] = xrec('s' + sid_, G1.get(p_['id']), p_['yrs'], share(_jp, sid_), share(_up, sid_), int('집행 흔적' in st or '실시계획' in st), 0, int('폐지' in st), p_['expiry'], float(cand[sid_]['area_m2']))
+    else:
+        k_ = str(p_['id'] - 1000); v_ = ver[k_]
+        p_['x'] = xrec('c' + k_, G2.get(int(k_)), p_['yrs'], float(v_['jimok_park']), float(v_['use_park']), 0, int('개발사업' in v_['reason']), 0, 2026 - p_['yrs'] + 20, float((pri.get('c' + k_) or held.get('c' + k_))['area_m2']))
 TY = ['근린공원', '어린이공원', '소공원', '문화공원', '체육공원', '묘지공원', '공원']
 L = [l for l in open(os.path.join(P, 'p2_cheongju_parks_unexec.txt'), encoding='utf-8').read().split('\n') if l and not l.startswith('#')]
 xi = set(int(k) for k in xgeom)
@@ -68,7 +103,7 @@ for r in L[-1].split(';'):
                      sd=v[12], sn=v[13], site=v[14], cls=v[15]))
 man = json.load(open(os.path.join(R, 'biz/data/map/img/manifest.json')))
 sat = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(R, 'biz/data/map/img/citySat.jpg'), 'rb').read()).decode()
-DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, bsum=bsum)
+DATA = dict(asof='2026-12-01', parks=parks, city=city, gu=gu, sat=dict(src=sat, bounds=man['citySat']['bounds']), summary=summ, csum=csum, mcp=mcplog, ref=2026)
 tpl = open(os.path.join(H, 'p2_dashboard_template.html'), encoding='utf-8').read()
 out = os.path.join(J, '장기미집행_대상지_우선순위_대시보드.html')
 open(out, 'w', encoding='utf-8').write(tpl.replace('__DATA__', json.dumps(DATA, ensure_ascii=False, separators=(',', ':'))))
