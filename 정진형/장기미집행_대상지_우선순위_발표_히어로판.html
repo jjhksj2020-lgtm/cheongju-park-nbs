@@ -1251,6 +1251,7 @@ const SN = {
  prio: sn([['배경 위성사진','© V-World'],['등급 색 · 3D 높이','아래 네 축 아홉 지표로 낸 종합 점수'],['[지표] 탭','표준데이터 · 국토환경성평가지도 · WorldCover · Sentinel-2 · GHS-POP · Landsat · 사업성 파트 비용'],['[조절] 탭','같은 지표를 브라우저에서 다시 계산(기본값 = 문서 결과)']]),
  'prio-struct': sn([['A1','표준데이터 · 공고 실효년도 · V-World 고시연도'],['B1 · B2','국토환경성평가지도 WebGIS 도형분석'],['B3','ESA WorldCover 2021'],['C1','Sentinel-2 (GEE)'],['C2','GHS-POP 2025'],['C3','Landsat 8/9 · ERA5-Land'],['D1 · D2','사업성 파트 비용 규칙 · 2026 공시지가 · 토지소유'],['500m 권역','공원녹지법 시행규칙 별표3']]),
  'prio-result': sn([['순위·등급·유형','A1 · B1~B3 · C1~C3 · D1~D2 아홉 지표 (평가 구조 장 참고)'],['시 부담 합계','사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유) · 국비 미반영'],['가중치 바꿀 때 ρ',`민감도 시나리오 ${NS}개`]]),
+ 'prio-tune': sn([['막대 A·B·C·D','네 축 비중 (0 = 그 축 빼고 봄)'],['축 안 지표 비중','B1~B3 · C1~C3 · D1~D2'],['단가 하한·기준·상한','사업성 파트 비용 범위'],['다시 계산','같은 아홉 지표를 브라우저에서 계산 · 판별은 법정 기준으로 고정 · 기본값 = 문서 결과']]),
  'prio-rank': sn([['빨강 시급성','표준데이터 · 공고 · V-World 고시연도'],['초록 환경가치','국토환경성평가지도 · WorldCover'],['주황 개선필요','Sentinel-2 · GHS-POP · Landsat'],['파랑 재정 · 억','사업성 파트 비용(시 부담 기준값)'],[`유지 n/${NS}`,`민감도 시나리오 ${NS}개`]]),
 };
 const USE = [
@@ -1357,6 +1358,9 @@ const pHome = `${pHero}
 
 // ---------- 장 넘김(덱): 판별부터 ----------
 const CH=['판별','우선순위','정리'];
+// 가중치 조절 장: 지도 + [조절] 막대가 바로 펼쳐짐 (대시보드 [조절] 탭과 같은 기능)
+const pPrioT = `${head('04','우선순위','가중치 조절 — 네 축의 비중을 바꿔 보기')}
+${dash('prio-tune','가중치 조절','막대를 움직이면 순위·등급·지도 색이 바로 다시 계산됩니다 · 기본값(1:1:1:1) = 문서 결과')}`;
 const PAGES=[
  ['judge',0,'지도',pJudge,'#c4623a',1],
  ['judge-why',0,'기준',pJudge2,'#c4623a',0],
@@ -1366,6 +1370,7 @@ const PAGES=[
  ['prio-struct',1,'평가 구조',pPrioB,'#3a7d5c',0],
  ['prio-result',1,'결과',pPrio3,'#3a7d5c',0],
  ['prio-rank',1,'유형별 순위',pPrio4,'#3a7d5c',0],
+ ['prio-tune',1,'가중치 조절',pPrioT,'#3a7d5c',1],
  ['next',2,'성과',pNext,'var(--pz-ink2)',0],
  ['next-todo',2,'남은 과제',pNextB,'var(--pz-ink2)',0],
  ['sources',2,'자료 출처',pSrc,'var(--pz-ink2)',0]];
@@ -1426,7 +1431,7 @@ const app=$('app'), deckEl=$('sxDeck'); let cur=0, inDeck=false, homeY=0;
 function placeApp(id){
   const slot=$('slot-'+id); if(!slot||!app) return;
   slot.appendChild(app); app.hidden=false;
-  const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
+  const want=id==='judge'?'judge':id==='prio-tune'?'tune':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   // 지도 등장 애니메이션: 기울어진 입체 판에서 펴지며 나타남
   const pg=$('pg-'+id); pg.classList.remove('sx-mapin'); void pg.offsetWidth; pg.classList.add('sx-mapin');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); }));
