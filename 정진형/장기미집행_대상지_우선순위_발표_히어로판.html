@@ -741,10 +741,12 @@ body.deck-open{overflow:hidden}
 /* ===== 아주 넓은 화면(QHD 2560 등): 첫 화면은 글자·카드까지 비율대로 키우고, 장 넘김 화면은 폭을 넓힘 ===== */
 @media (min-width:2100px){
   .sx-hero,.sx-sec,.sx-end,.sx-nav{zoom:1.15}
+  .sx-hero{min-height:calc(100vh / 1.15 - 72px)}   /* 키운 만큼 높이를 줄여 첫 화면 내용이 화면 세로 가운데에 오게 */
   .sx-deck .pz-main,.sx-dbot{max-width:2300px}
 }
 @media (min-width:2400px){
   .sx-hero,.sx-sec,.sx-end,.sx-nav{zoom:1.3}
+  .sx-hero{min-height:calc(100vh / 1.3 - 72px)}   /* 키운 만큼 높이를 줄여 첫 화면 내용이 화면 세로 가운데에 오게 */
   .sx-deck .pz-main,.sx-dbot{max-width:2600px}
   .sx-deck .pz-slot #app .main{grid-template-columns:minmax(0,1fr) 500px}
 }
