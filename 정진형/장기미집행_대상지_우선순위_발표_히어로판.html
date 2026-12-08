@@ -621,6 +621,12 @@ body.deck-open{overflow:hidden}
 .sx-sec .pz-hero{gap:36px}
 .sx-sec .pz-cmap svg{max-height:460px}
 .sx-sec .pz-head .pz-h2{font-size:30px}
+/* 배경 지도 고르기: 장 제목 줄 오른쪽('처음 화면' 아래)에 둠 */
+.pz-head{position:relative}
+.pz-head > .bg-sw{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
+.pz-head > .bg-sw{background:var(--pz-soft)}
+.pz-head > .bg-sw button{font-size:15px;padding:7px 15px}
+@media (max-width:760px){.pz-head > .bg-sw{position:static;transform:none;margin-top:8px}}
 .sx-sec .pz-block,.sx-sec .pz-card,.sx-sec .pz-kpi,.sx-sec .pz-lens,.sx-sec .pz-cmap{box-shadow:0 1px 2px rgba(28,26,23,.03),0 8px 24px rgba(28,26,23,.04)}
 .sx-sec .pz-lens .go{color:var(--tc)}
 .sx-end{max-width:1360px;margin:40px auto 80px;padding:56px 40px;text-align:center;background:#fff;border:1px solid var(--sx-line);border-radius:28px;box-shadow:0 20px 60px rgba(242,105,30,.08)}
@@ -842,7 +848,7 @@ body.deck-open{overflow:hidden}
       <button data-topic="ind" aria-pressed="false">지표별 분포</button>
       <button data-topic="tune" aria-pressed="false">가중치 조정</button>
     </div>
-    <div class="tabs" role="group" aria-label="배경">
+    <div class="tabs bg-sw" role="group" aria-label="배경">
       <button data-bg="sat" aria-pressed="true">위성 영상</button>
       <button data-bg="base" aria-pressed="false">일반 지도</button>
       <button data-bg="topo" aria-pressed="false">지형 지도</button>
@@ -1694,9 +1700,11 @@ function fitPage(pg){
 }
 const app=$('app'), deckEl=$('sxDeck'); let cur=0, inDeck=false, homeY=0;
 let sxNoFx=false;
+const bgSw=document.querySelector('#app .bg-sw');
 function placeApp(id){
   const slot=$('slot-'+id); if(!slot||!app) return;
   slot.appendChild(app); app.hidden=false;
+  { const hd=$('pg-'+id)&&$('pg-'+id).querySelector('.pz-head'); if(hd&&bgSw) hd.appendChild(bgSw); }
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   // 지도 등장 애니메이션: 청주 시내에서 둥근 창이 퍼지며 드러남
   const pg=$('pg-'+id); pg.classList.remove('sx-mapin','sx-rev','sx-norev'); if(window.__satWatch) window.__satWatch();
