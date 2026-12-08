@@ -685,6 +685,7 @@ body.deck-open{overflow:hidden}
 }
 </style>
 <style>
+.pz-lead,.sx-sec .pz-lead{text-wrap:pretty;word-break:keep-all}
 .pz-cmap .pk{fill:#cfc9be;stroke:#fff;stroke-width:1.3;transition:fill .4s}
 .pz-cmap .pk:not(.n){fill:#fff;stroke:#b8b2a7;stroke-width:1.6}
 .pz-cmap .pk{cursor:pointer}
@@ -1186,7 +1187,7 @@ const extra=XP;
 const pIntro = `<div class="pz-hero"><div class="pz-cmap">${cityMap()}</div><div class="pz-hero-r">
   <div class="pz-eyebrow" style="--tc:var(--pz-ink2)">2040 청주시 공원녹지기본계획 연계 · 지도교수 검토 의견(2026-12-01) 반영</div>
   <h1 class="pz-h1">장기미집행 공원,<br>실제 대상지는 어디이며<br>어디부터 지켜야 하는가</h1>
-  <p class="pz-lead">도시공원으로 결정된 후, 조성되지 않은 부지는 <b>결정 고시일로부터 20년이 지나면 효력을 잃습니다(실효)</b>. 청주시는 이에 해당하는 공원 40곳을 공고하였으나, 실제 미집행 여부와 기후변화 대응·환경 개선 측면의 <b>부지 확보 우선순위</b>는 데이터 기반의 별도 검증이 필요합니다. 본 분석은 <b>공공 데이터</b>를 통합 <b>수집</b>하고, <b>법령</b> 요건에 따라 <b>대상지를 판별</b>하며, <b>환경·기후 지표</b>로 <b>우선순위</b>를 <b>산정</b>합니다.</p>
+  <p class="pz-lead">도시공원으로 결정된 후, 조성되지 않은 부지는 <b>결정 고시일로부터 20년이 지나면 효력을 잃습니다(실효)</b>. 청주시는 이에 해당하는 공원 40곳을 공고하였으나, 실제 미집행 여부와 기후변화 대응·환경 개선 측면의 <b>부지 확보 우선순위</b>는 데이터 기반의 별도 검증이 필요합니다. 본 분석은 <b>공공 데이터</b>를 통합 <b>수집</b>하고, <b>법령</b> 요건에 따라 <b>대상지를 판별</b>하며, <b>환경·기후 지표</b>로 <span style="white-space:nowrap"><b>우선순위</b>를 <b>산정</b>합니다.</span></p>
 </div></div>
 <div class="pz-kpis" style="--cols:4">
   ${kpi('청주시 공원시설',CS.n_polygons,'개','V-World 도시계획시설(공원) 경계')}
