@@ -765,8 +765,10 @@ body.deck-open{overflow:hidden}
 /* 층 펼침 속도: 조금 느리게, 층마다 순서대로 */
 /* 새로고침 때 카드가 천천히 쌓임 */
 .sx-loaded .sx-layer{animation-duration:1.6s;animation-delay:calc(var(--i) * .3s + .3s)}
-/* 처음부터 펼친 간격으로 내려앉고, 이름표는 자기 층이 거의 내려앉은 뒤 차례로 나타남 */
-.sx-vis.open .sx-tag{transition-delay:calc(var(--i) * .3s + 1.3s)}
+/* 이름표도 자기 층과 같이 위에서 내려오며 나타남(층이 떨어지기 시작할 때 함께 출발) */
+.sx-tag{transition:opacity .9s ease-out,transform 1.6s cubic-bezier(.2,.8,.2,1)}
+.sx-tag.r{transform:translate(18px,-60px)}.sx-tag.l{transform:translate(-18px,-60px)}
+.sx-vis.open .sx-tag{transition-delay:calc(var(--i) * .3s + .35s)}
 /* 마우스를 올리면 01부터 차례로 반짝임 */
 .sx-layer::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(242,105,30,.07);box-shadow:0 0 0 2px var(--sx-or),0 0 30px rgba(242,105,30,.55)}
 .sx-vis.blink .sx-layer::after{animation:sxblink 8s ease-in-out calc(var(--i) * 1.6s) infinite}
@@ -1387,7 +1389,7 @@ function cityMap(){
    ${rings.map((o,i)=>`<path d="${path(o.r)}" fill="${['#eef1ec','#e8ece6','#f1f2ee','#e9ede8'][i%4]}" stroke="#9aa39b" stroke-width=".8"/>`).join('')}
    ${rings.map(o=>{const c=cen(o.r);return `<text x="${X(c[0]).toFixed(0)}" y="${Y(c[1]).toFixed(0)}" text-anchor="middle" font-size="15" font-weight="700" fill="#8f988f">${o.name}</text>`}).join('')}
    ${cityDots}${dots}${spot}</svg>
-   <div class="lg"><span><i class="lg-n"></i>시 공고 공원</span><span><i class="lg-x"></i>미공고 공원</span><span><i class="lg-s"></i>지금 보는 공원</span></div>`;
+   <div class="lg"><span><i class="lg-n"></i>시 공고 공원</span><span><i class="lg-x"></i>미공고 공원</span><span><i class="lg-s"></i>현재 선택된 공원</span></div>`;
 }
 const nConf=NP.filter(p=>grp(p.status)==='conf').length, nCheck=NP.filter(p=>grp(p.status)==='check').length, nGone=NP.filter(p=>grp(p.status)==='gone').length;
 const xRank=XP.filter(p=>p.rank).length, xHeld=XP.filter(p=>!p.rank).length;
