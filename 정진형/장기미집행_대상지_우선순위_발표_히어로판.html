@@ -822,14 +822,14 @@ function avgRank(v){ const n=v.length, idx=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-
 function gate(p,t){ const x=p.x;
   if (x.gone) return '결정 폐지'; if (!x.ind) return '지표 없음';
   const ext = p.src!=='공고';
-  if (ext && !t.inclExtra) return '공고 밖은 빼고 봄';
+  if (ext && !t.inclExtra) return '공고 밖 제외 설정';
   const chk = ext || t.gateNotice;
-  if (chk && x.jp>=t.tj) return `토지대장 지목 공원 ${pc0(x.jp)} ≥ ${pc0(t.tj)} → 조성 완료로 봄`;
-  if (chk && x.up>=t.tu) return `이용상황 공원·운동장 ${pc0(x.up)} ≥ ${pc0(t.tu)} → 이미 공원으로 봄`;
+  if (chk && x.jp>=t.tj) return `토지대장 지목 공원 ${pc0(x.jp)} ≥ ${pc0(t.tj)} → 조성 완료로 판정`;
+  if (chk && x.up>=t.tu) return `이용상황 공원·운동장 ${pc0(x.up)} ≥ ${pc0(t.tu)} → 공원 이용 중으로 판정`;
   if (x.impl && !t.inclImpl) return '실시계획인가 있음';
-  if (x.dev && !t.inclDev) return '개발사업 구역 안';
+  if (x.dev && !t.inclDev) return '개발사업 구역 내';
   if (x.yrs < t.ymin) return `결정 후 ${x.yrs}년 < ${t.ymin}년`;
-  if (ext && x.yrs>=20 && !t.incl20) return `결정 후 ${x.yrs}년↑인데 존속`;
+  if (ext && x.yrs>=20 && !t.incl20) return `결정 후 ${x.yrs}년 이상 경과 후 존속`;
   return null; }
 function wavg(cols, ws, i){ const s=ws.reduce((a,b)=>a+b,0); return s ? cols.reduce((a,c,j)=>a+c[i]*ws[j],0)/s : 0; }
 function compute(t){
@@ -865,7 +865,7 @@ function compare(){ const both=CUR.inc.filter(p=>BASE.R[p.id]);
 // 조절 막대 정의: [키, 이름, 최소, 최대, 간격, 표시]
 const fw = v => (+v).toFixed(1).replace(/\.0$/,'');
 const SL = {
-  gate:[['tj','지목 "공원" 문턱',.1,.9,.05,pc0],['tu','이용상황 "공원" 문턱',.1,.9,.05,pc0],['ymin','장기미집행 연수',5,15,1,v=>v+'년']],
+  gate:[['tj','지목 "공원" 임계값',.1,.9,.05,pc0],['tu','이용상황 "공원" 임계값',.1,.9,.05,pc0],['ymin','장기미집행 연수',5,15,1,v=>v+'년']],
   axis:[['wA','A 시급성',0,3,.25,fw],['wB','B 환경가치',0,3,.25,fw],['wC','C 개선필요',0,3,.25,fw],['wD','D 재정 (예산)',0,3,.25,fw]],
   subB:[['wB1','B 국토환경성평가',0,3,.25,fw],['wB2','B 환경·생태 등급',0,3,.25,fw],['wB3','B 공원 안 자연피복',0,3,.25,fw]],
   subC:[['wC1','C 주변 녹지 부족',0,3,.25,fw],['wC2','C 주변 인구밀도',0,3,.25,fw],['wC3','C 주변 여름 지표온도',0,3,.25,fw]],
@@ -873,19 +873,19 @@ const SL = {
   subD:[['wD1','D 시 부담 총액',0,3,.25,fw],['wD2','D ㎡당 시 부담',0,3,.25,fw]],
 };
 const TG = {
-  gate:[['inclExtra','공고 밖 공원도 넣기'],['gateNotice','지목·이용상황 문턱을 공고 공원에도 적용'],['inclImpl','실시계획인가 받은 곳도 넣기'],['inclDev','개발사업 구역 안도 넣기'],['incl20','20년 넘었는데 존속하는 곳도 넣기']],
-  bud:[['sp0','민간공원 특례 가능(5만㎡↑)은 시 부담 0으로']],
+  gate:[['inclExtra','공고 밖 공원 포함'],['gateNotice','지목·이용상황 임계값을 공고 공원에도 적용'],['inclImpl','실시계획인가 공원 포함'],['inclDev','개발사업 구역 내 공원 포함'],['incl20','20년 경과 후 존속 공원 포함']],
+  bud:[['sp0','민간공원 특례 대상(5만㎡↑)은 시 부담 0으로 계산']],
 };
 const slHtml = (arr, sub) => arr.map(([k,l,mn,mx,st,f])=>`<label class="sl${sub?' sub':''}"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${T[k]}" data-k="${k}"><output id="o_${k}">${f(T[k])}</output></label>`).join('');
 const tgHtml = arr => arr.map(([k,l])=>`<label class="tg"><input type="checkbox" data-t="${k}" ${T[k]?'checked':''}>${l}</label>`).join('');
 function buildTune(){
   const el=document.getElementById('tuneCtl');
   el.innerHTML=`<div class="tune">
-  <div class="hint" style="margin:0 0 6px">판별은 법정 기준(결정 10년·실효 20년·실시계획인가·폐지)과 검증한 문턱(지목·이용상황 50%)으로 고정 — 통과한 ${BASE.n}곳을 대상으로 가중치만 바꿉니다.</div>
-  <details open><summary>우선순위 가중치 — 필요성과 예산을 한 점수로 <small>네 축</small></summary><div class="hint">네 축의 상대 비중. 0이면 그 축을 빼고 봄 (기본 1:1:1:1)</div>${slHtml(SL.axis)}
-    <details><summary style="font-weight:500;font-size:12.5px">축 안 지표 비중 ▾</summary>${slHtml(SL.subB,1)}${slHtml(SL.subC,1)}${slHtml(SL.subD,1)}</details>
+  <div class="hint" style="margin:0 0 6px">판별은 법정 기준(결정 10년·실효 20년·실시계획인가·폐지)과 검증된 임계값(지목·이용상황 50%)으로 고정하고, 통과한 ${BASE.n}곳을 대상으로 가중치만 조정합니다.</div>
+  <details open><summary>우선순위 가중치 — 필요성과 재정의 종합 점수 <small>4개 축</small></summary><div class="hint">4개 축의 상대 비중. 0이면 해당 축 제외 (기본 1:1:1:1)</div>${slHtml(SL.axis)}
+    <details><summary style="font-weight:500;font-size:12.5px">축 내 지표 비중 ▾</summary>${slHtml(SL.subB,1)}${slHtml(SL.subC,1)}${slHtml(SL.subD,1)}</details>
     <div class="chips" style="margin-top:6px">${[['low','단가 하한'],['base','단가 기준'],['high','단가 상한']].map(([k,l])=>`<button data-lvl="${k}" aria-pressed="${T.lvl===k}">${l}</button>`).join('')}</div>${tgHtml(TG.bud)}${slHtml(SL.type)}</details>
-  <div class="row2"><span>기본값 = 문서·[우선순위] 탭 결과</span><button class="reset" id="tReset">기본값으로</button></div></div>`;
+  <div class="row2"><span>기본값 = 문서·[우선순위] 탭 결과</span><button class="reset" id="tReset">기본값 복원</button></div></div>`;
   el.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{ const k=i.dataset.k; T[k]=+i.value; const d=[].concat(...Object.values(SL)).find(x=>x[0]===k); document.getElementById('o_'+k).textContent=d[5](T[k]); retune(); });
   el.querySelectorAll('input[data-t]').forEach(i=>i.onchange=()=>{ const k=i.dataset.t; T[k]=i.checked; retune(); });
   el.querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>{ T.lvl=b.dataset.lvl; el.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x===b)); retune(); });
@@ -900,12 +900,12 @@ function tuneResHtml(){
   let arr=CUR.inc.map(p=>CUR.R[p.id]);
   if (so==='rank') arr.sort((a,b)=>a.rank-b.rank); else arr=arr.filter(r=>r.type===so).sort((a,b)=>a.rt-b.rt);
   h+='<ul class="list">'+arr.map(r=>{ const p=r.p, b=BASE.R[p.id]; const d=b? b.rank-r.rank : null;
-    const chg = d==null ? '<span class="chg up">새로</span>' : d>0 ? `<span class="chg up">▲${d}</span>` : d<0 ? `<span class="chg dn">▼${-d}</span>` : '<span class="chg">–</span>';
+    const chg = d==null ? '<span class="chg up">신규</span>' : d>0 ? `<span class="chg up">▲${d}</span>` : d<0 ? `<span class="chg dn">▼${-d}</span>` : '<span class="chg">–</span>';
     return `<li data-id="${p.id}"><span class="rk">${so==='rank'?r.rank:r.rt}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">점수 ${r.sc.toFixed(3)} · ${r.type} · ${r.cost.toFixed(1)}억 · 기본 ${b?b.rank+'위':'—'} ${chg}</div></span><span>${gradePill(r.grade)}</span></li>`; }).join('')+'</ul>';
   return h;
 }
 function tuneCardHead(p){ const r=CUR.R[p.id], b=BASE.R[p.id];
-  return `<div class="note" style="margin:0 0 8px"><b>조절 결과</b> — `+(r?`${r.rank}위 / ${CUR.n} (${r.grade}) · ${r.type} 안 ${r.rt}위 · 점수 ${r.sc.toFixed(3)}\nA ${r.sA.toFixed(2)} · B ${r.sB.toFixed(2)} · C ${r.sC.toFixed(2)} · D ${r.sD.toFixed(2)} · 시 부담 ${r.cost.toFixed(1)}억\n기본값: ${b?b.rank+'위 · '+b.type:'대상 아님'}`:`대상에서 빠짐 — ${CUR.out[p.id]}`)+`</div>`; }
+  return `<div class="note" style="margin:0 0 8px"><b>조절 결과</b> — `+(r?`${r.rank}위 / ${CUR.n} (${r.grade}) · ${r.type} 안 ${r.rt}위 · 점수 ${r.sc.toFixed(3)}\nA ${r.sA.toFixed(2)} · B ${r.sB.toFixed(2)} · C ${r.sC.toFixed(2)} · D ${r.sD.toFixed(2)} · 시 부담 ${r.cost.toFixed(1)}억\n기본값: ${b?b.rank+'위 · '+b.type:'대상 아님'}`:`대상 제외 — ${CUR.out[p.id]}`)+`</div>`; }
 
 // ---------------- map ----------------
 let deckgl=null;
@@ -949,11 +949,11 @@ function tipHtml(o){
   if(!o) return null;
   if (o.layer.id==='city'){ const c=o.object; return `<b>${c.sn||c.t}</b> · ${c.t}<br>${CITY_L[c.cls]} · ${(c.a/1e4).toFixed(2)}ha<br>지목 공원 ${c.j[0]}% · 임야 ${c.j[1]}% · 대지 ${c.j[2]}% · 전답 ${c.j[3]}%<br>지정고시 ${c.sd?c.sd.slice(0,4)+'.'+c.sd.slice(4,6):'미확인'} · 최근고시 ${c.dy}`; }
   const p = o.object.p || o.object;
-  if (S.topic==='tune'){ const r=CUR.R[p.id]; return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>`+(r?`조절 결과 ${r.rank}위 / ${CUR.n} · ${r.grade} · ${r.type}<br>점수 ${r.sc.toFixed(3)} · 시 부담 ${r.cost.toFixed(1)}억`:`빠짐: ${CUR.out[p.id]}`); }
+  if (S.topic==='tune'){ const r=CUR.R[p.id]; return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>`+(r?`조절 결과 ${r.rank}위 / ${CUR.n} · ${r.grade} · ${r.type}<br>점수 ${r.sc.toFixed(3)} · 시 부담 ${r.cost.toFixed(1)}억`:`제외: ${CUR.out[p.id]}`); }
   return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>${p.status}${p.rank?`<br>${p.rank}위 · 점수 ${p.score.toFixed(3)} · ${p.grade} · ${p.ptype}`:''}${p.cost?`<br>시 부담 ${p.cost.base.toFixed(1)}억`:''}`;
 }
 function initMap(){
-  if (!window.deck){ document.getElementById('map').innerHTML='<div class="fallback">지도 엔진(deck.gl)을 불러오지 못했습니다(인터넷 연결 필요). 오른쪽 표는 그대로 쓸 수 있습니다.</div>'; return; }
+  if (!window.deck){ document.getElementById('map').innerHTML='<div class="fallback">지도 엔진(deck.gl)을 불러오지 못했습니다(인터넷 연결 필요). 오른쪽 표는 정상적으로 이용할 수 있습니다.</div>'; return; }
   deckgl = new deck.DeckGL({container:'map', initialViewState:S.view, controller:true, layers:layers(),
     onViewStateChange:({viewState})=>clampView(viewState),
     onHover:info=>{const t=document.getElementById('tip'); const h=tipHtml(info.object?info:null); if(!h){t.hidden=true;return;} t.innerHTML=h; t.hidden=false; t.style.left=(info.x+14)+'px'; t.style.top=(info.y+14)+'px';},
@@ -1005,14 +1005,14 @@ function legend(){
   const el=document.getElementById('legend'); let h='';
   if (S.topic==='judge'){
     h='<h4>판별 결과 (경계 '+P.length+'곳: 공고 40 + 공고 밖 규칙 후보 41)</h4>'+['conf','cand','check','done','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
-    h+=`<h4 style="margin-top:8px">그 밖의 미집행 공원시설 (점 ${D.city.filter(c=>!c.site).length})</h4>`+Object.entries(CITY_L).filter(([k])=>D.city.some(c=>!c.site&&c.cls===k)).map(([k,l])=>`<div class="row"><span class="dot" style="background:var(--${{L:'conf',U:'check',P:'old',N:'gone'}[k]})"></span>${l} (${D.city.filter(c=>!c.site&&c.cls===k).length})</div>`).join('');
-    h+=`<div class="row" style="margin-top:6px"><label><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}> 점 보기</label></div><div style="color:var(--muted);margin-top:4px">원 크기 = 면적. 집행(지목 공원) ${D.csum.executed}곳은 표시 안 함</div>`;
+    h+=`<h4 style="margin-top:8px">기타 미집행 공원시설 (점 ${D.city.filter(c=>!c.site).length})</h4>`+Object.entries(CITY_L).filter(([k])=>D.city.some(c=>!c.site&&c.cls===k)).map(([k,l])=>`<div class="row"><span class="dot" style="background:var(--${{L:'conf',U:'check',P:'old',N:'gone'}[k]})"></span>${l} (${D.city.filter(c=>!c.site&&c.cls===k).length})</div>`).join('');
+    h+=`<div class="row" style="margin-top:6px"><label><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}> 점 표시</label></div><div style="color:var(--muted);margin-top:4px">원 크기 = 면적 · 집행(지목 공원) ${D.csum.executed}곳은 미표시</div>`;
   } else if (S.topic==='prio'){
-    h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위에서 뺌 — 재확인·폐지 (${heldP.length})</div>`;
+    h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위 제외 — 재확인·폐지 (${heldP.length})</div>`;
   } else if (S.topic==='tune'){
-    h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별에서 빠짐 (${Object.keys(CUR.out).length})</div>`;
+    h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별 제외 (${Object.keys(CUR.out).length})</div>`;
   } else {
-    const m=IND[S.ind]; h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 안 백분위로 칠함</div>`;
+    const m=IND[S.ind]; h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 내 백분위로 표시</div>`;
   }
   el.innerHTML=h; const cb=document.getElementById('cityOn'); if(cb) cb.onchange=()=>{S.cityOn=cb.checked; redraw();};
 }
@@ -1023,10 +1023,10 @@ const gradePill=g=>`<span class="pill" style="background:var(${{'상':'--g1','�
 function kpis(){
   const el=document.getElementById('kpis'); let k=[];
   if (S.topic==='judge') k=[[P.filter(p=>p.src==='공고'&&statusGroup(p.status)==='conf').length+' / 40','공고 중 장기미집행 확정'],[P.filter(p=>statusGroup(p.status)==='check').length+'곳','재확인 (공고 '+P.filter(p=>p.src==='공고'&&statusGroup(p.status)==='check').length+' · 공고 밖 '+P.filter(p=>p.src!=='공고'&&statusGroup(p.status)==='check').length+')'],
-    [Math.round(D.csum.recall_unexec*100)+'%','청주 전체 규칙의 공고 미집행 재현'],[P.filter(p=>p.src!=='공고'&&p.rank).length+' / '+D.csum.extra_L,'공고 밖 장기미집행 (재확인 후 유지)']];
+    [Math.round(D.csum.recall_unexec*100)+'%','판별 규칙의 공고 미집행 재현율'],[P.filter(p=>p.src!=='공고'&&p.rank).length+' / '+D.csum.extra_L,'공고 밖 장기미집행 (재확인 후 유지)']];
   else if (S.topic==='prio') { const W=['시급성 중시','환경가치 중시','개선필요 중시','재정 중시'].map(x=>D.summary.sensitivity[x].rho); k=[[ranked.filter(p=>p.grade==='상').length+'곳','우선(상) · 공고 '+ranked.filter(p=>p.grade==='상'&&p.src==='공고').length+' / 공고 밖 '+ranked.filter(p=>p.grade==='상'&&p.src!=='공고').length],[ranked.filter(p=>p.grade==='상'&&p.ptype==='보전우선형').length+' · '+ranked.filter(p=>p.grade==='상'&&p.ptype==='조성우선형').length,'우선 중 보전형 · 조성형'],
-    [Math.min(...W).toFixed(2)+'~'+Math.max(...W).toFixed(2),'가중치 바꿀 때 순위 상관'],[ranked.filter(p=>p.stable && +p.stable.split('/')[0]>=9).length+'곳',NS+'개 시나리오 중 9개↑ 상위 유지']]; }
-  else if (S.topic==='tune') { const cp=compare(); k=[[`${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='보전우선형').length} · ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='조성우선형').length}`,'우선(상) 중 보전 · 조성'],[cp.rho==null?'—':cp.rho.toFixed(2),'기본값과 순위 상관 (겹치는 곳)'],[cp.keep+' / '+cp.nc,'우선(상) 중 기본값에서도 상'],[Math.round(CUR.cost).toLocaleString()+'억','대상 시 부담 합계']]; }
+    [Math.min(...W).toFixed(2)+'~'+Math.max(...W).toFixed(2),'가중치 변경 시 순위 상관'],[ranked.filter(p=>p.stable && +p.stable.split('/')[0]>=9).length+'곳',NS+'개 시나리오 중 9개↑ 상위 유지']]; }
+  else if (S.topic==='tune') { const cp=compare(); k=[[`${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='보전우선형').length} · ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='조성우선형').length}`,'우선(상) 중 보전 · 조성'],[cp.rho==null?'—':cp.rho.toFixed(2),'기본값 대비 순위 상관 (공통 대상)'],[cp.keep+' / '+cp.nc,'우선(상) 중 기본값에서도 상 등급'],[Math.round(CUR.cost).toLocaleString()+'억','대상 시 부담 합계']]; }
   else { const m=IND[S.ind]; const v=ranked.map(p=>m.f(p)).filter(x=>x!=null).sort((a,b)=>a-b); k=[[m.fmt(v[Math.floor(v.length/2)]),'중앙값'],[m.fmt(v[0])+' ~ '+m.fmt(v[v.length-1]),'범위'],[m.ax?{A:'시급성',B:'환경가치',C:'개선필요',D:'재정'}[m.ax]:'네 축 평균','축'],[ranked.length+'곳','대상']]; }
   el.innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 }
@@ -1045,7 +1045,7 @@ function listHtml(){
     else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
     const rk = S.topic==='judge' ? p.id : S.topic==='prio' ? p.rank : (i+1);
     return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
-  if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위에서 뺀 곳 ${heldP.length} — 법정 장기미집행인지 먼저 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${p.status}</div></span><span>${pill({gone:'폐지',done:'조성됨'}[statusGroup(p.status)]||'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
+  if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위 제외 ${heldP.length}곳 — 법정 장기미집행 여부 우선 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${p.status}</div></span><span>${pill({gone:'폐지',done:'조성됨'}[statusGroup(p.status)]||'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
   return h;
 }
 function cardHtml(p){
@@ -1059,9 +1059,9 @@ function cardHtml(p){
   } else {
   h=`<div class="card"><button class="back" id="back">← 목록</button><h2>${p.name}</h2><div class="meta" style="color:var(--muted)">공고 밖 · ${p.type} · ${(p.area/1e4).toFixed(2)}ha</div>
   <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
-  <h3>판별 (C1~C4)</h3><table><tr><th>C1 경계</th><td>V-World 도시계획시설(공원) 있음</td></tr><tr><th>C2 결정 시점</th><td>${p.dec_basis}</td></tr><tr><th>경과</th><td>${p.yrs}년 이상</td></tr><tr><th>C3 지목</th><td>${p.jimok}</td></tr><tr><th>C4 실효</th><td>${p.yrs>=20?'20년 경과인데 결정 존속 → 실효되지 않은 이유 확인 필요':'결정 시점이 정확하지 않아 실효년도 미확정 (공고 대상 여부 시청 확인)'}</td></tr></table>
-  <div class="note">청주시 공고(제2026-2004호)에 없는 곳. 경과연수는 하한값(실제 결정은 더 이를 수 있음).</div>
-  ${p.ver?`<h3>재확인 (공고 밖) — ${p.ver.verdict}</h3><table><tr><th>토지대장 지목 공원</th><td>${Math.round(p.ver.jimok_park*100)}%</td></tr><tr><th>이용상황 공원·운동장</th><td>${Math.round(p.ver.use_park*100)}% (가장 많은 것: ${p.ver.use_main})</td></tr><tr><th>최근 고시</th><td>${p.ver.last_gosi}${p.ver.gosi_title&&p.ver.gosi_title!=='-'?' · '+p.ver.gosi_title:''}</td></tr></table>${p.ver.reason||p.ver.note?`<div class="note">${[p.ver.reason,p.ver.note].filter(Boolean).join('\n')}</div>`:''}`:''}`;
+  <h3>판별 (C1~C4)</h3><table><tr><th>C1 경계</th><td>V-World 도시계획시설(공원) 있음</td></tr><tr><th>C2 결정 시점</th><td>${p.dec_basis}</td></tr><tr><th>경과</th><td>${p.yrs}년 이상</td></tr><tr><th>C3 지목</th><td>${p.jimok}</td></tr><tr><th>C4 실효</th><td>${p.yrs>=20?'20년 경과 후 결정 존속 → 미실효 사유 확인 필요':'결정 시점 불명확으로 실효년도 미확정 (공고 대상 여부 시청 확인 필요)'}</td></tr></table>
+  <div class="note">청주시 공고(제2026-2004호)에 포함되지 않은 공원입니다. 경과연수는 하한값입니다(실제 결정 시점은 더 이를 수 있음).</div>
+  ${p.ver?`<h3>재확인 (공고 밖) — ${p.ver.verdict}</h3><table><tr><th>토지대장 지목 공원</th><td>${Math.round(p.ver.jimok_park*100)}%</td></tr><tr><th>이용상황 공원·운동장</th><td>${Math.round(p.ver.use_park*100)}% (최다: ${p.ver.use_main})</td></tr><tr><th>최근 고시</th><td>${p.ver.last_gosi}${p.ver.gosi_title&&p.ver.gosi_title!=='-'?' · '+p.ver.gosi_title:''}</td></tr></table>${p.ver.reason||p.ver.note?`<div class="note">${[p.ver.reason,p.ver.note].filter(Boolean).join('\n')}</div>`:''}`:''}`;
   }
   if (p.flags) h+=`<div class="note">${p.flags.split(' / ').join('\n')}</div>`;
   if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;
@@ -1071,8 +1071,8 @@ function cardHtml(p){
     h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
     if (p.ecv) h+=`<h3>국토환경성평가 등급 면적 (종합 / 환경·생태적)</h3><div class="note">종합: ${Object.entries(p.ecv).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}\n환경·생태적: ${Object.entries(p.eco||{}).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}</div>`;
     h+=`<h3>민감도 (${NS}개 시나리오 순위)</h3><div class="note">상위 1/3 유지 ${p.stable}\n${Object.entries(p.scen).map(([k,v])=>k.replace('빼기:','−')+' '+v+'위').join(' · ')}</div>`;
-    if (p.cost){ const c=p.cost; h+=`<h3>예산 (시 부담)</h3><table><tr><th>시 부담 기준 (범위)</th><td>${c.base.toFixed(1)}억 (${c.lo.toFixed(1)}~${c.hi.toFixed(1)}억)</td></tr><tr><th>보상 · 조성</th><td>${c.comp.toFixed(1)}억 · ${c.cons.toFixed(1)}억</td></tr>${c.sp?'<tr><th>민간공원 특례</th><td>가능(5만㎡↑) — 면적 일부 개발 전제</td></tr>':''}<tr><th>사유지 비율 · 공시지가</th><td>${c.ps==null?'—':Math.round(c.ps*100)+'%'} · ${c.lp?Math.round(c.lp).toLocaleString()+'원/㎡':'—'}</td></tr></table><div class="note">사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유). 국비 미반영 → 높게 잡힌 값.${p.ptype==='보전우선형'?' 보전형은 매입(보상)만 할 수도 있음.':''}</div>`; }
-    if (p.kwh!=null) h+=`<h3>조성하면 (11번 알고리즘)</h3><table><tr><th>여름 냉방전력 저감</th><td>${Math.round(p.kwh).toLocaleString()} kWh/년</td></tr><tr><th>탄소 저감</th><td>${p.tco2} tCO₂/년</td></tr></table>`;
+    if (p.cost){ const c=p.cost; h+=`<h3>예산 (시 부담)</h3><table><tr><th>시 부담 기준 (범위)</th><td>${c.base.toFixed(1)}억 (${c.lo.toFixed(1)}~${c.hi.toFixed(1)}억)</td></tr><tr><th>보상 · 조성</th><td>${c.comp.toFixed(1)}억 · ${c.cons.toFixed(1)}억</td></tr>${c.sp?'<tr><th>민간공원 특례</th><td>가능(5만㎡↑) — 면적 일부 개발 전제</td></tr>':''}<tr><th>사유지 비율 · 공시지가</th><td>${c.ps==null?'—':Math.round(c.ps*100)+'%'} · ${c.lp?Math.round(c.lp).toLocaleString()+'원/㎡':'—'}</td></tr></table><div class="note">사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유). 국비 미반영으로 과대 산정된 값입니다.${p.ptype==='보전우선형'?' 보전형은 매입(보상)만 시행할 수도 있습니다.':''}</div>`; }
+    if (p.kwh!=null) h+=`<h3>조성 효과 (11번 알고리즘)</h3><table><tr><th>여름 냉방전력 저감</th><td>${Math.round(p.kwh).toLocaleString()} kWh/년</td></tr><tr><th>탄소 저감</th><td>${p.tco2} tCO₂/년</td></tr></table>`;
   }
   return h+'</div>';
 }
@@ -1095,7 +1095,7 @@ document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{S.topic=b.da
 document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{S.bg=b.dataset.bg; document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b)); redraw();});
 document.querySelectorAll('[data-3d]').forEach(b=>b.onclick=()=>{S.d3=b.dataset['3d']==='1'; document.querySelectorAll('[data-3d]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   if(deckgl) deckgl.setProps({initialViewState:{...S.view, pitch:S.d3?50:0, bearing:S.d3?-15:0, transitionDuration:500}}); redraw();});
-document.getElementById('sub').textContent = `기준 ${D.asof} · 청주 공원시설 ${D.csum.n_polygons}개 판별 → 장기미집행 ${NR}곳 우선순위(공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${ranked.filter(p=>p.src!=='공고').length}) · 공원을 누르면 근거`;
+document.getElementById('sub').textContent = `기준 ${D.asof} · 청주 공원시설 ${D.csum.n_polygons}개 판별 → 장기미집행 ${NR}곳 우선순위(공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${ranked.filter(p=>p.src!=='공고').length}) · 공원 선택 시 근거 표시`;
 document.getElementById('foot').innerHTML = '자료: V-World 2D데이터(도시계획시설 공원 LT_C_UQ162·연속지적) · 국토환경성평가지도 WebGIS 도형분석(종합·환경생태적 평가; 생태자연도 대체) · 토지이음 고시 · 전국도시공원정보표준데이터 · Sentinel-2·Landsat(GEE) · GHS-POP 2025 · ESA WorldCover. 판별 규칙: 국토계획법 제48조·시행령 제42조, 공원녹지법 제17조. 배경 위성사진 © V-World. 설계·결과: 정진형/12·13 문서.';
 initMap(); legend(); panel();
 })();
@@ -1146,21 +1146,21 @@ const extra=XP;
 
 // ---------- 1. 주제·배경 ----------
 const pIntro = `<div class="pz-hero"><div class="pz-cmap">${cityMap()}</div><div class="pz-hero-r">
-  <div class="pz-eyebrow" style="--tc:var(--pz-ink2)">2040 청주시 공원녹지기본계획 · 교수님 피드백(2026-12-01) 반영</div>
-  <h1 class="pz-h1">어느 땅이 정말<br>장기미집행 공원이고,<br>어디부터 지켜야 하는가</h1>
-  <p class="pz-lead">공원으로 지정 후 조성되지 못한 땅은 <b>결정 후 20년이 지나면 공원 지정이 사라집니다(실효)</b>. 청주시는 이런 공원 40곳을 공고했지만, 실제로 어떤 땅이 미집행인지, 기후변화 대응과 환경 개선 면에서 <b>어디가 더 급한지</b>는 데이터로 따로 확인해야 합니다. 이 작업은 <b>공공 데이터를 한 줄기로 모아(파이프라인)</b>, <b>법령 조건으로 대상지를 골라내고(판별)</b>, <b>환경·기후 지표로 순서를 정하는 것(우선순위)</b>입니다.</p>
+  <div class="pz-eyebrow" style="--tc:var(--pz-ink2)">2040 청주시 공원녹지기본계획 연계 · 지도교수 검토 의견(2026-12-01) 반영</div>
+  <h1 class="pz-h1">장기미집행 공원,<br>실제 대상지는 어디이며<br>어디부터 지켜야 하는가</h1>
+  <p class="pz-lead">도시공원으로 결정된 후 조성되지 않은 부지는 <b>결정 고시일로부터 20년이 지나면 결정의 효력을 잃습니다(실효)</b>. 청주시는 이에 해당하는 공원 40곳을 공고하였으나, 실제 미집행 여부와 기후변화 대응·환경 개선 측면의 <b>시급성</b>은 별도의 데이터 검증이 필요합니다. 본 분석은 <b>공공 데이터를 통합 수집하고(파이프라인)</b>, <b>법령 요건에 따라 대상지를 판별하며(판별)</b>, <b>환경·기후 지표로 우선순위를 산정합니다(우선순위)</b>.</p>
 </div></div>
 <div class="pz-kpis" style="--cols:4">
   ${kpi('청주 공원시설',CS.n_polygons,'개','V-World 도시계획시설(공원) 경계')}
-  ${kpi('그중 미집행',CS.unexecuted,'개',`지목이 아직 공원이 아님 · 집행 ${CS.executed}개`)}
+  ${kpi('미집행 공원시설',CS.unexecuted,'개',`지목 미전환(공원 외) · 집행 ${CS.executed}개`)}
   ${kpi('공고 40곳 중 장기미집행 확정',nConf,'곳',`재확인 ${nCheck} · 결정 폐지 ${nGone}`,true)}
-  ${kpi('공고 밖 장기미집행',xRank,'곳',`규칙으로 찾은 ${CS.extra_L}곳 중 재확인 후 · 공고에 없음`)}
+  ${kpi('공고 밖 장기미집행',xRank,'곳',`판별 규칙 추출 ${CS.extra_L}곳 중 재검증 결과 · 공고 미포함`)}
 </div>`;
-const pIntro2 = `<div class="pz-head"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">진행 방향</div><h2 class="pz-h2">데이터를 모으고, 대상지를 가려내고, 우선순위를 정합니다</h2></div>
+const pIntro2 = `<div class="pz-head"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">분석 절차</div><h2 class="pz-h2">데이터 수집 → 대상지 판별 → 우선순위 산정</h2></div>
 <div class="pz-lenses pz-order" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-  <button class="pz-lens" style="--tc:#2b6cb0" data-go="data"><div class="k">1단계</div><div class="t">데이터 파이프라인</div><div class="q">흩어진 공공 데이터를 한 표로</div><div class="d">V-World·공공데이터포털·국토환경성평가·위성·인구·기상 자료를 MCP 도구로 연결하고, 공원 1개 = 1행으로 합칩니다.</div><div class="go">자료 보기 →</div></button>
-  <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">2단계</div><div class="t">대상지 판별</div><div class="q">정말 장기미집행인가?</div><div class="d">국토계획법·공원녹지법 조건(10년 이상, 사업 미시행, 실효 전)으로 청주 전체에서 골라내고 공고와 대조합니다.</div><div class="go">판별 보기 →</div></button>
-  <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">3단계</div><div class="t">우선순위</div><div class="q">필요성과 예산을 한 점수로</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·열환경(필요성)과 시 부담(예산)을 한 점수로 합쳐 순서와 처방(보전/조성)을 냅니다.</div><div class="go">우선순위 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#2b6cb0" data-go="data"><div class="k">1단계</div><div class="t">데이터 파이프라인</div><div class="q">분산된 공공 데이터의 통합</div><div class="d">V-World·공공데이터포털·국토환경성평가·위성·인구·기상 자료를 MCP 도구로 연계하고, 공원 단위(1개소 = 1행)로 통합합니다.</div><div class="go">자료 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">2단계</div><div class="t">대상지 판별</div><div class="q">법정 장기미집행 해당 여부</div><div class="d">국토계획법·공원녹지법 요건(결정 후 10년 이상, 사업 미시행, 실효 전)으로 청주시 전체에서 추출하고 공고 목록과 대조합니다.</div><div class="go">판별 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">3단계</div><div class="t">우선순위</div><div class="q">필요성과 재정 부담의 통합 평가</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·열환경(필요성)과 시 부담(재정)을 종합 점수로 산정하여 우선순위와 관리 유형(보전/조성)을 제시합니다.</div><div class="go">우선순위 보기 →</div></button>
 </div>`;
 
 // ---------- 2. 데이터 ----------
@@ -1168,7 +1168,7 @@ const SRC = [
  ['도시계획시설(공원) 경계','V-World 2D데이터 API · LT_C_UQ162','청주 공원 485개 경계, 최근 고시연도','판별 C1·분석 단위'],
  ['연속지적(지목·공시지가)','V-World · LP_PA_CBND_BUBUN','공원 안 격자 표본점(최대 121점)의 지목','판별 C3 (지목 공원 = 조성 완료)'],
  ['도시공원 표준데이터','공공데이터포털 15012890 · 청주 433곳','지정고시일·면적·좌표','판별 C2 (결정 시점)'],
- ['장기미집행 공원 공고','청주시 공고 제2026-2004호','40곳 이름·면적·실효년도·단계','정답지(검증)'],
+ ['장기미집행 공원 공고','청주시 공고 제2026-2004호','40곳 이름·면적·실효년도·단계','검증 기준(정답지)'],
  ['고시 이력','토지이음 고시정보 · 청주 "공원" 704건','결정·조성계획·실시계획인가·폐지','판별 C3·C4, 경계 확인'],
  ['국토환경성평가지도','국토환경성평가지도 WebGIS 도형분석(1:5,000) · '+P.filter(p=>p.ecv).length+'곳','종합·법제적·환경생태적 평가 1~5등급 면적','B1 (종합 등급) · B2 (환경·생태적 등급 = 생태자연도 대체)'],
  ['토지피복','ESA WorldCover 2021 (10m) · 환경부 토지피복지도 대체','공원 안 수목·초지·습지 비율','우선순위 B3'],
@@ -1176,60 +1176,60 @@ const SRC = [
  ['인구','GHS-POP 2025 (100m, GEE)','500m 권역 인구밀도','우선순위 C2'],
  ['기상·열환경','Landsat 8/9 지표온도 2022~25 여름 78장 · ERA5-Land','500m 권역 여름 지표온도 편차','우선순위 C3 (기후 대응)'],
 ];
-const pData = `${head('02','데이터','어떤 데이터를, 어떻게 모았나')}
-${why('왜 파이프라인부터인가','장기미집행 여부는 한 자료로 알 수 없습니다. <b>경계(V-World)</b>, <b>결정 시점(표준데이터·고시)</b>, <b>집행 여부(지목·고시)</b>, <b>환경 가치(국토환경성평가·토지피복)</b>, <b>기후 필요(위성·인구·기온)</b>가 서로 다른 기관에 흩어져 있습니다. 이를 같은 공원 ID·같은 좌표계로 묶어야 판별과 우선순위를 같은 표 위에서 계산할 수 있습니다.',['모든 값은 공공 원천에서만 (가상 데이터 없음)','원천·조회일 기록','같은 결과를 다시 만들 수 있게 코드로'])}`;
-const pDataB = `${head('02','데이터','MCP로 연결한 구조')}
-${sec(2,'MCP로 연결한 구조',`<div class="pz-flow" style="--cols:4">
-  ${stepc('수집','MCP 도구 '+D.mcp.tools.length+'개','Claude와 분석 스크립트가 같은 도구로 자료를 받습니다. 인증키는 환경변수로만.',D.mcp.tools.join(' · '),'code/mcp/park_data_mcp.py')}
-  ${stepc('원본 보관','data/raw','받은 원본 + 조회 기록(주소·시각, 키 제외)','meta.json')}
-  ${stepc('표준화','공원 1개 = 1행','좌표 WGS84 저장·EPSG:5186 계산, 분석 단위 = 공원 경계 + 경계 밖 500m 권역','근린공원 유치거리 500m (공원녹지법 시행규칙 별표3)',null,true)}
+const pData = `${head('02','데이터','데이터 구성과 수집 방법')}
+${why('데이터 파이프라인의 필요성','장기미집행 여부는 단일 자료로 판단할 수 없습니다. <b>경계(V-World)</b>, <b>결정 시점(표준데이터·고시)</b>, <b>집행 여부(지목·고시)</b>, <b>환경 가치(국토환경성평가·토지피복)</b>, <b>기후 대응 필요성(위성·인구·기온)</b> 자료가 각기 다른 기관에 분산되어 있습니다. 이를 동일한 공원 ID와 좌표계로 통합해야 판별과 우선순위를 하나의 체계에서 산정할 수 있습니다.',['모든 값은 공공 원천 자료 사용 (가상 데이터 없음)','원천 및 조회일 기록','코드 기반 재현성 확보'])}`;
+const pDataB = `${head('02','데이터','MCP 기반 수집 구조')}
+${sec(2,'MCP 기반 수집 구조',`<div class="pz-flow" style="--cols:4">
+  ${stepc('수집','MCP 도구 '+D.mcp.tools.length+'개','Claude와 분석 스크립트가 동일한 도구로 자료를 수집합니다. 인증키는 환경변수로만 관리합니다.',D.mcp.tools.join(' · '),'code/mcp/park_data_mcp.py')}
+  ${stepc('원본 보관','data/raw','수집 원본 및 조회 기록(주소·시각, 인증키 제외)','meta.json')}
+  ${stepc('표준화','공원 1개 = 1행','좌표는 WGS84로 저장하고 EPSG:5186으로 계산 · 분석 단위 = 공원 경계 및 외곽 500m 권역','근린공원 유치거리 500m (공원녹지법 시행규칙 별표3)',null,true)}
   ${stepc('산출','판별·우선순위 표','p2_cheongju_candidates · p2_candidates · p2_priority_all · p2_held · p2_sensitivity_all','→ 대시보드')}
 </div>
 ${mores(
- more('MCP 실행 기록 (실제로 돌린 결과)',`<div class="pz-note">${D.mcp.at} · MCP 클라이언트가 서버(<b>${D.mcp.server}</b>)를 stdio로 띄워 도구 목록을 받고 호출했습니다 (code/mcp/mcp_selftest.py).<br>도구: ${D.mcp.tools.join(', ')}<br>${D.mcp.steps.map(x=>`<b>${x.tool}</b> → ${x.ok?'응답 받음':'실패'}: ${x.result.replace(/[{}\n"]/g,' ').slice(0,90)}`).join('<br>')}<br>클라우드 작업 공간에는 인증키를 두지 않아 V-World 호출은 "키 없음"으로 끝납니다. 팀원 PC에서 VWORLD_KEY·DATA_GO_KR_KEY 환경변수를 넣으면 같은 도구가 실제 자료를 받아 data/raw에 저장합니다. 이번 분석 자료는 같은 API를 브라우저에서 호출해 받았습니다.</div>`),
- more('받지 못한 자료와 대체',`<dl class="pz-dl"><dt>생태자연도</dt><dd>환경공간정보서비스 접속 불가(인증서 오류) → 국토환경성평가지도의 <b>환경·생태적 평가 등급</b>(생태자연도·식생·습지 등 생태 항목으로 매긴 등급)을 B2로 대체. 종합 등급(B1)과 상관 ${S.indicator_corr['B1_ecvam_g12~B2_eco_g12']} — 생태자연도 원자료가 확보되면 B2만 바꾸면 됨</dd><dt>토지피복지도(환경부)</dt><dd>같은 사이트 → ESA WorldCover 10m로 대체</dd><dt>결정고시일 전체</dt><dd>표준데이터로 ${P.filter(p=>p.dec_std).length}곳 확인 → 모두 "실효년도 − 20년"과 ±1년 일치 → 나머지는 이 식으로 추정</dd><dt>국토환경성평가 오픈API</dt><dd>이메일 신청 필요 → 사이트의 공개 '도형 분석' 기능으로 공원 경계별 등급 면적 산출(참고용·법적 효력 없음 안내)</dd></dl>`))}`)}`;
-const pData2 = `${head('02','데이터','수집한 자료 10종')}
-<div class="pz-card">${table(['자료','원천','받은 값','쓰임'],SRC.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
+ more('MCP 실행 기록 (실제 실행 결과)',`<div class="pz-note">${D.mcp.at} · MCP 클라이언트가 서버(<b>${D.mcp.server}</b>)를 stdio로 실행하여 도구 목록을 조회하고 호출하였습니다 (code/mcp/mcp_selftest.py).<br>도구: ${D.mcp.tools.join(', ')}<br>${D.mcp.steps.map(x=>`<b>${x.tool}</b> → ${x.ok?'응답 수신':'실패'}: ${x.result.replace(/[{}\n"]/g,' ').slice(0,90)}`).join('<br>')}<br>클라우드 작업 환경에는 인증키를 두지 않아 V-World 호출은 "키 없음"으로 종료됩니다. 팀원 PC에서 VWORLD_KEY·DATA_GO_KR_KEY 환경변수를 설정하면 동일한 도구가 실제 자료를 수집하여 data/raw에 저장합니다. 본 분석 자료는 동일한 API를 브라우저에서 호출하여 수집하였습니다.</div>`),
+ more('미확보 자료와 대체 자료',`<dl class="pz-dl"><dt>생태자연도</dt><dd>환경공간정보서비스 접속 불가(인증서 오류) → 국토환경성평가지도의 <b>환경·생태적 평가 등급</b>(생태자연도·식생·습지 등 생태 항목으로 매긴 등급)을 B2로 대체함. 종합 등급(B1)과의 상관계수 ${S.indicator_corr['B1_ecvam_g12~B2_eco_g12']} — 생태자연도 원자료 확보 시 B2만 교체</dd><dt>토지피복지도(환경부)</dt><dd>동일 사이트 접속 불가 → ESA WorldCover 10m로 대체</dd><dt>결정고시일 전체</dt><dd>표준데이터로 ${P.filter(p=>p.dec_std).length}곳 확인 → 모두 "실효년도 − 20년"과 ±1년 이내 일치 → 나머지는 이 식으로 추정</dd><dt>국토환경성평가 오픈API</dt><dd>이메일 신청 필요 → 사이트 공개 '도형 분석' 기능으로 공원 경계별 등급 면적 산출(참고용, 법적 효력 없음)</dd></dl>`))}`)}`;
+const pData2 = `${head('02','데이터','수집 자료 10종')}
+<div class="pz-card">${table(['자료','원천','수집 항목','활용'],SRC.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
 
 // ---------- 3. 판별 ----------
 const nVal = CS.notice_matched;
 const xDone = XP.filter(p=>grp(p.status)==='done').length, xChk = XP.filter(p=>grp(p.status)==='check').length;
-const pJudge = `${head('03','판별','정말 장기미집행인가?')}
-${dash('judge','대시보드','색 = 판별 결과 · 보라 = 공고 밖 장기미집행 · 점 = 그 밖의 미집행 · 공원을 누르면 근거')}`;
+const pJudge = `${head('03','판별','법정 장기미집행 해당 여부')}
+${dash('judge','대시보드','색상 = 판별 결과 · 보라 = 공고 밖 장기미집행 · 점 = 기타 미집행 · 공원 선택 시 근거 표시')}`;
 const pJudge2 = `${head('03','판별','판별 기준')}
-${why('왜 다시 판별하나','공고 목록을 그대로 쓰면 <b>이미 사업이 시작됐거나</b>, <b>결정 후 10년이 안 됐거나</b>, <b>공원 결정이 폐지된 곳</b>이 섞여도 알 수 없습니다. 반대로 <b>공고에 없는 장기미집행</b>도 놓칩니다. 그래서 청주 전체 공원시설에서 법령 조건으로 직접 골라내고, 공고는 정답지로 대조했습니다.',['국토계획법 제48조 (20년 실효)','시행령 제42조 (10년 = 장기미집행)','공원녹지법 제17조 (조성계획 10년)'])}
-${sec(2,'판별 조건 네 가지',`<div class="pz-flow" style="--cols:4">
-  ${stepc('C1','시설 결정이 있다','도시계획시설(공원) 경계가 지금 V-World에 있는가','LT_C_UQ162 폴리곤','V-World')}
+${why('재판별의 필요성','공고 목록만 활용하면 <b>이미 사업이 시행되었거나</b>, <b>결정 후 10년이 경과하지 않았거나</b>, <b>공원 결정이 폐지된 곳</b>이 포함되어도 구분할 수 없습니다. 반대로 <b>공고에 포함되지 않은 장기미집행 공원</b>은 누락됩니다. 따라서 청주시 전체 공원시설을 대상으로 법령 요건에 따라 직접 판별하고, 공고 목록은 검증 기준(정답지)으로 활용하였습니다.',['국토계획법 제48조 (20년 실효)','시행령 제42조 (10년 = 장기미집행)','공원녹지법 제17조 (조성계획 10년)'])}
+${sec(2,'판별 요건 4가지',`<div class="pz-flow" style="--cols:4">
+  ${stepc('C1','도시계획시설 결정 존재','도시계획시설(공원) 경계가 현재 V-World에 등재되어 있는가','LT_C_UQ162 폴리곤','V-World')}
   ${stepc('C2','결정 후 10년 이상','결정 시점 ≤ min(지정고시일, 최근 고시연도) ≤ 2016','시행령 제42조','표준데이터 · V-World')}
-  ${stepc('C3','사업이 시행되지 않았다','경계 안 지목 "공원" < 50%(연속지적 + 공고 밖은 토지대장으로 재점검), 실시계획인가 고시 없음','조성이 끝나면 지목이 공원으로 바뀜','연속지적 · 토지이음',true)}
-  ${stepc('C4','아직 실효 전','실효(결정 + 20년)가 기준일 이후 · 조성계획 고시 여부','국토계획법 제48조','공고 · 토지이음')}
+  ${stepc('C3','사업 미시행','경계 내 지목 "공원" 비율 < 50%(연속지적 기준, 공고 밖은 토지대장으로 재검증) · 실시계획인가 고시 없음','조성 완료 시 지목이 공원으로 변경됨','연속지적 · 토지이음',true)}
+  ${stepc('C4','실효 전','실효일(결정 + 20년)이 기준일 이후 · 조성계획 고시 여부','국토계획법 제48조','공고 · 토지이음')}
 </div>`)}`;
 const pJudge3 = `${head('03','판별','판별 결과')}
 <div class="pz-kpis" style="--cols:4">
   ${kpi('청주 공원시설 중 미집행',CS.unexecuted,'개',`485개 중 · 장기미집행(10년↑) ${CS.classes['장기미집행(10년↑)']}개`)}
-  ${kpi('공고 미집행 재현',pc(CS.recall_unexec),'',`지목 규칙만으로 공고 ${nVal}곳 중 ${Math.round(CS.recall_unexec*nVal)}곳`,true)}
-  ${kpi('10년 이상까지 확정',pc(CS.recall_L),'',`놓친 곳 = 최근 변경고시로 날짜가 갱신된 곳`)}
+  ${kpi('공고 미집행 재현율',pc(CS.recall_unexec),'',`지목 규칙만으로 공고 ${nVal}곳 중 ${Math.round(CS.recall_unexec*nVal)}곳 재현`,true)}
+  ${kpi('10년 이상 요건까지 재현',pc(CS.recall_L),'',`미검출 = 최근 변경고시로 결정일이 갱신된 공원`)}
   ${kpi('공고 밖 장기미집행',`${xRank} / ${CS.extra_L}`,'곳',`이미 조성 ${xDone} · 재확인 ${xChk}`)}
 </div>
 <div class="pz-res"><div>
-  <p class="pz-sub">공고 40곳 판정</p><p class="pz-cap">공고는 입력이 아니라 정답지 — 규칙과 다른 곳은 근거를 따로 확인했습니다</p>
+  <p class="pz-sub">공고 40곳 판정</p><p class="pz-cap">공고는 입력 자료가 아닌 검증 기준(정답지)이며, 판별 결과와 다른 공원은 근거를 개별 확인하였습니다.</p>
   ${table(['판정','곳','내용'],[
-   ['장기미집행 확정',nConf,'경계 있음 · 10년 이상 · 집행 흔적 없음 (중앙공원 확장구역, 부모산 역사공원 포함)'],
-   ['재확인 — 10년 미만',P.filter(p=>/10년 미만/.test(p.status)).length,'실효 2037~2040 → 결정 2017~2020 추정, 법정 정의(10년) 미달'],
-   ['재확인 — 실시계획인가',P.filter(p=>/집행 흔적/.test(p.status)).length,'어린이공원194(2019 인가, 지목 이미 공원) · 문화공원4(2024 인가)'],
+   ['장기미집행 확정',nConf,'경계 존재 · 결정 후 10년 이상 · 집행 이력 없음 (중앙공원 확장구역, 부모산 역사공원 포함)'],
+   ['재확인 — 10년 미만',P.filter(p=>/10년 미만/.test(p.status)).length,'실효 2037~2040년 → 결정 2017~2020년 추정, 법정 요건(10년) 미충족'],
+   ['재확인 — 실시계획인가',P.filter(p=>/집행 흔적/.test(p.status)).length,'어린이공원194(2019년 인가, 지목 공원 전환) · 문화공원4(2024년 인가)'],
    ['결정 폐지',nGone,'어린이공원152 — 2026-05-15 제2026-236호 우암동 205-1 일원 공원 결정 폐지']],[1])}
 </div><div class="pz-take" style="--tc:#c4623a"><div class="h">해석</div>
-  <p>공고 40곳 중 <b>${nConf}곳</b>이 법령 조건을 모두 만족하는 장기미집행입니다. <b>${nCheck+nGone}곳</b>은 이미 사업이 시작됐거나, 10년이 안 됐거나, 결정이 폐지돼 따로 다뤄야 합니다.</p>
-  <p>청주 전체로 넓히면 공고에 없는 장기미집행이 <b>${CS.extra_L}곳(${CS.extra_L_area_ha}ha)</b> 더 나옵니다. 공고 밖은 시가 확인한 목록이 아니라서 <b>토지대장 지목·현재 이용상황·최근 고시·결정 시점</b>으로 41곳을 다시 확인했습니다. 그 결과 <b>${xRank}곳만 장기미집행으로 유지</b>해 순위에 넣었고, <b>${xDone}곳은 이미 조성됐거나 공원으로 쓰이는 곳</b>(문암생태공원·호미골 체육공원 등)이라 제외, <b>${xChk}곳은 재확인</b>(개발사업 구역 안 ${XP.filter(p=>/개발사업/.test(p.status)).length}곳, 20년 경과 존속 ${XP.filter(p=>/년↑인데/.test(p.status)).length}곳)으로 돌렸습니다.</p>
+  <p>공고 40곳 중 <b>${nConf}곳</b>이 법령 요건을 모두 충족하는 장기미집행 공원입니다. 나머지 <b>${nCheck+nGone}곳</b>은 사업 시행, 결정 후 10년 미경과, 결정 폐지에 해당하여 별도 검토가 필요합니다.</p>
+  <p>분석 범위를 청주시 전체로 확장하면 공고에 포함되지 않은 장기미집행 공원이 <b>${CS.extra_L}곳(${CS.extra_L_area_ha}ha)</b> 추가로 확인됩니다. 공고 밖 공원은 시가 확인한 목록이 아니므로 <b>토지대장 지목·현재 이용상황·최근 고시·결정 시점</b>으로 41곳을 재검증하였습니다. 그 결과 <b>${xRank}곳을 장기미집행으로 유지</b>하여 우선순위에 포함하였고, <b>${xDone}곳은 이미 조성되었거나 공원으로 이용 중</b>(문암생태공원·호미골 체육공원 등)이어서 제외하였으며, <b>${xChk}곳은 재확인 대상</b>(개발사업 구역 내 ${XP.filter(p=>/개발사업/.test(p.status)).length}곳, 20년 경과 후 존속 ${XP.filter(p=>/년↑인데/.test(p.status)).length}곳)으로 분류하였습니다.</p>
 </div></div>
 ${mores(
- more('공고 밖 장기미집행 큰 곳 10',table(['공원','유형','면적(ha)','판별','지목'],[...extra].sort((a,b)=>b.area-a.area).slice(0,10).map(p=>[p.name,p.type,(p.area/1e4).toFixed(1),p.rank?p.rank+'위':'재확인',p.jimok.replace(/ · 도로.*/,'')]),[2])),
- more('공고 밖 41곳 재확인 — 무엇으로 확인했나',`<p class="pz-cap">공고 40곳에서 먼저 기준을 검증: 공고 미집행 공원은 이용상황 "공원등"이 모두 0%, 이미 조성된 중앙공원이 섞인 근린공원8만 51%</p>`+table(['확인','자료','규칙','걸린 곳'],[
+ more('공고 밖 장기미집행 면적 상위 10곳',table(['공원','유형','면적(ha)','판별','지목'],[...extra].sort((a,b)=>b.area-a.area).slice(0,10).map(p=>[p.name,p.type,(p.area/1e4).toFixed(1),p.rank?p.rank+'위':'재확인',p.jimok.replace(/ · 도로.*/,'')]),[2])),
+ more('공고 밖 41곳 재검증 방법',`<p class="pz-cap">기준은 공고 40곳으로 먼저 검증함: 공고 미집행 공원의 이용상황 "공원등" 비율은 모두 0%이며, 조성 완료된 중앙공원이 포함된 근린공원8만 51%</p>`+table(['검증 항목','자료','기준','해당'],[
   ['V1 토지대장 지목','V-World 토지소유정보(getPossessionAttr)','지목 "공원" ≥ 50% → 조성 완료',XP.filter(p=>/토지대장/.test(p.status)).length],
-  ['V2 현재 이용상황','V-World 토지특성(2026 이용상황)','"공원등"+"운동장등" ≥ 50% → 이미 공원',XP.filter(p=>/이용상황/.test(p.status)).length],
+  ['V2 현재 이용상황','V-World 토지특성(2026 이용상황)','"공원등"+"운동장등" ≥ 50% → 공원으로 이용 중',XP.filter(p=>/이용상황/.test(p.status)).length],
   ['V3 최근 고시','V-World 도시계획시설 고시번호 → 토지이음 고시','도시개발·재개발 사업 고시 → 사업자 조성 가능',XP.filter(p=>/개발사업/.test(p.status)).length],
-  ['V4 결정 시점','표준데이터·V-World','20년 넘었는데 존속 → 실효 안 된 이유 확인',XP.filter(p=>/년↑인데/.test(p.status)).length]],[3])+table(['공원','판정','근거'],XP.filter(p=>!p.rank).map(p=>[p.name,grp(p.status)==='done'?'제외':'재확인',p.status.replace(/^(제외|재확인)\(|\)$/g,'')]))),
- more('문턱값 근거 — 지목 50%는 왜 괜찮나',(()=>{const J=S.jimok_threshold, hb=J.hist_0_to_1_by_0_1||J['hist_0_to_1_by_0.1'];const mx=Math.max(...hb);return `<p class="pz-cap">공원 경계 안 표본점 중 지목이 "공원"인 비율의 분포 (청주 공원시설 485개)</p><div style="display:flex;align-items:flex-end;gap:3px;height:110px;margin:6px 0">${hb.map((v,i)=>`<div title="${i*10}%: ${v}개" style="flex:1;background:${i<5?'#c4623a':'#3a7d5c'};height:${Math.max(2,Math.sqrt(v/mx)*106)}px;border-radius:3px 3px 0 0"></div>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--pz-ink2)"><span>0% (미집행)</span><span>50%</span><span>100% (조성 완료)</span></div>`+table(['문턱','집행으로 보는 수','공고 미집행 재현'],[['10%',J['0.1'],J.notice_unexec_all],['30%',J['0.3'],J.notice_unexec_all],['<b>50% (사용)</b>','<b>'+J['0.5']+'</b>',J.notice_unexec_all],['70%',J['0.7'],J.notice_unexec_all],['90%',J['0.9'],J.notice_unexec_all]],[1,2])+`<div class="pz-note">대부분 0% 또는 100%에 몰려 있고(막대 높이는 제곱근 축), 중간은 ${hb.slice(1,10).reduce((a,b)=>a+b,0)}개뿐입니다. 문턱을 10~90%로 바꿔도 집행 수는 ${J['0.9']}~${J['0.1']}개, 공고 미집행 재현은 항상 ${J.notice_unexec_all}이라 50%라는 선택이 결과를 좌우하지 않습니다.</div>`})()))}`;
+  ['V4 결정 시점','표준데이터·V-World','20년 경과 후 존속 → 미실효 사유 확인',XP.filter(p=>/년↑인데/.test(p.status)).length]],[3])+table(['공원','판정','근거'],XP.filter(p=>!p.rank).map(p=>[p.name,grp(p.status)==='done'?'제외':'재확인',p.status.replace(/^(제외|재확인)\(|\)$/g,'')]))),
+ more('임계값 근거 — 지목 50% 기준의 타당성',(()=>{const J=S.jimok_threshold, hb=J.hist_0_to_1_by_0_1||J['hist_0_to_1_by_0.1'];const mx=Math.max(...hb);return `<p class="pz-cap">공원 경계 내 표본점 중 지목 "공원" 비율의 분포 (청주 공원시설 485개)</p><div style="display:flex;align-items:flex-end;gap:3px;height:110px;margin:6px 0">${hb.map((v,i)=>`<div title="${i*10}%: ${v}개" style="flex:1;background:${i<5?'#c4623a':'#3a7d5c'};height:${Math.max(2,Math.sqrt(v/mx)*106)}px;border-radius:3px 3px 0 0"></div>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--pz-ink2)"><span>0% (미집행)</span><span>50%</span><span>100% (조성 완료)</span></div>`+table(['임계값','집행 판정 수','공고 미집행 재현'],[['10%',J['0.1'],J.notice_unexec_all],['30%',J['0.3'],J.notice_unexec_all],['<b>50% (사용)</b>','<b>'+J['0.5']+'</b>',J.notice_unexec_all],['70%',J['0.7'],J.notice_unexec_all],['90%',J['0.9'],J.notice_unexec_all]],[1,2])+`<div class="pz-note">대부분 0% 또는 100%에 집중되어 있으며(막대 높이는 제곱근 축), 중간 구간은 ${hb.slice(1,10).reduce((a,b)=>a+b,0)}개에 불과합니다. 임계값을 10~90%로 변경해도 집행 판정 수는 ${J['0.9']}~${J['0.1']}개, 공고 미집행 재현은 항상 ${J.notice_unexec_all}로, 50% 기준 선택이 결과에 영향을 주지 않습니다.</div>`})()))}`;
 
 // ---------- 4. 우선순위 (필요성 + 예산 한 점수) ----------
 const axisCol={A:'#c4623a',B:'#3a7d5c',C:'#c27a12',D:'#2b6cb0'};
@@ -1241,74 +1241,74 @@ const legendAx = `<div class="pz-legend">${[['A','시급성'],['B','환경가치
 const sens = S.sensitivity, sk=Object.keys(sens).filter(k=>k!=='네 축 동일');
 const W4 = ['시급성 중시','환경가치 중시','개선필요 중시','재정 중시'].map(k=>sens[k].rho);
 const nTopAll = ranked.filter(p=>p.grade==='상').length;
-const pPrio = `${head('04','우선순위','필요성과 예산을 한 점수로 — 어디부터 하나?')}
-${dash('prio','대시보드','색 = 등급(상·중·하) · [조절] 탭에서 네 축 가중치를 바꿔 보기')}`;
+const pPrio = `${head('04','우선순위','필요성과 재정 부담의 종합 평가')}
+${dash('prio','대시보드','색상 = 등급(상·중·하) · [조절] 탭에서 4개 축 가중치 조정 가능')}`;
 const pPrio2 = `${head('04','우선순위','평가 방법')}
-${why('어떻게 정하나','판별을 통과한 장기미집행 공원에 <b>필요성(시급성·환경가치·개선필요)</b>과 <b>예산(시 부담)</b>을 한 점수로 매겨 순위를 냅니다. 어느 쪽 이유로 높은지(숲을 지킬 곳 / 공원을 만들 곳)를 유형으로 함께 표시합니다.',['교수님 제시 지표: 지정 연도 · NDVI · 환경평가 등급 · 토지피복 · 인구밀도','+ 생태 · 기상(여름 지표온도) · 예산(사업성 파트 비용)'])}`;
+${why('평가 방법','판별을 통과한 장기미집행 공원을 대상으로 <b>필요성(시급성·환경가치·개선필요)</b>과 <b>재정 부담(시 부담)</b>을 종합 점수로 산정하여 순위를 매깁니다. 점수가 높은 요인(산림 보전 필요 / 공원 조성 필요)에 따라 관리 유형을 함께 제시합니다.',['지도교수 제시 지표: 지정 연도 · NDVI · 환경평가 등급 · 토지피복 · 인구밀도','추가 지표: 생태 · 기상(여름 지표온도) · 재정(사업성 파트 비용)'])}`;
 const pPrioB = `${head('04','우선순위','평가 구조')}
-${sec(2,'평가 구조 — 네 축을 한 점수로',`<div class="pz-flow" style="--cols:4">
-  ${stepc('A 시급성','오래 묶여 있었나','A1 지정 후 경과연수','오래될수록 ↑','표준데이터 · 공고 실효년도 · V-World')}
-  ${stepc('B 환경가치','실효되면 무엇을 잃나','B1 국토환경성평가 1·2등급 · B2 환경·생태적 평가 1·2등급(생태자연도 대체) · B3 공원 안 자연피복','높을수록 ↑','국토환경성평가지도 · WorldCover',true)}
-  ${stepc('C 개선필요','주변이 덥고 녹지가 없나','C1 500m NDVI(낮을수록 ↑) · C2 인구밀도 · C3 여름 지표온도','높을수록 ↑','Sentinel-2 · GHS-POP · Landsat')}
-  ${stepc('D 재정(예산)','적은 돈으로 할 수 있나','D1 시 부담 총액 · D2 ㎡당 시 부담 (둘 다 낮을수록 ↑)','보상 + 조성비','사업성 파트 단가 · 공시지가 · 토지소유')}
+${sec(2,'평가 구조 — 4개 축의 종합 점수',`<div class="pz-flow" style="--cols:4">
+  ${stepc('A 시급성','장기 미집행 기간','A1 지정 후 경과연수','경과연수가 길수록 ↑','표준데이터 · 공고 실효년도 · V-World')}
+  ${stepc('B 환경가치','실효 시 상실되는 환경 가치','B1 국토환경성평가 1·2등급 · B2 환경·생태적 평가 1·2등급(생태자연도 대체) · B3 공원 안 자연피복','높을수록 ↑','국토환경성평가지도 · WorldCover',true)}
+  ${stepc('C 개선필요','주변 열환경·녹지 부족','C1 500m NDVI(낮을수록 ↑) · C2 인구밀도 · C3 여름 지표온도','높을수록 ↑','Sentinel-2 · GHS-POP · Landsat')}
+  ${stepc('D 재정(예산)','재정 효율성','D1 시 부담 총액 · D2 ㎡당 시 부담 (둘 다 낮을수록 ↑)','보상 + 조성비','사업성 파트 단가 · 공시지가 · 토지소유')}
 </div>
-<div class="pz-note"><b>점수</b> = 지표마다 대상 ${NR}곳 안 백분위 → 축 안 평균 → <b>네 축 같은 비중(1/4씩) 평균</b>. 상위 1/3 = 우선(상). <b>유형</b>(처방): B − C ≥ 0.15 보전우선형(매입·보전), ≤ −0.15 조성우선형(조성), 그 사이 복합형.</div>`)}`;
+<div class="pz-note"><b>점수</b> = 지표별 대상 ${NR}곳 내 백분위 → 축별 평균 → <b>4개 축 동일 가중(각 1/4) 평균</b>. 상위 1/3 = 우선(상). <b>유형</b>(관리 방향): B − C ≥ 0.15 보전우선형(매입·보전), ≤ −0.15 조성우선형(조성), 그 사이 복합형.</div>`)}`;
 const pPrio3 = `${head('04','우선순위','우선순위 결과')}
 <div class="pz-kpis" style="--cols:4">
-  ${kpi('순위 대상',NR,'곳',`공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${xRank} · 판별에서 뺀 곳 ${held.length}`)}
+  ${kpi('순위 대상',NR,'곳',`공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${xRank} · 판별 제외 ${held.length}`)}
   ${kpi('우선(상)',nTopAll,'곳',`보전 ${S.type_top['보전우선형']} · 조성 ${S.type_top['조성우선형']} · 복합 ${S.type_top['복합형']}`,true)}
   ${kpi('시 부담 합계',Math.round(S.total_cost_eok).toLocaleString(),'억',`보전 ${Math.round(S.cost_by_type['보전우선형'])} · 조성 ${Math.round(S.cost_by_type['조성우선형'])} · 복합 ${Math.round(S.cost_by_type['복합형'])}억`)}
-  ${kpi('가중치 바꿀 때',`${Math.min(...W4).toFixed(2)}~${Math.max(...W4).toFixed(2)}`,'','기본 순위와 순위 상관')}
+  ${kpi('가중치 변경 시 순위 상관',`${Math.min(...W4).toFixed(2)}~${Math.max(...W4).toFixed(2)}`,'','기본 순위 대비 순위 상관 ρ')}
 </div>
 <div class="pz-take" style="--tc:#3a7d5c"><div class="h">해석</div>
-  <ul><li>상위권은 시가지 소공원(조성형)이 많습니다 — 주변이 덥고 빽빽하며 비용이 적어서입니다. 숲 공원(보전형)은 비용이 크고 주변이 한적해 전체 순위에서는 중간에 모이므로, 처방은 유형 안 순서로 봅니다.</li>
-  <li>비용이 큰 곳: ${S.top5_cost.slice(0,3).map(x=>`${x[0]}(${x[1]}억)`).join(', ')}. 시 부담은 국비 미반영이라 높게 잡힌 값입니다.</li>
-  <li>시급성 지표를 빼면 순위가 가장 크게 흔들립니다(ρ ${sens['빼기:A1_years_since'].rho}) → 결정고시일 확보가 가장 중요한 남은 일입니다.</li></ul>
+  <ul><li>상위권에는 시가지 소공원(조성형)이 많습니다. 주변 열환경이 불리하고 인구가 밀집해 있으며 비용이 낮기 때문입니다. 산림형 공원(보전형)은 비용이 크고 주변 인구가 적어 전체 순위에서 중위권에 분포하므로, 관리 방향은 유형 내 순위로 판단합니다.</li>
+  <li>시 부담 상위: ${S.top5_cost.slice(0,3).map(x=>`${x[0]}(${x[1]}억)`).join(', ')}. 시 부담은 국비 지원을 반영하지 않아 과대 산정된 값입니다.</li>
+  <li>시급성 지표를 제외할 때 순위 변동이 가장 큽니다(ρ ${sens['빼기:A1_years_since'].rho}). 따라서 결정고시일 확보가 가장 중요한 후속 과제입니다.</li></ul>
 </div>
 ${mores(
- more('민감도 — 가중치·지표·정규화',table(['시나리오','순위 상관 ρ',`상위 ${S.top_n}곳 유지`],sk.map(k=>[k.replace('빼기:','지표 빼기: '),sens[k].rho.toFixed(3),sens[k].top_keep+' / '+S.top_n]),[1,2])),
- more('문턱값 근거 — 유형 경계 0.15',table(['경계값','보전','조성','복합'],['0.1','0.15','0.2'].map(t=>[t==='0.15'?'<b>±0.15 (사용)</b>':'±'+t,S.type_threshold[t]['보전우선형'],S.type_threshold[t]['조성우선형'],S.type_threshold[t]['복합형']]),[1,2,3])))}`;
+ more('민감도 — 가중치·지표·정규화',table(['시나리오','순위 상관 ρ',`상위 ${S.top_n}곳 유지`],sk.map(k=>[k.replace('빼기:','지표 제외: '),sens[k].rho.toFixed(3),sens[k].top_keep+' / '+S.top_n]),[1,2])),
+ more('임계값 근거 — 유형 경계 0.15',table(['경계값','보전','조성','복합'],['0.1','0.15','0.2'].map(t=>[t==='0.15'?'<b>±0.15 (사용)</b>':'±'+t,S.type_threshold[t]['보전우선형'],S.type_threshold[t]['조성우선형'],S.type_threshold[t]['복합형']]),[1,2,3])))}`;
 const pPrio4 = `${head('04','우선순위','유형별 순위 — 보전형 · 조성형')}
-<div class="pz-res" style="grid-template-columns:1fr 1fr"><div class="pz-card"><p class="pz-sub">보전우선형 — 매입·보전 순서</p><p class="pz-cap">${ofType('보전우선형').length}곳 중 상위 8 · 막대 = 네 축이 점수에 보탠 몫</p>${legendAx}${bars(ofType('보전우선형').slice(0,8))}</div>
-<div class="pz-card"><p class="pz-sub">조성우선형 — 공원 조성 순서</p><p class="pz-cap">${ofType('조성우선형').length}곳 중 상위 8 · 보라 글씨 = 공고 밖</p>${legendAx}${bars(ofType('조성우선형').slice(0,8))}</div></div>`;
+<div class="pz-res" style="grid-template-columns:1fr 1fr"><div class="pz-card"><p class="pz-sub">보전우선형 — 매입·보전 순서</p><p class="pz-cap">${ofType('보전우선형').length}곳 중 상위 8곳 · 막대 = 축별 점수 기여도</p>${legendAx}${bars(ofType('보전우선형').slice(0,8))}</div>
+<div class="pz-card"><p class="pz-sub">조성우선형 — 공원 조성 순서</p><p class="pz-cap">${ofType('조성우선형').length}곳 중 상위 8곳 · 보라색 글씨 = 공고 밖</p>${legendAx}${bars(ofType('조성우선형').slice(0,8))}</div></div>`;
 
 // ---------- 5. 한계·다음 ----------
 // ---------- 5. 물리 모델 (소공원169 시범) — 미주 초기모델을 창(iframe)으로. 모델 파일: ../physics/소공원169_초기모델.html ----------
 const PHYS_SRC = '../physics/소공원169_초기모델.html';
-const pPhys = `${head('05','물리 모델','공원을 만들면 얼마나 시원해지나? — 소공원169 시범 계산')}
+const pPhys = `${head('05','물리 모델','공원 조성에 따른 열환경 변화 — 소공원169 시범 분석')}
 <section class="pz-dash">
 <div class="pz-slot pz-physbox"><iframe id="physFrame" title="소공원169 조성안별 열환경 비교" loading="lazy"></iframe></div></section>`;
-const pPhys2 = `${head('05','물리 모델','계산 설정과 결과')}
-${why('왜 소공원169인가','공원 안에 단독주택이 있어 <b>주택을 남기고 빈 땅에 나무를 심는 안(② 부분 조성)</b>과 <b>주택을 철거하고 전면 조성하는 안(③ 전면 조성)</b>을 같은 조건에서 비교할 수 있는 곳입니다. 우선순위 결과와는 별개로, 물리 모델 방법을 시험하기 위해 고른 시범 대상지입니다.')}
+const pPhys2 = `${head('05','물리 모델','모의 조건과 결과')}
+${why('대상지 선정 이유','공원 내 단독주택이 있어 <b>주택을 존치하고 잔여 부지에 식재하는 안(② 부분 조성)</b>과 <b>주택을 철거하고 전면 조성하는 안(③ 전면 조성)</b>을 동일 조건에서 비교할 수 있습니다. 우선순위 결과와는 별개로, 물리 모델 방법론 검증을 위해 선정한 시범 대상지입니다.')}
 <div class="pz-kpis" style="--cols:4">
-  ${kpi('② 부분 조성 · 공원 내부','−9.5','℃','체감 더위(Tmrt) · 여름 14시 · 공원 외부 0~50 m −0.3 ℃')}
-  ${kpi('③ 전면 조성 · 공원 내부','−13.0','℃','체감 더위(Tmrt) · 여름 14시 · 공원 외부 0~50 m −0.5 ℃',true)}
+  ${kpi('② 부분 조성 · 공원 내부','−9.5','℃','평균복사온도(Tmrt) · 여름 14시 · 공원 외부 0~50 m −0.3 ℃')}
+  ${kpi('③ 전면 조성 · 공원 내부','−13.0','℃','평균복사온도(Tmrt) · 여름 14시 · 공원 외부 0~50 m −0.5 ℃',true)}
   ${kpi('③ 전면 조성 · 기온','−0.26','℃','지상 2 m · 13~15시 평균 · 공원 외부는 계산 변동 범위')}
-  ${kpi('주변 주택 연간 탄소','+1.24 / +0.05','t','② / ③ · 냉방 감소, 난방 증가')}
+  ${kpi('주변 주택 연간 탄소 배출 변화','+1.24 / +0.05','t','② / ③ · 냉방 감소분을 난방 증가분이 상쇄')}
 </div>
-${sec(2,'계산 설정',table(['항목','내용','자료'],[
+${sec(2,'모의 조건',table(['항목','내용','자료'],[
   ['대상일','여름 8월 6일 (표준기상년 중 가장 더운 날, 최고 36.0 ℃)','청주 표준기상파일 EPW (WMO 471310, TMYx 2011–2025)'],
-  ['체감 더위 · 도로 표면온도','1 m 격자, 건물·나무 그늘과 복사 계산','SOLWEIG (UMEP)'],
-  ['기온','바람에 의한 공기 섞임까지 계산','PALM-4U'],
+  ['체감 더위 · 도로 표면온도','1 m 격자, 건물·수목 그늘 및 복사 해석','SOLWEIG (UMEP)'],
+  ['기온','바람에 의한 대기 혼합까지 해석','PALM-4U'],
   ['주변 주택 냉난방 · 탄소','공원 50 m 이내 단독주택, 1년 8,760시간','ISO 13790 5R1C · 청주 EPW'],
-  ['건물','건물 높이·위치, 공원 안 주택 철거 여부','GIS건물통합정보 (V-World, 2026-11-09)'],
-  ['나무','수고 10 m · 경계 10 m 띠 · 시설 비율 [별표 4] · 외벽 5 m 이격','공원녹지법 시행규칙 [별표 4] 등 · 출처는 physics/근거정리.md']]))}
-${sec(3,'해석할 때 주의',`<ul class="pz-ul">
-  <li>공원 1곳, 여름 하루 결과입니다. 다른 공원은 모양·주변 건물·날씨에 따라 달라집니다.</li>
-  <li>나무는 다 자란 상태(수고 10 m)입니다. 막 심은 나무(수고 4 m)는 효과가 훨씬 작습니다(② −2.3 ℃).</li>
-  <li>잔디·밭의 효과는 넣지 않았고, 나무 그늘만 반영했습니다.</li>
-  <li>절대 기온은 관측보다 높게 나와 <b>차이값만</b> 해석합니다.</li>
-  <li>다른 공원으로 넓히기: 수관 비율로 추정하는 간이식을 만들어 어린이공원144로 검증했습니다(공원 간 차이 최대 약 4 ℃). 순위표 반영은 진행 중입니다.</li></ul>`)}`;
+  ['건물','건물 높이·위치, 공원 내 주택 철거 여부','GIS건물통합정보 (V-World, 2026-11-09)'],
+  ['수목','수고 10 m · 경계 10 m 띠 · 시설 비율 [별표 4] · 외벽 5 m 이격','공원녹지법 시행규칙 [별표 4] 등 · 출처는 physics/근거정리.md']]))}
+${sec(3,'해석 시 유의사항',`<ul class="pz-ul">
+  <li>공원 1개소, 여름철 하루에 대한 결과입니다. 다른 공원은 형태·주변 건물·기상 조건에 따라 결과가 달라집니다.</li>
+  <li>수목은 성목(수고 10 m) 기준입니다. 식재 직후(수고 4 m)에는 효과가 크게 줄어듭니다(② −2.3 ℃).</li>
+  <li>잔디·밭의 효과는 제외하고 수목 그늘만 반영하였습니다.</li>
+  <li>절대 기온은 관측값보다 높게 산출되므로 <b>차이값만</b> 해석합니다.</li>
+  <li>타 공원 확장: 수관 비율 기반 간이 추정식을 도출하고 어린이공원144로 검증하였습니다(공원 간 오차 최대 약 4 ℃). 우선순위 반영은 진행 중입니다.</li></ul>`)}`;
 const pNext = `${head('06','정리','성과')}
-${sec(1,'끝난 것',`<div class="pz-steps3"><div><div class="t">파이프라인</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 확인, 원본·조회 기록</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 공고 밖 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위</div><div class="d">${NR}곳에 필요성(A·B·C)과 예산(D)을 한 점수로 — 순위·유형, ${NS}개 시나리오 민감도, 대시보드 [조절]로 가중치 직접 조정</div></div></div>`)}`;
+${sec(1,'주요 성과',`<div class="pz-steps3"><div><div class="t">파이프라인</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 검증, 원본·조회 기록 보관</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 공고 밖 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위</div><div class="d">${NR}곳의 필요성(A·B·C)과 재정(D)을 종합 점수로 산정 — 순위·유형 도출, ${NS}개 시나리오 민감도 분석, 대시보드 [조절]로 가중치 조정 가능</div></div></div>`)}`;
 const pNextB = `${head('06','정리','남은 과제')}
-${sec(2,'남은 것 — 데이터로 더 할 수 없는 것',table(['할 일','왜','필요한 것'],[
- ['재확인 '+held.length+'곳 확정','10년 미만·실시계획인가·20년 경과 존속은 법정 장기미집행이 아닐 수 있음','토지이음 고시 조서 · 청주시 확인'],
- ['결정고시일 확보','시급성 축이 가장 민감(빼면 ρ '+S.sensitivity['빼기:A1_years_since'].rho+'), 공고 밖은 하한값','고시 첨부 조서·청주시 도시계획시설 현황'],
- ['국비 요건 반영','시 부담이 높게 잡혀 있음(도시숲 50%·생태축 56~68%)','필요성 파트 need.csv'],
- ['생태자연도 원자료','지금은 환경·생태적 평가 등급으로 대체','환경공간정보서비스 접속 또는 WMS 키'],
- ['공고 밖 '+xRank+'곳 현장 확인','지목만 안 바뀐 조성 완료 공원일 수 있음','항공사진·현장'],
- ['기준 확인','환경평가 방향(보전가치 높음 = 우선)·네 축 동일 가중·유형 안 순서를 처방 기준으로','교수님·팀 확인']]))}`;
+${sec(2,'향후 과제 — 데이터 분석만으로 해결할 수 없는 사항',table(['과제','사유','필요 자료·절차'],[
+ ['재확인 '+held.length+'곳 확정','10년 미만·실시계획인가·20년 경과 후 존속 공원은 법정 장기미집행에 해당하지 않을 수 있음','토지이음 고시 조서 · 청주시 확인'],
+ ['결정고시일 확보','시급성 축의 민감도가 가장 큼(제외 시 ρ '+S.sensitivity['빼기:A1_years_since'].rho+'), 공고 밖은 하한값 사용','고시 첨부 조서·청주시 도시계획시설 현황'],
+ ['국비 요건 반영','시 부담이 과대 산정됨(국비: 도시숲 50%·생태축 56~68%)','필요성 파트 need.csv'],
+ ['생태자연도 원자료','현재 환경·생태적 평가 등급으로 대체','환경공간정보서비스 접속 또는 WMS 키'],
+ ['공고 밖 '+xRank+'곳 현장 확인','지목만 미변경된 조성 완료 공원일 가능성','항공사진·현장'],
+ ['평가 기준 확정','환경평가 방향(보전가치 높음 = 우선), 4개 축 동일 가중, 유형 내 순위를 관리 기준으로 적용','지도교수·팀 검토']]))}`;
 
 // ---------- 자료가 쓰인 곳: 장마다 아래에 한 줄씩 + 마지막에 대응표 ----------
 const sn = items => `<div class="pz-srcnote"><b>자료</b>${items.map(([w,s])=>`<span><em>${w}</em>${s}</span>`).join('')}</div>`;
@@ -1343,7 +1343,7 @@ const USE = [
  ['설계 · 결과','문서','정진형/12·13','전체'],
 ];
 const pSrc = `${head('06','정리','자료 출처')}
-<div class="pz-card">${table(['쓴 곳','자료','원천','이 발표에서 나온 값'],USE.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
+<div class="pz-card">${table(['활용 단계','자료','원천','산출 값'],USE.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
 
 // ======================================================================
 // 첫 화면(히어로) + 스크롤(왜 하나 · 데이터) + Get ready → 판별부터 장 넘김
@@ -1398,8 +1398,8 @@ const ico = {
 const NAV = [['why','목적'],['data','데이터']];   // 첫 화면 위 메뉴: 아래에 있는 두 절만. 판별~정리는 장 넘김 화면 위 목록에서
 const pHero = `<section class="sx-hero" id="top">
   <div class="sx-hero-l">
-    <h1 class="sx-h1">어느 땅이 정말<br>장기미집행 공원이고,<br><em>어디부터</em> 지켜야 하는가</h1>
-    <p class="sx-lead">공원으로 지정 후 조성되지 못한 땅은 결정 후 20년이 지나면 공원 지정이 사라집니다. 공공 데이터로 대상지를 다시 판별하고, 필요성과 예산을 한 점수로 순서를 정했습니다.</p>
+    <h1 class="sx-h1">장기미집행 공원,<br>실제 대상지는 어디이며<br><em>어디부터</em> 지켜야 하는가</h1>
+    <p class="sx-lead">공공 데이터로 대상지를 다시 판별하고, 필요성과 예산을 한 점수로 순서를 정했습니다.</p>
     <div class="sx-cta"><button class="sx-btn or" type="button" data-start>Get ready ${ico.arrow}</button><a class="sx-btn wh" href="#why">Learn more ${ico.down}</a></div>
     <div class="sx-stats">
       <div>${ico.pin}<p><b>${CS.n_polygons}개</b><span>청주 공원시설</span></p></div>
@@ -1414,7 +1414,7 @@ const pHero = `<section class="sx-hero" id="top">
 const whyIntro = pIntro.replace(/<div class="pz-eyebrow"[^>]*>2040 청주시[\s\S]*?<\/div>\s*/,'').replace(/<h1 class="pz-h1">[\s\S]*?<\/h1>\s*/,'');
 const secHead = (no,t,sub) => `<div class="sx-sechead"><span class="sx-secno">${no}</span><h2>${t}</h2>${sub?`<p>${sub}</p>`:''}</div>`;
 const pHome = `${pHero}
-<section class="sx-sec" id="why" style="--tc:var(--pz-ink)">${secHead('01','목적','장기미집행 공원, 무엇을 확인하나')}
+<section class="sx-sec" id="why" style="--tc:var(--pz-ink)">${secHead('01','목적','장기미집행 공원 분석의 목적')}
   <div class="sx-rv">${whyIntro}${SN.intro}</div>
   <div class="sx-rv">${pIntro2}</div>
 </section>
@@ -1423,7 +1423,7 @@ const pHome = `${pHero}
   <div class="sx-rv">${pDataB}</div>
   <div class="sx-rv">${pData2}</div>
 </section>
-<section class="sx-end sx-rv"><h2>이제, 결과를 확인할 차례입니다</h2><p>청주 공원시설 ${CS.n_polygons}개에서 장기미집행을 가려내고, 어디부터 지킬지 순서를 정했습니다</p><button class="sx-btn or lg" type="button" data-start>Get ready ${ico.arrow}</button></section>`;
+<section class="sx-end sx-rv"><h2>이제, 결과를 확인할 차례입니다</h2><p>청주시 공원시설 ${CS.n_polygons}개에서 장기미집행 공원을 판별하고, 보전·조성 우선순위를 산정하였습니다.</p><button class="sx-btn or lg" type="button" data-start>Get ready ${ico.arrow}</button></section>`;
 
 // ---------- 장 넘김(덱): 판별부터 ----------
 const CH=['판별','우선순위','물리 모델','정리'];
