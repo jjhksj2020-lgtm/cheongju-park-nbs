@@ -1766,7 +1766,7 @@ function goSec(id,smooth){
   window.scrollTo({top:Math.max(0,Math.round(y)),behavior:smooth?'smooth':'instant'});
   history.replaceState(null,'','#'+id);
 }
-// 휠 스크롤: 첫 화면에서 한 번 내리면 '목적' 자리로 바로(데이터 쪽은 멈춤 없이 자유 스크롤)
+// 휠 스크롤: 첫 화면에서 한 번 내리면 '목적' 자리로 바로 (올릴 때와 데이터 쪽은 멈춤 없이 자유 스크롤)
 (function(){
   let lock=0;
   const target=id=>{ const sec=$(id); if(!sec) return null; const head=sec.querySelector('.sx-sechead')||sec;
@@ -1779,7 +1779,7 @@ function goSec(id,smooth){
     const y=window.scrollY, w=target('why'); if(w==null) return;
     let to=null;
     if(dy>0){ if(y<w-2) to=w; }
-    else { if(y<=w+2 && y>2) to=0; else if(y>w+2 && y+dy<w+2) to=w; }
+    
     if(to==null) return;
     e.preventDefault(); lock=Date.now()+850; window.scrollTo({top:Math.max(0,to),behavior:'smooth'});
   },{passive:false});
