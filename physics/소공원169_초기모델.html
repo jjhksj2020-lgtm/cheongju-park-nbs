@@ -27,6 +27,7 @@ h1{font-size:21px;margin:0}
 .when .wk{color:var(--muted);font-weight:500}
 .when:empty{display:none}
 .only-pk #theme,.only-pk #q{display:none}
+.vphoto .card .note,.vphoto .bdg span{display:none}.vphoto .card h2{padding-bottom:10px}
 .embed .pkmap,.embed .pkside{height:max(380px,calc(100vh - 175px))}
 .when svg{flex:none}
 
@@ -391,11 +392,12 @@ function legs(){
   const th=S.theme, rad=th==="tmrt"||th==="dts";
   const row=(h,body)=>`<div class="lh">${h}</div><div class="li">${body}</div>`;
   const it=(sw,t)=>`<span class="it"><span class="sw" style="${sw}"></span>${t}</span>`;
-  let h=row("기호", it("border:1.5px solid var(--ink)","공원 경계")
+  let h="";
+  if (S.view!=="photo"){ h=row("기호", it("border:1.5px solid var(--ink)","공원 경계")
       + it(`border:1.2px solid #2e4a2a;background:${rad?"rgba(168,196,146,.85)":"rgba(140,174,118,.9)"};border-radius:50%`,"수목 (수고 10m, 수관폭 5.4m)")
       + it("border:1px solid rgba(150,95,80,.45)","철거 주택 (③)")
       + ((th==="load"||th==="carbon")?it(`background:linear-gradient(90deg,${DIV.join(",")})`,"주택 색: 연간 냉방 에너지 변화 (① 대비)"):""));
-  h+=row("토지 피복", Object.entries(BASECOL).map(([k,v])=>it(`background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15)`,v)).join(""));
+  h+=row("토지 피복", Object.entries(BASECOL).map(([k,v])=>it(`background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15)`,v)).join("")); }
   const N=[];
   if (rad){ const x=th==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max);
     N.push(`③ 지도는 주택 철거 상태와 비교한 값으로, 수목 효과만 나타냅니다. 주택 철거만으로 공원 내부 ${th==="tmrt"?"평균복사온도":"도로 표면온도"}는 ${f1(x)} ℃ 변합니다(주택 그늘 소실).`); }
@@ -404,6 +406,7 @@ function legs(){
   if (S.view==="photo") N.push("조감도는 조성 후 모습을 보여주는 예시 그림입니다(Blender 사전 렌더링, 8월 6일 14:00 태양 위치). 수목 위치·수관폭은 모의 입력과 같으나, 산책로·시설·초화류 배치와 수종·수형은 예시이며 계산에 반영되지 않았습니다.");
   if (S.view==="3d") N.push("3D 이미지는 Blender 사전 렌더링입니다(8월 6일 14:00 태양 위치). 바닥 색은 평면 지도와 같고, 수목 위치·수관폭은 모의 입력과 같습니다(수종·수형은 예시).","건물 높이는 건축물대장 기준이며, 높이 정보가 없는 851동은 1층 높이로 표시했습니다. 건물 뒤편은 평면 보기에서 확인하십시오.");
   N.push("토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭 및 조성안 구역). 모의에는 수목 차양만 반영되었으며, 잔디·밭의 증발산 효과는 포함하지 않았습니다.");
+  if (S.view==="photo") N.splice(0,N.length,...N.filter(t=>t.startsWith("조감도")));
   h+=`<div class="lh">참고</div><ul>${N.map(t=>`<li>${t}</li>`).join("")}</ul>`;
   $("#legs").innerHTML=h;
 }
@@ -514,7 +517,7 @@ function render(){
   $("#say").textContent=t.say;
   $("#ctab").classList.toggle("on",S.theme==="carbon"); if (S.theme==="carbon") $("#ctab").innerHTML=ctab();
   document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view));
-  SC.forEach((s,i)=>{ if(i) document.querySelectorAll("#grid .note")[i].textContent=s.n.replace(/① 대비 변화$/,REF(s.g)==="current"?"① 대비 변화":"주택 철거 상태 대비 변화 (수목 효과)"); decks[i].setProps({viewState:VIEW[S.view==="2d"?"2d":"3d"], layers:S.view!=="2d"?[]:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#n"+i).style.display=S.view==="photo"?"none":""; $("#l"+i).innerHTML=S.view==="photo"?"":mleg(s.g);});
+  SC.forEach((s,i)=>{ if(i) document.querySelectorAll("#grid .note")[i].textContent=s.n.replace(/① 대비 변화$/,REF(s.g)==="current"?"① 대비 변화":"주택 철거 상태 대비 변화 (수목 효과)"); decks[i].setProps({viewState:VIEW[S.view==="2d"?"2d":"3d"], layers:S.view!=="2d"?[]:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#n"+i).style.display=S.view==="photo"?"none":""; document.body.classList.toggle("vphoto",S.view==="photo"); $("#l"+i).innerHTML=S.view==="photo"?"":mleg(s.g);});
   SC.forEach((s,i)=>{let im=$("#m"+i).querySelector("img.r3d");   // 3D 보기 = Blender로 미리 그린 그림
     if(S.view!=="2d"){if(!im){im=document.createElement("img");im.className="r3d";$("#m"+i).prepend(im);} im.alt=s.t+(S.view==="photo"?" 조감도 예시":" 3D 예시"); im.src=S.view==="photo"?IMGPH[s.g.split("_")[0]]:IMG3D[key3d(s.g)]; im.style.display="";}
     else if(im) im.style.display="none";});
