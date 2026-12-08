@@ -849,9 +849,9 @@ body.deck-open{overflow:hidden}
       <button data-topic="tune" aria-pressed="false">가중치 조정</button>
     </div>
     <div class="tabs bg-sw" role="group" aria-label="배경">
-      <button data-bg="base" aria-pressed="false">일반 지도</button>
-      <button data-bg="sat" aria-pressed="true">위성 영상</button>
-      <button data-bg="topo" aria-pressed="false">지형 지도</button>
+      <button data-bg="sat" aria-pressed="true">위성지도</button>
+      <button data-bg="base" aria-pressed="false">일반지도</button>
+      <button data-bg="topo" aria-pressed="false">지형지도</button>
     </div>
   </div>
 </header>
@@ -1004,17 +1004,17 @@ function tuneCardHead(p){ const r=CUR.R[p.id], b=BASE.R[p.id];
 // ---------------- map ----------------
 let deckgl=null;
 // 위성 타일: 확대할수록 선명한 사진을 불러오고 청주 밖까지 이어짐. V-World가 안 되면 Esri, 둘 다 안 되면 내장 사진만
-// 배경 지도 3종(위성 영상 · 일반 지도 · 지형 지도). 종류마다 첫 서버가 안 되면 다음 서버로. API 키 없이 쓰는 공개 타일만 사용
+// 배경 지도 3종(위성지도 · 일반지도 · 지형지도). Esri 지형 지도는 청주에서 13단계까지만 그림이 있고 14단계부터 'Map data not yet available' 안내 그림이 와서 max 13(그 이상은 늘려 보임). 종류마다 첫 서버가 안 되면 다음 서버로. API 키 없이 쓰는 공개 타일만 사용
 const BG_SRC={
   sat:[
-  {url:'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', max:18, attr:'위성 © V-World'},
-  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', max:18, attr:'위성 © Esri, Maxar, Earthstar Geographics'}],
+  {url:'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', max:18, attr:'위성지도 © V-World'},
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', max:18, attr:'위성지도 © Esri, Maxar, Earthstar Geographics'}],
   base:[
-  {url:'https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', max:19, attr:'일반 지도 © V-World'},
-  {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', max:19, attr:'일반 지도 © OpenStreetMap 기여자'}],
+  {url:'https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', max:19, attr:'일반지도 © V-World'},
+  {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', max:19, attr:'일반지도 © OpenStreetMap 기여자'}],
   topo:[
-  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', max:19, attr:'지형 지도 © Esri'},
-  {url:'https://tile.opentopomap.org/{z}/{x}/{y}.png', max:17, attr:'지형 지도 © OpenTopoMap · OpenStreetMap 기여자'}]};
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', max:13, attr:'지형지도 © Esri'},
+  {url:'https://tile.opentopomap.org/{z}/{x}/{y}.png', max:17, attr:'지형지도 © OpenTopoMap · OpenStreetMap 기여자'}]};
 let SAT_SRC=BG_SRC.sat;
 let satI=0, satOk=0, satFail=0;
 function satAttr(){ const mb=document.querySelector('#app .mapbox'); if(mb) mb.classList.toggle('sat-bg',S.bg==='sat'); const el=document.getElementById('satAttr'); if(el) el.textContent = satI<SAT_SRC.length ? SAT_SRC[satI].attr : (S.bg==='sat' ? '위성 © V-World (내장 사진)' : ''); }
