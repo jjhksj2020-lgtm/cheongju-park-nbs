@@ -1054,6 +1054,7 @@ window.__selectPark=id=>select(id);
 const FITB = (()=>{ const xs=[],ys=[]; const add=(x,y)=>{xs.push(x);ys.push(y);};
   P.forEach(p=>{ if(p.poly) p.poly.flat(2).forEach(c=>add(c[0],c[1])); else if(p.c) add(p.c[0],p.c[1]); });
   D.city.forEach(c=>add(c.x,c.y));
+  D.gu.forEach(g=>g.poly.forEach(c=>add(c[0],c[1]))); // 청주시 경계(구 경계선)도 다 보이게
   return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]; })();
 const mX = lon => (lon+180)/360, mY = lat => { const s=Math.sin(lat*Math.PI/180); return 0.5-Math.log((1+s)/(1-s))/(4*Math.PI); };
 const iLat = y => 180/Math.PI*Math.atan(Math.sinh(Math.PI*(1-2*y)));
