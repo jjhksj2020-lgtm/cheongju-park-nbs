@@ -1528,10 +1528,10 @@ const pPrio4 = `${head('04','우선순위','유형별 순위 — 보전형 · �
 const PHYS_SRC = '../physics/소공원169_초기모델.html';
 const pPhys = `${head('05','물리 모델','공원 조성에 따른 열환경 변화 (소공원169 사례 분석)')}
 <section class="pz-dash">
-<div class="pz-slot pz-physbox"><iframe id="physFrame" title="소공원169 조성안별 열환경 비교" loading="lazy"></iframe></div></section>`;
+<div class="pz-slot pz-physbox"><iframe id="physFrame" title="소공원169 조성안별 열환경 비교"></iframe></div></section>`;
 const pPhysX = `${head('05','물리 모델','소공원169 계산식의 타 공원 적용 (확장 추정)')}
 <section class="pz-dash">
-<div class="pz-slot pz-physbox"><iframe id="physFrame2" title="타 공원 확장 추정" loading="lazy"></iframe></div></section>`;
+<div class="pz-slot pz-physbox"><iframe id="physFrame2" title="타 공원 확장 추정"></iframe></div></section>`;
 const pPhys2 = `${head('05','물리 모델','모의 조건과 결과')}
 ${why('대상지 선정 이유','공원 내 단독주택이 있어 <b>주택을 존치하고 잔여 부지에 식재하는 안(② 부분 조성)</b>과 <b>주택을 철거하고 전면 조성하는 안(③ 전면 조성)</b>을 동일 조건에서 비교할 수 있습니다. 우선순위 결과와는 별개로, 물리 모델 방법론 검증을 위해 선정한 시범 대상지입니다.')}
 <div class="pz-kpis" style="--cols:4">
@@ -1767,6 +1767,12 @@ vis.querySelectorAll('.sx-layer').forEach(l=>{ l.addEventListener('animationstar
 // 판별 과정은 처음부터 펼친 간격으로 내려앉음 (층이 보이기 전에 펼침 → 내려앉은 뒤 다시 벌어지는 2단 움직임 없음)
 setTimeout(()=>vis.classList.add('open'),60);
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
+// 물리 모델 화면(6MB)은 첫 화면 애니메이션이 끝난 뒤 뒤에서 미리 불러 둠 → 넘어갈 때 버퍼링 없음
+window.addEventListener('load',()=>setTimeout(()=>{
+  const pre=(id,q)=>{ const fr=$(id); if(fr && !fr.getAttribute('src')) fr.src=PHYS_SRC+q; return fr; };
+  const f1=pre('physFrame',''); const next=()=>pre('physFrame2','?mode=parks');
+  if(f1 && !f1.dataset.pre){ f1.dataset.pre=1; f1.addEventListener('load',next,{once:true}); setTimeout(next,8000); } else next();
+},3500));
 vis.addEventListener('mouseenter',()=>{ vis.classList.remove('blink'); void vis.offsetWidth; vis.classList.add('blink'); }); vis.addEventListener('mouseleave',()=>vis.classList.remove('blink'));
 
 

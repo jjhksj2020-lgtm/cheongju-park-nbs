@@ -473,12 +473,19 @@ function pkSide(){
   if (o.fl.length) h+=`<div class="warn"><b>해석 시 유의</b><ul>${o.fl.map(f=>`<li>${f}</li>`).join("")}</ul></div>`;
   el.innerHTML=h; $("#pkback").onclick=()=>{S.pk=null; pkRender(); if(pkDeck&&PKV0) pkDeck.setProps({initialViewState:{...PKV0,transitionDuration:600,transitionInterpolator:new deck.FlyToInterpolator()}});};   // 목록으로 → 청주 전체
 }
+// 지도 칸 크기에 맞춰 청주 전체가 꼭 들어오는 화면 계산(히어로판이 숨긴 채 미리 불러올 때는 크기 0 → 보일 때 다시 맞춤)
+let pkSz="";
+function pkFit(){ const el=$("#pkmap"), w=el.clientWidth, h=el.clientHeight; pkSz=w+"x"+h;
+  const v=new deck.WebMercatorViewport({width:w||900,height:h||600}).fitBounds([[PKB[0],PKB[1]],[PKB[2],PKB[3]]],{padding:40});
+  return {longitude:v.longitude,latitude:v.latitude,zoom:v.zoom,minZoom:v.zoom,pitch:0,bearing:0}; }
+if (window.ResizeObserver) new ResizeObserver(()=>{ const el=$("#pkmap"); if(!pkDeck||!el.clientWidth||el.clientWidth+"x"+el.clientHeight===pkSz) return;
+  PKV0=pkFit(); if(S.pk==null) pkDeck.setProps({initialViewState:{...PKV0}}); }).observe($("#pkmap"));
 function pkRender(){
   if (!pkDeck){
     const cs=PK.rows.map(o=>o.c).concat(CITY.flat()), lo=cs.map(c=>c[0]), la=cs.map(c=>c[1]);
     PKB=[Math.min(...lo),Math.min(...la),Math.max(...lo),Math.max(...la)];
     pkDeck=new deck.Deck({parent:$("#pkmap"),views:new deck.MapView({repeat:false}),controller:true,
-      initialViewState:(PKV0=(()=>{const el=$("#pkmap"),v=new deck.WebMercatorViewport({width:el.clientWidth||900,height:el.clientHeight||600}).fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:40});return {longitude:v.longitude,latitude:v.latitude,zoom:v.zoom,minZoom:v.zoom,pitch:0,bearing:0};})()),
+      initialViewState:(PKV0=pkFit()),
       // 청주 전체보다 더 축소되지 않게, 끝까지 축소하면 가운데 고정(확대할수록 청주 범위 안에서만 이동)
       onViewStateChange:({viewState:v})=>{ if(!PKV0) return v; v={...v,minZoom:PKV0.zoom,pitch:0,bearing:0}; if(v.zoom<PKV0.zoom) v.zoom=PKV0.zoom;
         const t=Math.max(0,Math.min(1,(v.zoom-PKV0.zoom)/1.5)), hx=(PKB[2]-PKB[0])/2*t, hy=(PKB[3]-PKB[1])/2*t;
