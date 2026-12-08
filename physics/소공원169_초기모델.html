@@ -170,16 +170,23 @@ function woodMesh(seed,nb){
     const mid=[Math.cos(ang)*d*.45,Math.sin(ang)*d*.45,fork+1.4];
     cyl([0,0,fork],mid,.17,.13); cyl(mid,[Math.cos(ang)*d,Math.sin(ang)*d,top],.13,.06);}   // 큰 가지 (수관 안쪽으로 들어감)
   return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};}
-// 3D 나무 = 평균복사온도(SOLWEIG) 계산에 넣은 수관과 같은 크기: 지름 5.4 m, 수관 2.5~10 m (solweig/inputs/<안>/cdsm.tif·tdsm.tif).
-// 1 m 블록(레고처럼 보임) 대신 모서리를 둥글린 원기둥 하나로 표현 — 건축 매스 모형의 추상 수목 방식
-const CROWN=(()=>{const P=[],N=[],I=[],seg=28,rc=0.28,hz=7.5/2.7;   // 반지름 1, 높이 hz(=7.5 m ÷ 2.7 m), 모서리 둥글기 rc
-  const prof=[];prof.push([0,0,0,-1]);
-  for(let k=0;k<=6;k++){const a=-Math.PI/2+k/6*Math.PI/2;prof.push([1-rc+rc*Math.cos(a),rc+rc*Math.sin(a),Math.cos(a),Math.sin(a)]);}
-  for(let k=0;k<=6;k++){const a=k/6*Math.PI/2;prof.push([1-rc+rc*Math.cos(a),hz-rc+rc*Math.sin(a),Math.cos(a),Math.sin(a)]);}
-  prof.push([0,hz,0,1]);
-  prof.forEach(([r,z,nr,nz])=>{for(let j=0;j<=seg;j++){const t=j/seg*2*Math.PI,c=Math.cos(t),sn=Math.sin(t);P.push(r*c,r*sn,z/hz);N.push(nr*c,nr*sn,nz);}});
-  for(let i=0;i<prof.length-1;i++)for(let j=0;j<seg;j++){const p=i*(seg+1)+j,q=p+seg+1;I.push(p,q,p+1,q,q+1,p+1);}
-  return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};})();   // z 0~1 (높이는 getScale로)
+// 3D 나무: 위치·수관 폭(지름 5.4 m)은 평균복사온도(SOLWEIG) 계산 입력과 같음 (solweig/inputs/<안>/cdsm.tif·tdsm.tif).
+// 나무 종류·모양·색은 실제 공원처럼 보이게 섞은 예시 (둥근형·달걀형·원뿔형·기둥형). 계산에는 영향 없음.
+const LATHE=rf=>{const P=[],N=[],I=[],seg=24,nz=20,pr=[];   // rf(t): 높이 t(0~1)에서의 반지름(최대 1)
+  for(let k=0;k<=nz;k++){const t=k/nz;pr.push([Math.max(rf(t),0),t]);}
+  pr.forEach(([r,z],k)=>{const p0=pr[Math.max(k-1,0)],p1=pr[Math.min(k+1,nz)];let dr=p1[0]-p0[0],dz=(p1[1]-p0[1])*8;const l=Math.hypot(dr,dz)||1;
+    const nr=dz/l,nzz=-dr/l;for(let j=0;j<=seg;j++){const a=j/seg*2*Math.PI,c=Math.cos(a),sn=Math.sin(a);P.push(r*c,r*sn,z);N.push(nr*c,nr*sn,nzz);}});
+  for(let i=0;i<nz;i++)for(let j=0;j<seg;j++){const p=i*(seg+1)+j,q=p+seg+1;I.push(p,q,p+1,q,q+1,p+1);}
+  return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};};
+const KINDS=[   // [모양, 수관 아래 높이, 수관 위 높이, 반지름 함수]
+  {k:"round", z0:2.5,z1:10,  m:LATHE(t=>Math.pow(Math.sin(Math.PI*t),0.55))},
+  {k:"ovoid", z0:2.2,z1:10,  m:LATHE(t=>0.92*Math.pow(Math.sin(Math.PI*Math.pow(t,0.8)),0.7))},
+  {k:"vase",  z0:2.6,z1:10,  m:LATHE(t=>Math.pow(Math.sin(Math.PI*(0.12+0.88*t)),0.45)*(0.65+0.35*t))},
+  {k:"cone",  z0:1.0,z1:10.5,m:LATHE(t=>Math.pow(1-t,0.95)*Math.min(1,t*7+0.25))},
+  {k:"column",z0:0.8,z1:11,  m:LATHE(t=>0.45*Math.pow(Math.sin(Math.PI*t),0.4))}];
+const KW=[3,3,2,1.2,1];   // 섞는 비율
+const TCOL=[[86,128,64],[104,150,70],[132,166,78],[78,112,62],[120,140,104],[96,138,82]];   // 진초록·연두·은녹색 등
+const pick=(d,i)=>{const h=Math.abs(Math.sin(d[0]*12.9898e3+d[1]*78.233e3)*43758.5453)%1;let s=KW.reduce((a,b)=>a+b)*h,j=0;while(s>KW[j]){s-=KW[j];j++;}return j;};
 const CUBE=(()=>{const P=[],N=[],I=[];const F=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,-1,0],[0,0,1]],[[0,1,0],[-1,0,0],[0,0,1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]];
   F.forEach(([n,u,v])=>{const o=P.length/3;for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const c=[0,1,2].map(i=>n[i]*.5+u[i]*a*.5+v[i]*b*.5);P.push(c[0],c[1],c[2]+.5);N.push(...n);}I.push(o,o+1,o+2,o,o+2,o+3);});
   return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};})();   // 가로세로 1, 높이 0~1
@@ -213,10 +220,13 @@ function layers(g){
   if (is3){   // 나무(계산 입력과 같은 크기의 둥근 원기둥 수관). 높이 10 m, 수관 아래 = 높이의 1/3 (계산 입력과 같음)
     const H=10, CB=H/3, T3=trees(g);
     // (보기용 원형 그림자는 뺌 — 실제 그늘은 아래 색 지도(SOLWEIG 계산)에 이미 들어 있음)
-    L.push(new deck.SimpleMeshLayer({id:"trunk"+g,data:T3,mesh:CUBE,getPosition:d=>[d[0],d[1],0],getScale:[0.35,0.35,2.6],getColor:[120,104,88,255],
+    L.push(new deck.SimpleMeshLayer({id:"trunk"+g,data:T3,mesh:CUBE,getPosition:d=>[d[0],d[1],0],getScale:[0.35,0.35,3.0],getColor:[104,88,74,255],
       material:{ambient:0.6,diffuse:0.5,shininess:1,specularColor:[0,0,0]}}));   // 줄기: 수관 아래 2.5 m까지 (보기용 굵기)
-    L.push(new deck.SimpleMeshLayer({id:"crown"+g,data:T3,mesh:CROWN,getPosition:d=>[d[0],d[1],2.5],getScale:d=>[d[2]/2,d[2]/2,7.5],getColor:[112,158,104,225],
-      material:{ambient:0.55,diffuse:0.55,shininess:6,specularColor:[25,30,25]}}));   // 수관: 지름 = 계산 입력(5.4 m), 2.5~10 m
+    KINDS.forEach((K,j)=>{const dj=T3.filter(d=>pick(d)===j);if(!dj.length)return;
+      L.push(new deck.SimpleMeshLayer({id:"crown"+g+K.k,data:dj,mesh:K.m,getPosition:d=>[d[0],d[1],K.z0],
+        getScale:d=>{const v=0.92+0.14*((Math.abs(Math.sin(d[0]*3e4+d[1]*7e4))*1e3)%1);return [d[2]/2*v,d[2]/2*v,(K.z1-K.z0)*v];},
+        getColor:d=>[...TCOL[Math.floor((Math.abs(Math.sin(d[1]*5e4+d[0]*2e4))*1e4)%TCOL.length)],235],
+        material:{ambient:0.5,diffuse:0.6,shininess:4,specularColor:[20,25,20]}}));});   // 수관 폭 = 계산 입력(지름 5.4 m) 기준, 모양·색은 예시
   }
   else L.push(new deck.ScatterplotLayer({id:"t"+g,data:trees(g),getPosition:d=>[d[0],d[1]],getRadius:d=>d[2]/2,radiusUnits:"meters",   // 수목 원 (색 지도를 옅게 해서 흰 테두리 없이도 보임)
     filled:true,stroked:true,getFillColor:[47,125,74,45],getLineColor:TREELINE(),lineWidthUnits:"pixels",getLineWidth:1.2}));
@@ -276,7 +286,7 @@ function legs(){
   const t=T[S.theme];
   const bar=(st,lo,hi,title)=>`<div class="leg">${title}<div class="bar" style="background:linear-gradient(90deg,${st.join(",")})"></div><div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>`;
   let h="";
-  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid ${S.theme==="tmrt"?"#76b03a":"#14542a"};background:rgba(47,125,74,.18);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 수관 = 평균복사온도 계산에 넣은 수관 크기(2.5~10 m)":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
+  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid ${S.theme==="tmrt"?"#76b03a":"#14542a"};background:rgba(47,125,74,.18);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 나무: 위치·수관 폭은 계산과 같고, 종류·모양·색은 예시":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
   h+=`<div>토지 피복: ${Object.entries(BASECOL).map(([k,v])=>`<span class="sw" style="background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15);margin-left:8px"></span>${v}`).join(" ")}
     <br>토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭과 조성안 구역). 모의 계산에는 수목 그늘만 반영되었으며, 잔디·밭의 효과는 포함하지 않았습니다.</div>`;
   if (S.view==="3d") h+=`<div>건물 높이: 건축물대장 기준(높이 정보가 없는 851동은 1층 높이로 표시). 3D 보기에서는 건물 뒤편이 가려지므로 "평면"에서 확인하십시오.</div>`;
