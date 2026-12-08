@@ -61,6 +61,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .list .nm{font-weight:600}
 .list .meta{color:var(--muted);font-size:12px}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap}
+.lg-note1{color:var(--muted);margin-top:4px;white-space:nowrap;font-size:.92em}
 .ovl-h{margin-top:8px!important;padding-top:6px;border-top:1px solid var(--line)}.ovl-t{font-weight:600;margin:4px 0 2px}
 .bar.stk{display:flex}.bar.stk i{height:100%;flex:none}
 .bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;width:70px}
@@ -905,8 +906,8 @@ const P = D.parks, byId = Object.fromEntries(P.map(p=>[p.id,p]));
 const IND = {
   score:{l:'우선순위 점수', f:p=>p.score, fmt:v=>v.toFixed(3), hi:true},
   A1_years_since:{l:'지정 경과연수', f:p=>p.ind.A1_years_since, fmt:v=>v+'년', hi:true, ax:'A'},
-  B1_ecvam_g12:{l:'국토환경성평가 1·2등급', f:p=>p.ind.B1_ecvam_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
-  B2_eco_g12:{l:'환경·생태적 평가 1·2등급 (생태자연도 대체)', f:p=>p.ind.B2_eco_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
+  B1_ecvam_g12:{l:'국토환경성평가 등급', u:'1·2등급 비율', f:p=>p.ind.B1_ecvam_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
+  B2_eco_g12:{l:'환경·생태적 평가 등급', u:'1·2등급 비율', f:p=>p.ind.B2_eco_g12, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
   B3_lc_natural:{l:'공원 안 자연피복', f:p=>p.ind.B3_lc_natural, fmt:v=>Math.round(v*100)+'%', hi:true, ax:'B'},
   C1_ndvi_ring:{l:'주변 500m NDVI (낮을수록 우선)', f:p=>p.ind.C1_ndvi_ring, fmt:v=>v.toFixed(2), hi:false, ax:'C'},
   C2_pop_density:{l:'주변 500m 인구밀도', f:p=>p.ind.C2_pop_density, fmt:v=>Math.round(v).toLocaleString()+'명/km²', hi:true, ax:'C'},
@@ -1207,7 +1208,7 @@ function legend(){
     h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별 제외 (${Object.keys(CUR.out).length})</div>`;
   } else {
     const m=IND[S.ind]; const ok=OVL_OF[S.ind];
-    if(ecgKey()) h=`<h4>${m.l.replace(' (생태자연도 대체)','')}</h4>`+ECG_L.map((l,i)=>`<div class="row"><span class="sw" style="background:${ECG_COL[i]}"></span>${l}</div>`).join('')+`<div style="color:var(--muted);margin-top:4px">공원 색 = 가장 넓은 등급 · 범례 색은 국토환경성평가지도와 같음</div>`; else h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 내 백분위로 표시</div>`;
+    if(ecgKey()) h=`<h4>${m.l}</h4>`+ECG_L.map((l,i)=>`<div class="row"><span class="sw" style="background:${ECG_COL[i]}"></span>${l}</div>`).join('')+`<div class="lg-note1">최대 면적 등급 기준 · 국토환경성평가지도 범례 적용</div>`; else h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 내 백분위로 표시</div>`;
     if(ok){ const o=OVL_INFO[ok];
       h+=`<label class="row lg-pt ovl-h"><input type="checkbox" id="ovlOn" ${S.ovlOn!==false?'checked':''}>원본 지도 겹쳐 보기</label>`;
       if(S.ovlOn!==false){ h+=`<div class="ovl-t">${o.t}</div>`;
@@ -1227,7 +1228,7 @@ function kpis(){
   else if (S.topic==='prio') { const W=['시급성 중시','환경가치 중시','개선필요 중시','재정 중시'].map(x=>D.summary.sensitivity[x].rho); k=[[ranked.filter(p=>p.grade==='상').length+'곳','우선(상) · 공고 '+ranked.filter(p=>p.grade==='상'&&p.src==='공고').length+' / 공고 밖 '+ranked.filter(p=>p.grade==='상'&&p.src!=='공고').length],[ranked.filter(p=>p.grade==='상'&&p.ptype==='보전우선형').length+' · '+ranked.filter(p=>p.grade==='상'&&p.ptype==='조성우선형').length,'우선 중 보전형 · 조성형'],
     [Math.min(...W).toFixed(2)+'~'+Math.max(...W).toFixed(2),'가중치 변경 시 순위 상관'],[ranked.filter(p=>p.stable && +p.stable.split('/')[0]>=9).length+'곳',NS+'개 시나리오 중 9개↑ 상위 유지']]; }
   else if (S.topic==='tune') { const cp=compare(); k=[[`${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='보전우선형').length} · ${CUR.inc.filter(p=>CUR.R[p.id].grade==='상'&&CUR.R[p.id].type==='조성우선형').length}`,'우선(상) 중 보전 · 조성'],[cp.rho==null?'—':cp.rho.toFixed(2),'기본값 대비 순위 상관 (공통 대상)'],[cp.keep+' / '+cp.nc,'우선(상) 중 기본값에서도 상 등급'],[Math.round(CUR.cost).toLocaleString()+'억','대상 시 부담 합계']]; }
-  else { const m=IND[S.ind]; const v=ranked.map(p=>m.f(p)).filter(x=>x!=null).sort((a,b)=>a-b); k=[[m.fmt(v[Math.floor(v.length/2)]),'중앙값'],[m.fmt(v[0])+' ~ '+m.fmt(v[v.length-1]),'범위'],[m.ax?{A:'시급성',B:'환경가치',C:'개선필요',D:'재정'}[m.ax]:'네 축 평균','축'],[ranked.length+'곳','대상']]; }
+  else { const m=IND[S.ind]; const v=ranked.map(p=>m.f(p)).filter(x=>x!=null).sort((a,b)=>a-b); k=[[m.fmt(v[Math.floor(v.length/2)]),(m.u?m.u+' ':'')+'중앙값'],[m.fmt(v[0])+' ~ '+m.fmt(v[v.length-1]),(m.u?m.u+' ':'')+'범위'],[m.ax?{A:'시급성',B:'환경가치',C:'개선필요',D:'재정'}[m.ax]:'네 축 평균','축'],[ranked.length+'곳','대상']]; }
   el.innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 }
 function listHtml(){
@@ -1270,7 +1271,7 @@ function cardHtml(p){
   if (p.rank){
     h+=`<h3>우선순위 ${p.rank}위 / ${NR} · ${p.ptype} 안 ${p.rtype}위 · 종합 점수 ${p.score.toFixed(3)}</h3>`;
     [['A 시급성',p.sA,'--conf'],['B 환경가치',p.sB,'--keep'],['C 개선필요',p.sC,'--build'],['D 재정',p.sD,'--accent']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
-    h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
+    h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}${m.u?' '+m.u:''}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
     if (p.ecv) h+=`<h3>국토환경성평가 등급 면적 (종합 / 환경·생태적)</h3><div class="note">종합: ${Object.entries(p.ecv).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}\n환경·생태적: ${Object.entries(p.eco||{}).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}</div>`;
     h+=`<h3>민감도 (${NS}개 시나리오 순위)</h3><div class="note">상위 1/3 유지 ${p.stable}\n${Object.entries(p.scen).map(([k,v])=>k.replace('빼기:','−')+' '+v+'위').join(' · ')}</div>`;
     if (p.cost){ const c=p.cost; h+=`<h3>예산 (시 부담)</h3><table><tr><th>시 부담 기준 (범위)</th><td>${c.base.toFixed(1)}억 (${c.lo.toFixed(1)}~${c.hi.toFixed(1)}억)</td></tr><tr><th>보상 · 조성</th><td>${c.comp.toFixed(1)}억 · ${c.cons.toFixed(1)}억</td></tr>${c.sp?'<tr><th>민간공원 특례</th><td>가능(5만㎡↑) — 면적 일부 개발 전제</td></tr>':''}<tr><th>사유지 비율 · 공시지가</th><td>${c.ps==null?'—':Math.round(c.ps*100)+'%'} · ${c.lp?Math.round(c.lp).toLocaleString()+'원/㎡':'—'}</td></tr></table><div class="note">사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유). 국비 미반영으로 과대 산정된 값입니다.${p.ptype==='보전우선형'?' 보전형은 매입(보상)만 시행할 수도 있습니다.':''}</div>`; }
