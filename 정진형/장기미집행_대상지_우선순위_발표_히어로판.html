@@ -1753,6 +1753,8 @@ function placeTags(){
 let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
 new MutationObserver(()=>trackTags(1300)).observe(vis,{attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',()=>trackTags(200)); trackTags(4500);
+// 층이 내려앉거나 벌어지는 움직임이 끝날 때마다 이름표 자리를 다시 맞춤 (화면이 느려 등장이 늦어져도 어긋나지 않게)
+vis.querySelectorAll('.sx-layer').forEach(l=>{ l.addEventListener('animationstart',()=>trackTags(2000)); l.addEventListener('animationend',()=>trackTags(400)); l.addEventListener('transitionend',e=>{ if(e.propertyName==='transform') trackTags(200); }); });
 // 판별 과정은 처음부터 펼친 간격으로 내려앉음 (층이 보이기 전에 펼침 → 내려앉은 뒤 다시 벌어지는 2단 움직임 없음)
 setTimeout(()=>vis.classList.add('open'),60);
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
