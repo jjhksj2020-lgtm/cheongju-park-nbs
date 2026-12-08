@@ -24,6 +24,8 @@ h1{font-size:21px;margin:0}
 .rt{display:flex;align-items:center;gap:10px}
 .when{display:inline-flex;align-items:center;gap:6px;background:#fff3dd;color:#7a4a00;border:1px solid #f0d49a;border-radius:999px;padding:5px 12px 5px 10px;font-size:14px;font-weight:700;white-space:nowrap}
 .when:empty{display:none}
+.only-pk #theme{display:none}
+.embed .pkmap,.embed .pkside{height:max(380px,calc(100vh - 175px))}
 .when svg{flex:none}
 @media (prefers-color-scheme: dark){.when{background:#3a2c10;color:#f5d58f;border-color:#6b5320}}
 .say{font-size:17px;font-weight:600}
@@ -103,7 +105,7 @@ h1{font-size:21px;margin:0}
   <h1>소공원169 조성안별 열환경 비교</h1>
 </div>
 <div class="bar"><div class="tabs" id="theme">
-  <button data-t="tmrt">평균복사온도</button><button data-t="air">기온</button><button data-t="load">주택 냉난방·탄소</button><button data-t="carbon">탄소 수지</button><button data-t="parks">다른 공원 적용(추정)</button></div>
+  <button data-t="tmrt">평균복사온도</button><button data-t="air">기온</button><button data-t="load">주택 냉난방·탄소</button><button data-t="carbon">탄소 수지</button><button data-t="parks">타 공원 확장 추정</button></div>
   <div class="rt"><span class="when" id="when"></span><div class="tabs" id="view"><button data-v="2d">평면</button><button data-v="3d">3D</button></div></div></div>
 <div><div class="q" id="q"></div><div class="say" id="say"></div></div>
 <div class="grid" id="grid"></div>
@@ -514,6 +516,9 @@ function render(){
 }
 $("#view").onclick=e=>{const b=e.target.closest("button");if(b){S.view=b.dataset.v;render()}};
 $("#theme").onclick=e=>{const b=e.target.closest("button");if(b){S.theme=b.dataset.t;render()}};
+const QS=new URLSearchParams(location.search);   // ?mode=parks → 타 공원 확장 추정만 (히어로판 '확장 추정' 화면)
+if (QS.get("mode")==="parks"){ S.theme="parks"; document.body.classList.add("only-pk"); }
+else if (window !== window.top){ const b=document.querySelector('#theme button[data-t="parks"]'); if(b) b.remove(); }   // 히어로판 안에서는 별도 화면으로 분리
 render();
 if (window !== window.top) { const m = $(".more"); if (m) m.remove(); document.body.classList.add("embed"); }   // 다른 화면(발표 히어로판) 안에 창으로 들어가면: 상세 보기 링크(같이 안 올라감)·제목(바깥 화면에 있음) 숨기고 지도 높이 줄임
 </script>

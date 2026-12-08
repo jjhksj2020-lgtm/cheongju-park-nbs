@@ -1522,11 +1522,14 @@ const pPrio4 = `${head('04','우선순위','유형별 순위 — 보전형 · �
 <div class="pz-card"><p class="pz-sub">조성우선형 — 공원 조성 순서</p><p class="pz-cap">${ofType('조성우선형').length}곳 중 상위 8곳 · 보라색 글씨 = 미공고</p>${legendAx}${bars(ofType('조성우선형').slice(0,8))}</div></div>`;
 
 // ---------- 5. 한계·다음 ----------
-// ---------- 5. 물리 모델 (소공원169 시범) — 미주 초기모델을 창(iframe)으로. 모델 파일: ../physics/소공원169_초기모델.html ----------
+// ---------- 5. 물리 모델 (소공원169 사례 분석) — 미주 초기모델을 창(iframe)으로. 모델 파일: ../physics/소공원169_초기모델.html ----------
 const PHYS_SRC = '../physics/소공원169_초기모델.html';
-const pPhys = `${head('05','물리 모델','공원 조성에 따른 열환경 변화 — 소공원169 시범 분석')}
+const pPhys = `${head('05','물리 모델','공원 조성에 따른 열환경 변화 (소공원169 사례 분석)')}
 <section class="pz-dash">
 <div class="pz-slot pz-physbox"><iframe id="physFrame" title="소공원169 조성안별 열환경 비교" loading="lazy"></iframe></div></section>`;
+const pPhysX = `${head('05','물리 모델','소공원169 계산식의 타 공원 적용 (확장 추정)')}
+<section class="pz-dash">
+<div class="pz-slot pz-physbox"><iframe id="physFrame2" title="타 공원 확장 추정" loading="lazy"></iframe></div></section>`;
 const pPhys2 = `${head('05','물리 모델','모의 조건과 결과')}
 ${why('대상지 선정 이유','공원 내 단독주택이 있어 <b>주택을 존치하고 잔여 부지에 식재하는 안(② 부분 조성)</b>과 <b>주택을 철거하고 전면 조성하는 안(③ 전면 조성)</b>을 동일 조건에서 비교할 수 있습니다. 우선순위 결과와는 별개로, 물리 모델 방법론 검증을 위해 선정한 시범 대상지입니다.')}
 <div class="pz-kpis" style="--cols:4">
@@ -1547,7 +1550,7 @@ ${sec(3,'해석 시 유의사항',`<ul class="pz-ul">
   <li>수목은 성목(수고 10 m) 기준입니다. 식재 직후(수고 4 m)에는 효과가 크게 줄어듭니다(② −2.3 ℃).</li>
   <li>잔디·밭의 효과는 제외하고 수목 그늘만 반영하였습니다.</li>
   <li>절대 기온은 관측값보다 높게 산출되므로 <b>차이값만</b> 해석합니다.</li>
-  <li>타 공원 확장: 수관 비율 기반 간이 추정식을 도출하고 어린이공원144로 검증하였습니다(공원 간 오차 최대 약 4 ℃). 우선순위 반영은 진행 중입니다.</li></ul>`)}`;
+  <li>타 공원 확장: 수관 비율 기반 간이 추정식을 도출하고 어린이공원144로 검증하였습니다(공원 간 오차 최대 약 4 ℃). 공원별 추정 결과는 다음 화면 '확장 추정'에서 확인할 수 있습니다.</li></ul>`)}`;
 const pNext = `${head('06','정리','성과')}
 ${sec(1,'주요 성과',`<div class="pz-steps3"><div><div class="t">자료 구축</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 검증, 원본·조회 기록 보관</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 미공고 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위</div><div class="d">${NR}곳의 필요성(A·B·C)과 재정(D)을 종합 점수로 산정 — 순위·유형 도출, ${NS}개 시나리오 민감도 분석, 대시보드 [가중치 조정] 탭에서 가중치 조정 가능</div></div></div>`)}`;
 const pNextB = `${head('06','정리','남은 과제')}
@@ -1566,6 +1569,7 @@ const SN = {
  judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['그 밖의 미집행 공원','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 결과 색','공고 제2026-2004호 · 토지이음 고시 · 미공고 재확인(토지대장·이용상황)']]),
  'judge-why': sn([['C1','V-World'],['C2','도시공원 표준데이터 · V-World 고시연도'],['C3','연속지적 지목 · 토지대장(미공고) · 토지이음 실시계획인가'],['C4','공고 실효년도 · 토지이음 조성계획'],['법령','국토계획법 제48조 · 시행령 제42조 · 공원녹지법 제17조']]),
  'judge-result': sn([[`미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}`,'V-World 경계 + 연속지적 지목 + 표준데이터'],[`재현 ${pc(CS.recall_unexec)} · ${pc(CS.recall_L)}`,'참조 목록 = 청주시 공고 제2026-2004호'],['재확인·폐지 근거','토지이음 고시 (2019·2024 실시계획인가, 제2026-236호 폐지)'],['미공고 재확인','V-World 토지소유정보(지목) · 토지특성(이용상황) · 토지이음 고시']]),
+'phys-ext': sn([['계산식','소공원169 · 어린이공원144 SOLWEIG 비교 8쌍'],['공원 경계 · 순위','팀 우선순위 분석 자료 (공고 40 + 후보 41)'],['탄소','조현길·안태원(2012) 느티나무 회귀식'],['배경 지도','© OpenStreetMap contributors']]),
  phys: sn([['배경·바닥','국토지리정보원 수치지도(도로·보도·밭) + 조성안 구역'],['건물','GIS건물통합정보 (V-World, 2026-11-09)'],['기상','청주 EPW TMYx 2011–2025'],['계산','SOLWEIG · PALM-4U · ISO 13790']]),
  prio: sn([['배경 위성사진','© V-World'],['등급 색','아래 네 축 아홉 지표로 낸 종합 점수'],['[지표별 분포] 탭','표준데이터 · 국토환경성평가지도 · WorldCover · Sentinel-2 · GHS-POP · Landsat · 사업성 분석 비용'],['[가중치 조정] 탭','같은 지표를 브라우저에서 다시 계산(기본값 = 문서 결과)']]),
  'prio-struct': sn([['A1','표준데이터 · 공고 실효년도 · V-World 고시연도'],['B1 · B2','국토환경성평가지도 WebGIS 도형분석'],['B3','ESA WorldCover 2021'],['C1','Sentinel-2 (GEE)'],['C2','GHS-POP 2025'],['C3','Landsat 8/9 · ERA5-Land'],['D1 · D2','사업성 분석 비용 규칙 · 2026 공시지가 · 토지소유'],['500m 권역','공원녹지법 시행규칙 별표3']]),
@@ -1696,6 +1700,7 @@ const PAGES=[
  ['prio-rank',1,'유형별 순위',pPrio4,'#3a7d5c',0],
  ['phys',2,'소공원169',pPhys,'#2370cd',1],
  ['phys-why',2,'설정·결과',pPhys2,'#2370cd',0],
+ ['phys-ext',2,'확장 추정',pPhysX,'#2370cd',1],
  ['next',3,'성과',pNext,'var(--pz-ink2)',0],
  ['next-todo',3,'남은 과제',pNextB,'var(--pz-ink2)',0],
  ['sources',3,'자료 출처',pSrc,'var(--pz-ink2)',0]];
@@ -1845,7 +1850,7 @@ function go(i){
   document.querySelectorAll('#pzMain .pz-page').forEach(el=>el.classList.toggle('on',el.id==='pg-'+id));
   document.querySelectorAll('.sx-chg').forEach(g=>g.classList.toggle('on',+g.dataset.ch===ch));
   document.querySelectorAll('.sx-dots [data-pg]').forEach(b=>{ if(+b.dataset.pg===cur) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
-  if(id==='phys'){ const fr=$('physFrame'); if(fr && !fr.getAttribute('src')) fr.src=PHYS_SRC; if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; } }
+  if(id==='phys'||id==='phys-ext'){ const fr=$(id==='phys'?'physFrame':'physFrame2'); if(fr && !fr.getAttribute('src')) fr.src=PHYS_SRC+(id==='phys'?'':'?mode=parks'); if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; } }
   else if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
