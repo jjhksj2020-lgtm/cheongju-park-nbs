@@ -1110,7 +1110,7 @@ function legend(){
   const el=document.getElementById('legend'); let h='';
   if (S.topic==='judge'){
     h='<h4>판별 결과 '+P.length+'곳</h4>'+['conf','cand','check','done','gone'].map(k=>`<div class="row"><span class="sw" style="background:var(--${k})"></span>${STATUS_L[k]} (${P.filter(p=>statusGroup(p.status)===k).length})</div>`).join('');
-    h+=`<label class="row lg-pt"><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}><span class="dot" style="background:#fff;border-color:#1e1e1e"></span>흰 점: 그 밖의 미집행 공원 (${D.city.filter(c=>!c.site).length})</label>`;
+    h+=`<label class="row lg-pt"><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}><span class="dot" style="background:#fff;border-color:#1e1e1e"></span>그 밖의 미집행 공원 (${D.city.filter(c=>!c.site).length})</label>`;
   } else if (S.topic==='prio'){
     h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위 제외 — 재확인·폐지 (${heldP.length})</div>`;
   } else if (S.topic==='tune'){
@@ -1302,7 +1302,7 @@ const pData2 = `${head('02','데이터','수집 자료 10종')}
 const nVal = CS.notice_matched;
 const xDone = XP.filter(p=>grp(p.status)==='done').length, xChk = XP.filter(p=>grp(p.status)==='check').length;
 const pJudge = `${head('03','판별','장기미집행 공원 판별 결과')}
-${dash('judge','대시보드','흰 점은 판별 대상이 아닌 그 밖의 미집행 공원입니다 · 공원을 누르면 판별 근거가 나옵니다')}`;
+${dash('judge','대시보드','공원을 누르면 판별 근거가 나옵니다')}`;
 const pJudge2 = `${head('03','판별','판별 기준')}
 ${why('재판별의 필요성','공고 목록만 활용하면 <b>이미 사업이 시행되었거나</b>, <b>결정 후 10년이 경과하지 않았거나</b>, <b>공원 결정이 폐지된 곳</b>이 포함되어도 구분할 수 없습니다. 반대로 <b>공고에 포함되지 않은 장기미집행 공원</b>은 누락됩니다. 따라서 청주시 전체 공원시설을 대상으로 법령 요건에 따라 직접 판별하고, 공고 목록은 검증 기준(정답지)으로 활용하였습니다.',['국토계획법 제48조 (20년 실효)','시행령 제42조 (10년 = 장기미집행)','공원녹지법 제17조 (조성계획 10년)'])}
 ${sec(2,'판별 요건 4가지',`<div class="pz-flow" style="--cols:4">
@@ -1421,7 +1421,7 @@ ${sec(2,'향후 과제 — 데이터 분석만으로 해결할 수 없는 사항
 const sn = items => `<div class="pz-srcnote"><b>자료</b>${items.map(([w,s])=>`<span><em>${w}</em>${s}</span>`).join('')}</div>`;
 const SN = {
  intro: sn([[`공원시설 ${CS.n_polygons} · 미집행 ${CS.unexecuted}`,'V-World 공원 경계 · 연속지적 지목'],['시 공고 40개','청주시 공고 제2026-2004호 · 토지이음 고시'],[`공고 밖 ${xRank}개`,'토지대장·이용상황·고시로 재확인'],['지도 점','공원 경계 중심']]),
- judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['흰 점(그 밖의 미집행 공원)','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 결과 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
+ judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['그 밖의 미집행 공원','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 결과 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
  'judge-why': sn([['C1','V-World'],['C2','도시공원 표준데이터 · V-World 고시연도'],['C3','연속지적 지목 · 토지대장(공고 밖) · 토지이음 실시계획인가'],['C4','공고 실효년도 · 토지이음 조성계획'],['법령','국토계획법 제48조 · 시행령 제42조 · 공원녹지법 제17조']]),
  'judge-result': sn([[`미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}`,'V-World 경계 + 연속지적 지목 + 표준데이터'],[`재현 ${pc(CS.recall_unexec)} · ${pc(CS.recall_L)}`,'정답지 = 청주시 공고 제2026-2004호'],['재확인·폐지 근거','토지이음 고시 (2019·2024 실시계획인가, 제2026-236호 폐지)'],['공고 밖 재확인','V-World 토지소유정보(지목) · 토지특성(이용상황) · 토지이음 고시']]),
  phys: sn([['배경·바닥','국토지리정보원 수치지도(도로·보도·밭) + 조성안 구역'],['건물','GIS건물통합정보 (V-World, 2026-11-09)'],['기상','청주 EPW TMYx 2011–2025'],['계산','SOLWEIG · PALM-4U · ISO 13790']]),
