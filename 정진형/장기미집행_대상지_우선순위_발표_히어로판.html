@@ -1770,20 +1770,23 @@ function goSec(id,smooth){
   window.scrollTo({top:Math.max(0,Math.round(y)),behavior:smooth?'smooth':'instant'});
   history.replaceState(null,'','#'+id);
 }
-// 스크롤로 내릴 때도: 멈춘 곳이 절 머리 근처면 위 메뉴의 회색 선에 맞춰 살짝 붙임
+// 휠 스크롤: 첫 화면에서 한 번 내리면 '목적' 자리로 바로, 내려가다 '데이터' 제목이 회색 선에 닿으면 거기서 한 번 멈춤
 (function(){
-  let busy=false, t=0;
+  let lock=0;
   const target=id=>{ const sec=$(id); if(!sec) return null; const head=sec.querySelector('.sx-sechead')||sec;
     const r=head.getBoundingClientRect(); const ty=new DOMMatrixReadOnly(getComputedStyle(head).transform).m42*(r.width/(head.offsetWidth||r.width));
     return Math.round(window.scrollY+r.top-ty-$('sxNav').getBoundingClientRect().height); };
-  const snap=()=>{
-    if(busy || (typeof inDeck!=='undefined' && inDeck) || document.querySelector('.sx-load.on')) return;
-    const y=window.scrollY, lim=innerHeight*0.45;
-    let best=null; for(const id of ['why','data']){ const ty=target(id); if(ty==null) continue; const d=ty-y; if(Math.abs(d)>3 && Math.abs(d)<lim && (best==null||Math.abs(d)<Math.abs(best-y))) best=ty; }
-    if(best==null) return; busy=true; window.scrollTo({top:Math.max(0,best),behavior:'smooth'}); setTimeout(()=>busy=false,700);
-  };
-  if('onscrollend' in window) window.addEventListener('scrollend',snap);
-  else window.addEventListener('scroll',()=>{ clearTimeout(t); t=setTimeout(snap,160); },{passive:true});
+  window.addEventListener('wheel',e=>{
+    if((typeof inDeck!=='undefined' && inDeck) || e.ctrlKey || document.querySelector('.sx-load.on') || (e.target.closest && e.target.closest('#pzHome'))) return;
+    if(Date.now()<lock){ e.preventDefault(); return; }
+    const dy=e.deltaY*(e.deltaMode===1?40:e.deltaMode===2?innerHeight:1); if(!dy) return;
+    const y=window.scrollY, w=target('why'), d=target('data'); if(w==null||d==null) return;
+    let to=null;
+    if(dy>0){ if(y<w-2) to=w; else if(y<d-2 && y+dy>d-2) to=d; }
+    else { if(y<=w+2 && y>2) to=0; else if(y>d+2 && y+dy<d+2) to=d; else if(y>w+2 && y+dy<w+2) to=w; }
+    if(to==null) return;
+    e.preventDefault(); lock=Date.now()+850; window.scrollTo({top:Math.max(0,to),behavior:'smooth'});
+  },{passive:false});
 })();
 // 공원 지도: 한 곳씩 반짝이며 이름 표시
 (function(){ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
