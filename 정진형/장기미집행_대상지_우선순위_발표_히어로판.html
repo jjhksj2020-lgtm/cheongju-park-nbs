@@ -1374,7 +1374,7 @@ const guPath = GUR.map(r=>'M'+r.map(c=>GX(c[0]).toFixed(1)+','+GY(c[1]).toFixed(
 const dot = (x,y,r,f,s) => `<circle cx="${GX(x).toFixed(1)}" cy="${GY(y).toFixed(1)}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="1"`:''}/>`;
 const COLS = {conf:'#c4623a',cand:'#7a3e9d',check:'#d08a1e',gone:'#b0aca2',done:'#5f8a6e', g1:'#4f2a0a',g2:'#b06a1e',g3:'#e9c98a', keep:'#3a7d5c',build:'#f06a1f',mix:'#2b6cb0'};
 function layerSVG(k){
-  // 단계별 그림: 01 자료 카드 10장 · 02 공원시설 전체(회색 점) · 03 판별 결과(색) · 04 순위 막대 · 05 처방 비율 고리
+  // 단계별 그림: 01 자료 카드 10장 · 02 공원시설 전체(회색 점) · 03 판별 결과(색) · 04 순위 막대 · 05 처방 점 격자
   const map = (fill,stroke,w,dash) => `<path d="${guPath}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash||''}"/>`;
   let g='';
   if(k===0){   // 공공 데이터 10종: 출처별 자료 카드
@@ -1389,12 +1389,11 @@ function layerSVG(k){
     const top=ranked.slice(0,11), mx=top[0].score;
     g = top.map((p,n)=>`<text x="34" y="${42+n*22}" font-size="11" font-weight="700" text-anchor="end" fill="#a39b91">${n+1}</text><rect x="42" y="${32+n*22}" width="${(220*p.score/mx).toFixed(1)}" height="13" rx="4" fill="${COLS[{'상':'g1','중':'g2','하':'g3'}[p.grade]]}"/>`).join('');
   }
-  if(k===4){   // 처방: 보전·조성·복합 비율 고리 + 가운데 나무
-    const T=[['보전우선형','keep'],['조성우선형','build'],['복합형','mix']].map(([t,c])=>[ofType(t).length,COLS[c]]), tot=T.reduce((a,b)=>a+b[0],0);
-    let a0=-Math.PI/2; const R=100, r=62, arc=(a,b)=>{const L=b-a>Math.PI?1:0, P=(rr,t)=>`${(150+rr*Math.cos(t)).toFixed(1)},${(150+rr*Math.sin(t)).toFixed(1)}`;
-      return `M${P(R,a)}A${R},${R} 0 ${L} 1 ${P(R,b)}L${P(r,b)}A${r},${r} 0 ${L} 0 ${P(r,a)}Z`;};
-    g = T.map(([n,c])=>{const a1=a0+2*Math.PI*n/tot; const d=arc(a0+.03,a1-.03); a0=a1; return `<path d="${d}" fill="${c}"/>`;}).join('')+
-        `<path d="M150 112 L178 150 L164 150 L184 176 L116 176 L136 150 L122 150 Z" fill="#3a7d5c" opacity=".9"/><rect x="145" y="176" width="10" height="16" rx="2" fill="#8a6a4a"/>`;
+  if(k===4){   // 처방: 점 격자 (공원 1곳 = 칸 1개, 색 = 보전·조성·복합)
+    const cells=[];
+    [['보전우선형','keep'],['조성우선형','build'],['복합형','mix']].forEach(([t,c])=>{ for(let n=0;n<ofType(t).length;n++) cells.push(COLS[c]); });
+    const cols=8, rows=Math.ceil(cells.length/cols), sz=28, gp=6, x0=(300-(cols*sz+(cols-1)*gp))/2, y0=(300-(rows*sz+(rows-1)*gp))/2;
+    g = cells.map((c,n)=>`<rect x="${x0+(n%cols)*(sz+gp)}" y="${y0+Math.floor(n/cols)*(sz+gp)}" width="${sz}" height="${sz}" rx="6" fill="${c}"/>`).join('');
   }
   return `<svg viewBox="0 0 300 300" aria-hidden="true">${g}</svg>`;
 }
