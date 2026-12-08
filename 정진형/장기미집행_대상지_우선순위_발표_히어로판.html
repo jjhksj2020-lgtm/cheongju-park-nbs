@@ -724,10 +724,15 @@ body.deck-open{overflow:hidden}
 </style>
 <style>
 /* 층 펼침 속도: 조금 느리게, 층마다 순서대로 */
-.sx-vis.slow .sx-layer{transition:transform 1.5s cubic-bezier(.45,0,.2,1) calc((4 - var(--i)) * .07s),box-shadow .8s}
-.sx-vis.slow.open .sx-layer{transition-delay:calc(var(--i) * .07s)}
-.sx-vis.slow .sx-stack{transition:transform 1.5s cubic-bezier(.45,0,.2,1)}
-.sx-vis.slow.open .sx-tag{transition-delay:calc(var(--i) * .09s + .7s)}
+/* 새로고침 때 카드가 천천히 쌓임 */
+.sx-loaded .sx-layer{animation-duration:1.6s;animation-delay:calc(var(--i) * .3s + .3s)}
+/* 마우스를 올리면 01부터 차례로 반짝임 */
+.sx-layer::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(242,105,30,.07);box-shadow:0 0 0 2px var(--sx-or),0 0 30px rgba(242,105,30,.55)}
+.sx-vis.blink .sx-layer::after{animation:sxblink .75s ease-out calc(var(--i) * .2s)}
+.sx-vis.blink .sx-tag{animation:sxtagblink .75s ease-out calc(var(--i) * .2s)}
+@keyframes sxblink{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+@keyframes sxtagblink{0%,100%{outline:2px solid rgba(242,105,30,0)}35%{outline:2px solid rgba(242,105,30,.9)}}
+@media (prefers-reduced-motion:reduce){.sx-vis.blink .sx-layer::after,.sx-vis.blink .sx-tag{animation:none}}
 .sx-tag{max-width:none}
 @media (max-height:800px){
   .sx-dtop{padding:7px 28px}.sx-chb{padding:5px 14px}
@@ -1566,14 +1571,14 @@ function placeTags(){
 }
 let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
 new MutationObserver(()=>trackTags(1300)).observe(vis,{attributes:true,attributeFilter:['class']});
-window.addEventListener('resize',()=>trackTags(200)); trackTags(2500);
+window.addEventListener('resize',()=>trackTags(200)); trackTags(3500);
 vis.addEventListener('mouseenter',()=>vis.classList.add('open'));
 vis.addEventListener('mouseleave',()=>vis.classList.remove('open'));
 vis.addEventListener('click',()=>vis.classList.toggle('open'));
 vis.addEventListener('focus',()=>vis.classList.add('open')); vis.addEventListener('blur',()=>vis.classList.remove('open'));
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
-setTimeout(()=>{ if(!vis.matches(':hover')) { vis.classList.add('slow','open'); setTimeout(()=>{ if(!vis.matches(':hover')) vis.classList.remove('open'); setTimeout(()=>vis.classList.remove('slow'),1800); },3400); } },1500);
-vis.addEventListener('mouseenter',()=>vis.classList.remove('slow'));
+setTimeout(()=>{ if(!vis.matches(':hover')) { vis.classList.add('open'); setTimeout(()=>{ if(!vis.matches(':hover')) vis.classList.remove('open'); },2600); } },3300);
+let blinkT=0; vis.addEventListener('mouseenter',()=>{ vis.classList.remove('blink'); void vis.offsetWidth; vis.classList.add('blink'); clearTimeout(blinkT); blinkT=setTimeout(()=>vis.classList.remove('blink'),1700); });
 
 
 // 위 메뉴·Learn more: 절 머리의 얇은 선이 메뉴 바로 아래에 오도록 이동
