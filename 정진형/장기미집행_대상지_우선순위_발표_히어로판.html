@@ -780,13 +780,15 @@ body.deck-open{overflow:hidden}
 .sx-load .gb i:nth-child(2){animation-delay:.2s}.sx-load .gb i:nth-child(3){animation-delay:.4s}
 .sx-load small{font-size:13px;font-weight:600;color:var(--sx-mut);letter-spacing:.02em}
 @keyframes sxGb{0%,50%,100%{transform:translateX(0) scale(1)}25%{transform:translateX(15px) scale(1.2)}75%{transform:translateX(-15px) scale(1.2)}}
-/* Get ready 끝: 원 3개가 하나로 합쳐짐 → 합친 원이 지도의 청주 위치로 날아가 그 자리에서 지도가 원으로 열림 */
+/* Get ready 끝: 원 3개가 제자리에서 하나로 합쳐짐 → 합친 원이 커지며 그 안으로 판별 화면이 열림(주황 테두리가 앞서 퍼짐) */
 .sx-load small{transition:opacity .3s}
 .sx-load.merge small{opacity:0}
 .sx-load.merge .gb i{animation:none;transition:transform .5s cubic-bezier(.5,0,.2,1)}
-.sx-load.fly{background:rgba(250,248,245,0);backdrop-filter:none;transition:background .5s ease,opacity .3s}
-.sx-load .gb{transition:transform .5s cubic-bezier(.55,0,.25,1),opacity .35s ease}
-.sx-fromload .sx-mapin.sx-rev .pz-slot #app .mapbox{animation-delay:.4s}
+.sx-load .grow{position:fixed;inset:0;background:var(--sx-or);clip-path:circle(0 at var(--lx,50%) var(--ly,50%));pointer-events:none}
+.sx-load .grow.go{transition:clip-path 1s cubic-bezier(.65,0,.25,1);clip-path:circle(calc(var(--lr,150%) + 14px) at var(--lx,50%) var(--ly,50%))}
+.sx-fromload .sx-deck{z-index:10000;animation:sxdeckrev 1s cubic-bezier(.65,0,.25,1) both}
+@keyframes sxdeckrev{from{clip-path:circle(0 at var(--lx,50%) var(--ly,50%))}to{clip-path:circle(var(--lr,150%) at var(--lx,50%) var(--ly,50%))}}
+.sx-norev.sx-mapin .pz-slot #app .mapbox{animation:none!important;clip-path:none!important}
 @media (prefers-reduced-motion:reduce){.sx-load .gb i{animation:none}}
 .sx-end{align-items:center}
 </style>
@@ -1664,7 +1666,7 @@ function placeApp(id){
   slot.appendChild(app); app.hidden=false;
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   // 지도 등장 애니메이션: 청주 시내에서 둥근 창이 퍼지며 드러남
-  const pg=$('pg-'+id); pg.classList.remove('sx-mapin','sx-rev'); void pg.offsetWidth; pg.classList.add('sx-mapin');
+  const pg=$('pg-'+id); pg.classList.remove('sx-mapin','sx-rev','sx-norev'); void pg.offsetWidth; pg.classList.add('sx-mapin');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); }));
   setTimeout(()=>{ if(window.__revealMap) window.__revealMap(pg); else { pg.classList.add('sx-rev'); if(window.__fitMap) window.__fitMap(false); } },300);
 }
@@ -1690,32 +1692,29 @@ function closeDeck(target){
   if(target && $(target)) $(target).scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo(0,homeY);
 }
 const sxLoad=document.createElement('div'); sxLoad.className='sx-load'; sxLoad.setAttribute('role','status');
-sxLoad.innerHTML='<svg width="0" height="0" style="position:absolute"><defs><filter id="sxGooey"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="gooey"/><feBlend in="SourceGraphic" in2="gooey"/></filter></defs></svg><div class="gb"><i></i><i></i><i></i></div><small>결과를 불러오는 중</small>';
+sxLoad.innerHTML='<svg width="0" height="0" style="position:absolute"><defs><filter id="sxGooey"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="gooey"/><feBlend in="SourceGraphic" in2="gooey"/></filter></defs></svg><div class="grow"></div><div class="gb"><i></i><i></i><i></i></div><small>결과를 불러오는 중</small>';
 document.body.appendChild(sxLoad);
 const sxGb=sxLoad.querySelector('.gb'), sxDots=[...sxGb.children];
-function sxLoadReset(){ sxLoad.classList.remove('on'); setTimeout(()=>{ sxLoad.classList.remove('merge','fly'); sxGb.style.transform=''; sxGb.style.opacity=''; sxDots.forEach(d=>{ d.style.transform=''; }); },350); }
+const sxGrow=sxLoad.querySelector('.grow');
+function sxLoadReset(){ sxLoad.style.transition='none'; sxLoad.classList.remove('on','merge'); sxGrow.classList.remove('go'); sxDots.forEach(d=>{ d.style.transform=''; }); void sxLoad.offsetWidth; sxLoad.style.transition=''; }
 document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{
   if(sxLoad.classList.contains('on')) return; sxLoad.classList.add('on');
-  if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){ setTimeout(()=>{ openDeck(0); setTimeout(sxLoadReset,150); },1300); return; }
+  if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){ setTimeout(()=>{ openDeck(0); setTimeout(()=>sxLoad.classList.remove('on'),150); },1300); return; }
   // 1) 1초 출렁인 뒤 2) 세 원이 가운데로 모여 하나로 합쳐짐
   setTimeout(()=>{
     sxDots.forEach(d=>{ d.style.transform=getComputedStyle(d).transform; });
     sxLoad.classList.add('merge'); void sxGb.offsetWidth;
     sxDots.forEach((d,k)=>{ d.style.transform=`translateX(${(1-k)*24}px) scale(1.6)`; });
   },1000);
-  // 3) 판별 지도 장을 뒤에서 열고, 합친 원을 지도 속 청주 위치로 보냄 → 그 자리에서 지도가 원으로 열림
+  // 3) 합친 원이 화면 가득 커지고, 그 원 안으로 판별 화면이 열림
   setTimeout(()=>{
+    const g=sxGb.getBoundingClientRect(), cx=g.left+g.width/2, cy=g.top+g.height/2;
+    const R=Math.ceil(Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy)))+4;
+    [deckEl,sxGrow].forEach(el=>{ el.style.setProperty('--lx',cx+'px'); el.style.setProperty('--ly',cy+'px'); el.style.setProperty('--lr',R+'px'); });
+    sxGrow.style.clipPath=`circle(16px at ${cx}px ${cy}px)`; void sxGrow.offsetWidth; sxGrow.style.clipPath=''; sxGrow.classList.add('go'); sxGb.style.visibility='hidden';
     document.body.classList.add('sx-fromload'); openDeck(0);
-    setTimeout(()=>{
-      const mb=document.querySelector('.pz-page.on #app .mapbox'); const g=sxGb.getBoundingClientRect();
-      let tx=0, ty=0;
-      if(mb){ const r=mb.getBoundingClientRect(); const rx=parseFloat(mb.style.getPropertyValue('--rx')), ry=parseFloat(mb.style.getPropertyValue('--ry'));
-        tx=r.left+(isNaN(rx)?r.width/2:rx)-(g.left+g.width/2); ty=r.top+(isNaN(ry)?r.height/2:ry)-(g.top+g.height/2); }
-      sxLoad.classList.add('fly'); sxGb.style.transform=`translate(${tx}px,${ty}px)`;
-      setTimeout(()=>{ sxGb.style.opacity='0'; sxGb.style.transform=`translate(${tx}px,${ty}px) scale(2.2)`; },450);
-      setTimeout(sxLoadReset,900);
-      setTimeout(()=>document.body.classList.remove('sx-fromload'),2600);
-    },340);
+    const pgOn=document.querySelector('#pzMain .pz-page.on'); if(pgOn) pgOn.classList.add('sx-norev');
+    setTimeout(()=>{ deckEl.classList.remove('in'); document.body.classList.remove('sx-fromload'); sxLoadReset(); sxGb.style.visibility=''; },1050);
   },1550);
 });
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>closeDeck());
