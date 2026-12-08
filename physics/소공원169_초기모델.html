@@ -500,7 +500,7 @@ function setWhen(q){ const m=q.match(/ · (하절기 대표일[^·]*)/);
   $("#q").textContent=m?q.replace(m[0],"").trim():q;
   const w=m?m[1].trim():(S.theme==="load"?"연간 합계 (시간별 계산)":S.theme==="carbon"?"식재 18년 후 연간":"");
   if(S.view==="photo"&&S.theme!=="parks"){$("#when").innerHTML="";return;}
-  $("#when").innerHTML=w?SUN+"<span class=\"wk\">분석 시점</span><span>"+w+"</span>":""; }
+  $("#when").innerHTML=w?"<span class=\"wk\">분석 시점</span><span>"+w+"</span>":""; }
 
 function render(){
   document.querySelectorAll("#theme button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===S.theme));
