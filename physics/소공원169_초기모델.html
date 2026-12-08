@@ -47,6 +47,14 @@ h1{font-size:21px;margin:0}
 @media (prefers-color-scheme: dark){.bdg b{color:#7cc36c}}
 .mleg{position:absolute;left:10px;bottom:10px;z-index:2;background:rgba(255,255,255,.92);color:#18201c;border-radius:8px;padding:7px 10px 6px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.18);pointer-events:none}
 .mleg:empty{display:none}
+/* 확장 추정 범례: 히어로판 판별·우선순위 지도 범례와 같은 모양 */
+#pkleg.mleg{left:12px;bottom:12px;background:rgba(255,255,255,.94);color:#1c1a17;border:1px solid #e7e5df;border-radius:10px;padding:11px 13px;font-size:14px;max-width:330px;box-shadow:0 1px 2px rgba(26,34,48,.04),0 2px 8px rgba(26,34,48,.04);backdrop-filter:blur(6px)}
+#pkleg h4{margin:0 0 6px;font-size:14.5px;font-weight:700}
+#pkleg .ramp{height:12px;border-radius:3px;margin:4px 0 2px}
+#pkleg .ramp-l{display:flex;justify-content:space-between;color:#6b7380;font-size:13px}
+#pkleg .row{display:flex;align-items:center;gap:8px;margin:3px 0}
+#pkleg .dot{width:11px;height:11px;border-radius:50%;flex:none}
+#pkleg .nt{color:#6b7380;margin-top:4px}
 .map img.r3d{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:block}
 .mleg b{display:block;font-size:12.5px;margin-bottom:3px}
 .mleg .bar{height:10px;width:200px;border-radius:3px}
@@ -503,10 +511,10 @@ function pkRender(){
       onHover:i=>{const t=$("#pktip"), o=i.object&&(i.object.properties||i.object); if(!o||!o.n){t.style.display="none";return;}
         const m=pkMain(o); t.style.display="block"; t.style.left=(i.x+12)+"px"; t.style.top=(i.y+12)+"px"; t.textContent=o.n+" · "+(m?f1(m.d)+" ℃":o.st);},
       getCursor:({isHovering})=>isHovering?"pointer":"grab"});
-    $("#pkleg").innerHTML=`<b>공원 내부 평균복사온도 변화 (℃, 기본안)</b><div class="bar" style="background:linear-gradient(90deg,${PKSEQ.join(",")})"></div>
-      <div class="ticks"><span>0</span><span>−5</span><span>−10</span><span>−15</span><span>−20</span></div>
-      <div style="margin-top:5px;line-height:1.6"><span class="sw" style="background:#2370cd;opacity:.45;border-radius:50%"></span>흐린 원: 과대 추정 가능(폭 20m 미만 등)<br>
-      <span class="sw" style="background:#aab0ac;border-radius:50%"></span>추정 제외(10ha 초과·유형 보류)<br>원 크기: 공원 면적</div>`;
+    $("#pkleg").innerHTML=`<h4>공원 내부 평균복사온도 변화 (℃, 기본안)</h4><div class="ramp" style="background:linear-gradient(90deg,${PKSEQ.join(",")})"></div>
+      <div class="ramp-l"><span>0</span><span>−5</span><span>−10</span><span>−15</span><span>−20</span></div>
+      <div style="margin-top:6px"><div class="row"><i class="dot" style="background:#2370cd;opacity:.45"></i>흐린 원: 과대 추정 가능(폭 20m 미만 등)</div>
+      <div class="row"><i class="dot" style="background:#aab0ac"></i>추정 제외(10ha 초과·유형 보류)</div></div><div class="nt">원 크기: 공원 면적</div>`;
     $("#pknote").innerHTML=`<div class="lh">계산식</div><div class="li">${PK.meta.formula.replace("dTmrt14","ΔTmrt(14:00, 공원 내부 평균)").replace("canopy","수관 피복률")} · 상한 ${PK.meta.cap_dTmrt14} ℃</div>
       <div class="lh">참고</div><ul>
       <li>근거: 소공원169·어린이공원144 SOLWEIG 계산(하절기 14:00) 비교 8쌍, 결정계수 0.976, 최대 오차 2.0 ℃. 한 공원으로 맞춰 다른 공원을 예측했을 때 최대 오차는 4.1 ℃입니다.</li>

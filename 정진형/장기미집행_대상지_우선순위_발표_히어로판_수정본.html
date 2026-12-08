@@ -1896,8 +1896,9 @@ document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{
   // 3) 합친 원이 화면 가득 커지고, 그 원 안으로 판별 화면이 열림
   setTimeout(()=>{
     // 화면 비율 맞춤(zoom) 아래에서는 화면 좌표를 페이지 좌표로 바꿔야 원이 주황 원 자리에서 시작함
-    const zz=parseFloat(document.documentElement.style.zoom)||1, vw=innerWidth/zz, vh=innerHeight/zz;
-    const g=sxGb.getBoundingClientRect(), cx=(g.left+g.width/2)/zz, cy=(g.top+g.height/2)/zz;
+    // (브라우저마다 zoom 아래 화면 좌표 계산이 달라서) 화면 좌표 대신 로딩 화면 안의 배치 위치로 계산 → 어느 화면에서나 같음
+    const vw=sxLoad.clientWidth, vh=sxLoad.clientHeight;
+    const cx=sxGb.offsetLeft+sxGb.offsetWidth/2, cy=sxGb.offsetTop+sxGb.offsetHeight/2;
     const R=Math.ceil(Math.hypot(Math.max(cx,vw-cx),Math.max(cy,vh-cy)))+4;
     [deckEl,sxGrow].forEach(el=>{ el.style.setProperty('--lx',cx+'px'); el.style.setProperty('--ly',cy+'px'); el.style.setProperty('--lr',R+'px'); });
     sxGrow.style.clipPath=`circle(16px at ${cx}px ${cy}px)`; void sxGrow.offsetWidth; sxGrow.style.clipPath=''; sxGrow.classList.add('go'); sxGb.style.visibility='hidden';
