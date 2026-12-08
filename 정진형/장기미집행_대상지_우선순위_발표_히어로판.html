@@ -1148,7 +1148,7 @@ const extra=XP;
 const pIntro = `<div class="pz-hero"><div class="pz-cmap">${cityMap()}</div><div class="pz-hero-r">
   <div class="pz-eyebrow" style="--tc:var(--pz-ink2)">2040 청주시 공원녹지기본계획 · 교수님 피드백(2026-12-01) 반영</div>
   <h1 class="pz-h1">어느 땅이 정말<br>장기미집행 공원이고,<br>어디부터 지켜야 하는가</h1>
-  <p class="pz-lead">공원으로 지정만 되고 만들지 못한 땅은 <b>결정 후 20년이 지나면 공원 지정이 사라집니다(실효)</b>. 청주시는 이런 공원 40곳을 공고했지만, 실제로 어떤 땅이 미집행인지, 기후변화 대응과 환경 개선 면에서 <b>어디가 더 급한지</b>는 데이터로 따로 확인해야 합니다. 이 작업은 <b>공공 데이터를 한 줄기로 모아(파이프라인)</b>, <b>법령 조건으로 대상지를 골라내고(판별)</b>, <b>환경·기후 지표로 순서를 정하는 것(우선순위)</b>입니다.</p>
+  <p class="pz-lead">공원으로 지정 후 조성되지 못한 땅은 <b>결정 후 20년이 지나면 공원 지정이 사라집니다(실효)</b>. 청주시는 이런 공원 40곳을 공고했지만, 실제로 어떤 땅이 미집행인지, 기후변화 대응과 환경 개선 면에서 <b>어디가 더 급한지</b>는 데이터로 따로 확인해야 합니다. 이 작업은 <b>공공 데이터를 한 줄기로 모아(파이프라인)</b>, <b>법령 조건으로 대상지를 골라내고(판별)</b>, <b>환경·기후 지표로 순서를 정하는 것(우선순위)</b>입니다.</p>
 </div></div>
 <div class="pz-kpis" style="--cols:4">
   ${kpi('청주 공원시설',CS.n_polygons,'개','V-World 도시계획시설(공원) 경계')}
@@ -1399,7 +1399,7 @@ const NAV = [['why','목적'],['data','데이터']];   // 첫 화면 위 메뉴:
 const pHero = `<section class="sx-hero" id="top">
   <div class="sx-hero-l">
     <h1 class="sx-h1">어느 땅이 정말<br>장기미집행 공원이고,<br><em>어디부터</em> 지켜야 하는가</h1>
-    <p class="sx-lead">공원으로 지정만 되고 만들지 못한 땅은 결정 후 20년이 지나면 공원 지정이 사라집니다. 공공 데이터로 대상지를 다시 판별하고, 필요성과 예산을 한 점수로 순서를 정했습니다.</p>
+    <p class="sx-lead">공원으로 지정 후 조성되지 못한 땅은 결정 후 20년이 지나면 공원 지정이 사라집니다. 공공 데이터로 대상지를 다시 판별하고, 필요성과 예산을 한 점수로 순서를 정했습니다.</p>
     <div class="sx-cta"><button class="sx-btn or" type="button" data-start>Get ready ${ico.arrow}</button><a class="sx-btn wh" href="#why">Learn more ${ico.down}</a></div>
     <div class="sx-stats">
       <div>${ico.pin}<p><b>${CS.n_polygons}개</b><span>청주 공원시설</span></p></div>
@@ -1547,6 +1547,34 @@ q.addEventListener('change',()=>{ if(P.some(p=>p.name===q.value)) searchGo(); })
 
 // 처음 주소: #판별 등 덱 장이면 바로 열기
 const h0=location.hash.slice(1); const k0=PAGES.findIndex(p=>p[0]===h0); if(k0>=0) openDeck(k0);
+})();
+</script>
+<script>
+// 문장마다 줄 바꿈: 한글 뒤 마침표·물음표·느낌표(+닫는 따옴표·괄호) 다음에 다음 문장이 이어지면 <br>을 넣음.
+// 화면이 다시 그려져도(지도 카드·팝업 등) 자동으로 적용. 이미 나눈 글은 다시 건드리지 않음.
+(function(){
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE|CODE|PRE|svg|text|tspan)$/;
+  const END = /([가-힣][.?!]["'”’)\]]*)[ \t\u00a0]+(?=\S)/g;     // 한글 + 문장부호 + 공백 + 다음 글자
+  const HEAD = /^([.?!]["'”’)\]]*)[ \t\u00a0]+(?=\S)/;             // <b>…</b>. 다음 문장 처럼 앞 요소가 한글로 끝난 경우
+  function prevEndsHangul(n){ const p=n.previousSibling; const t=p&&p.textContent; return !!t && /[가-힣)]$/.test(t.trim()); }
+  function fix(tn){
+    let s=tn.nodeValue; if(!s || s.indexOf('.')<0 && s.indexOf('?')<0 && s.indexOf('!')<0) return;
+    for(let el=tn.parentNode; el && el.nodeType===1; el=el.parentNode){ if(SKIP.test(el.nodeName) || el.isContentEditable) return; }
+    const parts=[]; let last=0, m;
+    const h=HEAD.exec(s); if(h && prevEndsHangul(tn)){ parts.push(h[1]); last=h[0].length; }
+    END.lastIndex=last;
+    while((m=END.exec(s))){ parts.push(s.slice(last,m.index)+m[1]); last=m.index+m[0].length; }
+    if(!parts.length) return;
+    parts.push(s.slice(last));
+    const f=document.createDocumentFragment();
+    parts.forEach((t,i)=>{ if(i) f.appendChild(document.createElement('br')); if(t) f.appendChild(document.createTextNode(t)); });
+    tn.parentNode.replaceChild(f,tn);
+  }
+  function run(root){ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const a=[]; while(w.nextNode()) a.push(w.currentNode); a.forEach(fix); }
+  let busy=false;
+  function go(){ if(busy) return; busy=true; run(document.body); busy=false; }
+  go();
+  new MutationObserver(()=>{ if(!busy) requestAnimationFrame(go); }).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
 </body></html>

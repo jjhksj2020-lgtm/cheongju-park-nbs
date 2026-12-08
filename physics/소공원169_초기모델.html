@@ -207,5 +207,33 @@ $("#theme").onclick=e=>{const b=e.target.closest("button");if(b){S.theme=b.datas
 render();
 if (window !== window.top) { const m = $(".more"); if (m) m.remove(); document.body.classList.add("embed"); }   // 다른 화면(발표 히어로판) 안에 창으로 들어가면: 상세 보기 링크(같이 안 올라감)·제목(바깥 화면에 있음) 숨기고 지도 높이 줄임
 </script>
+<script>
+// 문장마다 줄 바꿈: 한글 뒤 마침표·물음표·느낌표(+닫는 따옴표·괄호) 다음에 다음 문장이 이어지면 <br>을 넣음.
+// 화면이 다시 그려져도(지도 카드·팝업 등) 자동으로 적용. 이미 나눈 글은 다시 건드리지 않음.
+(function(){
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE|CODE|PRE|svg|text|tspan)$/;
+  const END = /([가-힣][.?!]["'”’)\]]*)[ \t\u00a0]+(?=\S)/g;     // 한글 + 문장부호 + 공백 + 다음 글자
+  const HEAD = /^([.?!]["'”’)\]]*)[ \t\u00a0]+(?=\S)/;             // <b>…</b>. 다음 문장 처럼 앞 요소가 한글로 끝난 경우
+  function prevEndsHangul(n){ const p=n.previousSibling; const t=p&&p.textContent; return !!t && /[가-힣)]$/.test(t.trim()); }
+  function fix(tn){
+    let s=tn.nodeValue; if(!s || s.indexOf('.')<0 && s.indexOf('?')<0 && s.indexOf('!')<0) return;
+    for(let el=tn.parentNode; el && el.nodeType===1; el=el.parentNode){ if(SKIP.test(el.nodeName) || el.isContentEditable) return; }
+    const parts=[]; let last=0, m;
+    const h=HEAD.exec(s); if(h && prevEndsHangul(tn)){ parts.push(h[1]); last=h[0].length; }
+    END.lastIndex=last;
+    while((m=END.exec(s))){ parts.push(s.slice(last,m.index)+m[1]); last=m.index+m[0].length; }
+    if(!parts.length) return;
+    parts.push(s.slice(last));
+    const f=document.createDocumentFragment();
+    parts.forEach((t,i)=>{ if(i) f.appendChild(document.createElement('br')); if(t) f.appendChild(document.createTextNode(t)); });
+    tn.parentNode.replaceChild(f,tn);
+  }
+  function run(root){ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const a=[]; while(w.nextNode()) a.push(w.currentNode); a.forEach(fix); }
+  let busy=false;
+  function go(){ if(busy) return; busy=true; run(document.body); busy=false; }
+  go();
+  new MutationObserver(()=>{ if(!busy) requestAnimationFrame(go); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
+</script>
 </body>
 </html>
