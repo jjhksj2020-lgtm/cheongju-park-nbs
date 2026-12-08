@@ -1495,6 +1495,7 @@ document.querySelectorAll('.pz-dlg').forEach(d=>{ d.querySelector('.pz-dlg-x').o
 const vis=$('sxVis');
 // 카드 연결: 각 카드의 점이 자기 층의 바깥 모서리(오른쪽 카드는 가장 오른쪽, 왼쪽 카드는 가장 왼쪽)에 닿게 위치 계산
 function placeTags(){
+  vis.style.translate=''; vis.style.scale='';
   const vr=vis.getBoundingClientRect(); if(!vr.width) return; const z=vr.width/vis.offsetWidth;
   vis.querySelectorAll('.sx-tag').forEach(tag=>{
     const i=+tag.style.getPropertyValue('--i'), right=tag.classList.contains('r');
@@ -1504,6 +1505,19 @@ function placeTags(){
     tag.style.top=(y-h/2)+'px';
     if(right){ tag.style.left=(x+43.5)+'px'; tag.style.right='auto'; } else { tag.style.right=(vis.offsetWidth-x+43.5)+'px'; tag.style.left='auto'; }
   });
+  // 화면이 좁아 오른쪽 카드가 잘리면 그림 전체를 왼쪽으로 당김. 왼쪽 글과 겹칠 만큼이면 조금 줄여서 맞춤
+  const cw=document.documentElement.clientWidth, lim=cw-16, vb=vis.getBoundingClientRect(), cx=vb.left+vb.width/2, cy=vb.top+vb.height/2;
+  const tg=[...vis.querySelectorAll('.sx-tag')].map(t=>({r:t.classList.contains('r'),b:t.getBoundingClientRect()}));
+  const lines=[]; document.querySelectorAll('.sx-hero-l .sx-h1, .sx-hero-l .sx-lead, .sx-hero-l .sx-cta').forEach(el=>{ const rg=document.createRange(); rg.selectNodeContents(el); [...rg.getClientRects()].forEach(q=>lines.push(q)); });
+  let K=1, SH=0;
+  for(let k=1;k>=0.78;k-=0.02){
+    const X=x=>cx+k*(x-cx), Y=y=>cy+k*(y-cy);
+    const need=Math.max(...tg.filter(o=>o.r).map(o=>X(o.b.right)))-lim;
+    let room=1e9; tg.filter(o=>!o.r).forEach(o=>{ const t=Y(o.b.top), bt=Y(o.b.bottom); lines.forEach(q=>{ if(q.bottom>t-6 && q.top<bt+6) room=Math.min(room, X(o.b.left)-(q.right+24)); }); });
+    K=k; SH=Math.max(0,need); if(need<=room) break;
+  }
+  if(K>0.999) K=1;
+  vis.style.translate=SH>0.5? `${-SH/z}px 0` : ''; vis.style.scale=K<1? String(K) : '';
 }
 let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
 new MutationObserver(()=>trackTags(1300)).observe(vis,{attributes:true,attributeFilter:['class']});
