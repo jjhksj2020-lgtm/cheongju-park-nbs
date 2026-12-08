@@ -118,27 +118,38 @@ $("#grid").innerHTML = SC.map((s,i)=>`<div class="card"><div class="hd"><div><h2
 SC.forEach((s,i)=>decks.push(new deck.Deck({parent:$("#m"+i), views:new deck.MapView({repeat:false}), viewState:VIEW["3d"], controller:false,
   style:{position:"absolute",left:0,top:0,width:"100%",height:"100%"}})));
 
-// 수관 모양: 느티나무형 — 위가 넓은 부채꼴(우산형), 잎은 위쪽에 몰림 (Oshio 외 2015, 근거정리 PALM 2절).
-// 잎 덩어리를 아래(좁게) → 위(넓게) 층으로 쌓음. 전체 크기는 반지름 1 안쪽 → 계산에 쓴 수관 지름·높이를 넘지 않음
+// 수관 모양: 실제 느티나무 사진 기준 — 옆으로 넓은 둥근 지붕(폭 > 높이), 겉면이 작은 잎 뭉치 수백 개로 울퉁불퉁 (Oshio 외 2015, 근거정리 PALM 2절).
+// 매끈한 공 몇 개 대신 작은 잎 뭉치 ~300개 + 점마다 명암(위·바깥은 밝은 연두, 아래·안쪽은 짙은 녹색). 크기는 반지름 1 안쪽 → 계산에 쓴 수관 지름·높이를 넘지 않음
 function rnd(s){return ()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;}}
 function crownMesh(seed){
-  const r=rnd(seed), P=[],N=[],I=[], a=9,b=12;
-  const blobs=[];                                // [x,y,z,반지름], z: -1(수관 아래) ~ 1(꼭대기)
-  const ring=(n,z,d,R)=>{const o=r()*6;for(let k=0;k<n;k++){const ang=o+k/n*2*Math.PI+(r()-.5)*.5;
-    blobs.push([Math.cos(ang)*d*(.9+r()*.15),Math.sin(ang)*d*(.9+r()*.15),z+(r()-.5)*.12,R*(.9+r()*.2)]);}};
-  ring(4,-.62,.18,.17);                          // 아래: 가지 사이 작은 잎 뭉치 (좁음)
-  ring(8,-.25,.38,.22);                          // 가운데
-  ring(11,.15,.58,.25);                          // 위: 가장 넓은 층
-  ring(9,.45,.45,.25);                           // 꼭대기 둘레
-  ring(5,.66,.20,.24);                           // 꼭대기
-  blobs.push([0,0,.2,.45]);                      // 속을 채우는 덩어리 (틈 사이로 하늘이 덜 보이게)
-  blobs.forEach(([cx,cy,cz,R])=>{const o=P.length/3, w1=r()*6, w2=r()*6;
-    for(let i=0;i<=a;i++){const th=i*Math.PI/a;for(let j=0;j<=b;j++){const ph=j*2*Math.PI/b;
+  const r=rnd(seed), P=[],N=[],C=[],I=[], a=5,b=7;
+  const L=[0,1,2,3].map(()=>[r()*6,r()*6,1+Math.floor(r()*3)]);           // 큰 덩어리(로브) 3~4개 → 실루엣이 사진처럼 불룩불룩
+  const lobe=(th,ph)=>1+0.09*L.reduce((t,[p1,p2,k])=>t+Math.sin(k*ph+p1)*Math.sin((k+1)*th+p2),0)/2;
+  const shell=(th,ph)=>{const z=Math.cos(th), rh=Math.sin(th);                 // 아래는 평평, 위는 둥근 지붕
+    const zz=z<-0.55?-0.55-(z+0.55)*0.25:z; const m=lobe(th,ph);
+    const w=1-0.28*((z-0.25)/1.25)**2;                                         // 위쪽 2/3에서 가장 넓고 아래로 갈수록 좁아짐 (기둥 모양 방지)
+    return [rh*Math.cos(ph)*m*w, rh*Math.sin(ph)*m*w, (zz*0.9+0.04)*m];};
+  const blobs=[];
+  for(let k=0;k<280;k++){const th=Math.acos(1-2*r()), ph=r()*2*Math.PI, q=shell(th,ph), f=0.84+r()*0.12;   // 겉면 잎 뭉치
+    blobs.push([q[0]*f,q[1]*f,q[2]*f,0.09+r()*0.06,1]);}
+  for(let k=0;k<18;k++){const th=Math.acos(1-2*r()), ph=r()*2*Math.PI, q=shell(th,ph), f=0.35+r()*0.3;   // 속 채우기 (짙게)
+    blobs.push([q[0]*f,q[1]*f,q[2]*f,0.28+r()*0.1,0]);}
+  blobs.forEach(([cx,cy,cz,R,out])=>{const o=P.length/3, w=r()*6, sh=0.88+r()*0.2, yel=r();
+    for(let i=0;i<=a;i++){const th=i*Math.PI/a;for(let j=0;j<=b;j++){const ph=j*2*Math.PI/b+w;
       const n=[Math.sin(th)*Math.cos(ph),Math.sin(th)*Math.sin(ph),Math.cos(th)];
-      const bump=1+0.14*Math.sin(3*ph+w1)*Math.sin(2*th+w2)+0.09*Math.sin(7*ph+w2)*Math.sin(5*th);  // 잎 뭉치 요철
-      P.push(0.9*(cx+n[0]*R*bump),0.9*(cy+n[1]*R*bump),0.9*(cz+n[2]*R*bump)); N.push(...n);}}
+      const bump=1+0.22*Math.sin(3*ph+w)*Math.sin(2*th)+0.12*Math.sin(5*ph)*Math.sin(4*th+w);
+      const x=cx+n[0]*R*bump, y=cy+n[1]*R*bump, z=cz+n[2]*R*bump*0.6;   // 잎 뭉치는 위아래로 납작 (잎이 층층이 겹친 모양)
+      P.push(x,y,z); N.push(...n);
+      // 명암: 높이(위 밝게) · 바깥쪽 여부 · 잎 뭉치 윗면 · 뭉치마다 조금씩 다른 색
+      const hgt=(z+0.6)/1.6, rad=Math.min(1,Math.hypot(x,y,z-0.05));
+      let v=(0.42+0.38*hgt)*(0.55+0.45*rad)*(0.62+0.38*n[2])*sh*(out?1:0.7);
+      v=Math.max(0.22,Math.min(1,v));
+      C.push(v*(0.92+0.10*yel), v, v*(0.80+0.12*(1-hgt)));}}
     for(let i=0;i<a;i++)for(let j=0;j<b;j++){const p=o+i*(b+1)+j,q=p+b+1;I.push(p,q,p+1,q,q+1,p+1);}});
-  return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};}
+  let mx=0,z0=9,z1=-9; for(let i=0;i<P.length;i+=3){mx=Math.max(mx,Math.hypot(P[i],P[i+1]));z0=Math.min(z0,P[i+2]);z1=Math.max(z1,P[i+2]);}
+  const zc=(z0+z1)/2, kx=1/mx, kz=2/(z1-z0); for(let i=0;i<P.length;i+=3){P[i]*=kx;P[i+1]*=kx;P[i+2]=(P[i+2]-zc)*kz;}          // 가장 바깥 잎이 계산에 쓴 수관 지름·높이에 딱 맞게
+  return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3},colors:{value:new Float32Array(C),size:3}},
+          indices:{value:new Uint16Array(I),size:1}};}
 // 줄기·가지: 낮은 곳(약 2.4 m)에서 2~3갈래로 갈라져 위로 비스듬히 퍼짐 (단위: m)
 function woodMesh(seed,nb){
   const r=rnd(seed), P=[],N=[],I=[], sides=7;
@@ -156,8 +167,8 @@ function woodMesh(seed,nb){
     cyl([0,0,fork],mid,.17,.13); cyl(mid,[Math.cos(ang)*d,Math.sin(ang)*d,top],.13,.06);}   // 큰 가지 (수관 안쪽으로 들어감)
   return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};}
 const WOODS=[woodMesh(5,2),woodMesh(17,3),woodMesh(33,3),woodMesh(71,2)];
-const CROWNS=[crownMesh(11),crownMesh(29),crownMesh(47)];
-const TREECOL=[[66,118,52],[82,132,58],[58,104,50],[96,140,66]];
+const CROWNS=[crownMesh(11),crownMesh(29),crownMesh(47),crownMesh(83)];
+const TREECOL=[[128,176,78],[118,168,72],[136,180,84],[122,172,88]];   // 잎 기본색 (위 명암을 곱함) — 초여름 느티나무 연두~녹색
 const hsh = d => Math.abs(Math.floor(d[0]*1e7)*7 + Math.floor(d[1]*1e7)*13);   // 나무마다 고정된 무작위 (모양·색·방향)
 const BASECOL = {etc:"기타 (마당·골목·주차장)", road:"차도", walk:"보도", field:"밭", green:"공원 녹지", plaza:"공원 광장·시설"};
 const trees = g => g==="current"?[]:(D.trees[(g.startsWith("partial")?"keep":"demolish")+"_h10"]||[]);
@@ -183,10 +194,10 @@ function layers(g){
     L.push(new deck.ScatterplotLayer({id:"sh"+g,data:T3,getPosition:d=>[d[0]+0.00003,d[1]+0.000027],getRadius:d=>d[2]/2*0.95,
       radiusUnits:"meters",getFillColor:[20,40,24,70],stroked:false}));
     WOODS.forEach((m,k)=>L.push(new deck.SimpleMeshLayer({id:"wood"+g+k,data:T3.filter(d=>(hsh(d)>>3)%4===k),mesh:m,getPosition:d=>[d[0],d[1],0],
-      getColor:[88,66,48,255],getOrientation:d=>[0,(hsh(d)%360),0],getScale:[1,1,1],material:{ambient:0.6,diffuse:0.5,shininess:2,specularColor:[10,10,10]}})));
-    CROWNS.forEach((m,k)=>L.push(new deck.SimpleMeshLayer({id:"crown"+g+k,data:T3.filter(d=>hsh(d)%3===k),mesh:m,getPosition:d=>[d[0],d[1],0],
+      getColor:[78,68,58,255],getOrientation:d=>[0,(hsh(d)%360),0],getScale:[1,1,1],material:{ambient:0.6,diffuse:0.5,shininess:2,specularColor:[10,10,10]}})));
+    CROWNS.forEach((m,k)=>L.push(new deck.SimpleMeshLayer({id:"crown"+g+k,data:T3.filter(d=>hsh(d)%4===k),mesh:m,getPosition:d=>[d[0],d[1],0],
       getColor:d=>TREECOL[(hsh(d)>>2)%4],getOrientation:d=>[0,(hsh(d)%360),0],getScale:d=>{const v=0.95+((hsh(d)>>5)%11)/100;return [d[2]/2*v,d[2]/2*v,(H-CB)/2*v];},getTranslation:[0,0,(H+CB)/2],
-      material:{ambient:0.45,diffuse:0.75,shininess:2,specularColor:[20,25,20]}})));
+      material:{ambient:0.55,diffuse:0.6,shininess:1,specularColor:[0,0,0]}})));
   }
   else L.push(new deck.ScatterplotLayer({id:"t"+g,data:trees(g),getPosition:d=>[d[0],d[1]],getRadius:d=>d[2]/2,radiusUnits:"meters",
     filled:true,stroked:true,getFillColor:[47,125,74,60],getLineColor:[47,125,74,220],lineWidthMinPixels:1}));
