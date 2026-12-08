@@ -26,7 +26,7 @@ h1{font-size:21px;margin:0}
 .when svg{color:var(--cool)}
 .when .wk{color:var(--muted);font-weight:500}
 .when:empty{display:none}
-.only-pk #theme{display:none}
+.only-pk #theme,.only-pk #q{display:none}
 .embed .pkmap,.embed .pkside{height:max(380px,calc(100vh - 175px))}
 .when svg{flex:none}
 
@@ -421,7 +421,7 @@ function pkLayers(){
   const rows=PK.rows.filter(o=>!S.pkGosi||o.src==="공고");
   const poly={type:"FeatureCollection",features:rows.filter(o=>o.poly).map(o=>({type:"Feature",properties:o,geometry:{type:"MultiPolygon",coordinates:o.poly}}))};
   return [
-    new deck.TileLayer({id:"bm",data:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",minZoom:0,maxZoom:19,tileSize:256,
+    new deck.TileLayer({id:"bm",data:"https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png",minZoom:6,maxZoom:19,tileSize:256,
       renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[b.west,b.south,b.east,b.north],desaturate:0.85,tintColor:[250,250,250]});}}),
     new deck.GeoJsonLayer({id:"pkpoly"+S.pk+S.pkGosi,data:poly,filled:true,stroked:true,getFillColor:f=>pkCol(f.properties,140),getLineColor:f=>f.properties.n===S.pk?[20,24,22,255]:[40,60,80,160],
       lineWidthUnits:"pixels",getLineWidth:f=>f.properties.n===S.pk?2.5:1,pickable:true}),
@@ -446,7 +446,7 @@ function pkSide(){
   }
   const n0=v=>v==null?"–":(+v).toLocaleString();
   let h=`<button class="back" id="pkback">← 순위 목록</button><h3>${o.n}</h3>
-    <div class="meta">${o.t} · ${o.src==="공고"?"실효 공고 공원":"공고 외 후보지"} · 면적 ${n0(o.a)} ㎡ · 폭 ${o.w??"–"} m · 공원 내 건물 ${o.nb??"–"}동${o.rk?` · 우선순위 ${o.rk}위(${o.gr})`:""}</div>`;
+    <div class="meta">${o.t} · ${o.src==="공고"?"실효 공고 공원":"공고 외 후보지"} · 면적 ${n0(o.a)}㎡ · 폭 ${o.w??"–"}m<br>공원 내 건물 ${o.nb??"–"}동${o.rk?` · 우선순위 ${o.rk}위(${o.gr})`:""}</div>`;
   const sc=[o.keep,o.demolish].filter(Boolean);
   if (!sc.length) h+=`<div class="warn">추정 제외: ${o.st}${o.st.includes("10ha")?" — 계산식의 근거 공원(0.2~0.3 ha)과 규모 차이가 커 적용하지 않음":o.st.includes("보류")?" — 해당 공원 유형의 시설 비율 원문을 확인하지 못해 식재 배치를 정할 수 없음":""}</div>`;
   else {
@@ -486,7 +486,7 @@ function pkRender(){
       <li>공원별 수관 피복률은 동일한 식재 규칙(경계 10m 완충 식재대, 공원 유형별 시설 비율, 건물 외벽 5m 이격, 식재 간격)을 자동 적용해 산정했습니다. 식 적용 범위(수관 피복률 5~51%)를 넘는 공원은 수관 하부 평균값(${PK.meta.cap_dTmrt14} ℃)으로 제한했습니다.</li>
       <li>탄소 흡수량은 소공원169와 같은 느티나무 회귀식(조현길·안태원 2012)의 1주당 값에 식재 수목 수를 곱한 값입니다(범위는 식재 규격 R10~R12 차이).</li>
       <li>기온과 주변 주택 냉난방 에너지는 공원 형태·주변 건물에 따라 달라 계산식으로 옮기지 않았습니다. 해당 항목은 소공원169 탭의 직접 계산 결과만 제시합니다.</li>
-      <li>공원 경계·순위는 팀 우선순위 분석 자료(실효 공고 40곳 + 공고 외 후보 41곳)를 사용했습니다. 배경 지도 © OpenStreetMap contributors.</li></ul>`;
+      <li>공원 경계·순위는 팀 우선순위 분석 자료(실효 공고 40곳 + 공고 외 후보 41곳)를 사용했습니다. 배경 지도 © V-World (국토교통부).</li></ul>`;
   }
   pkDeck.setProps({layers:pkLayers()}); pkSide();
 }
