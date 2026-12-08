@@ -206,6 +206,7 @@ table.pz-t{width:100%;border-collapse:collapse;margin-top:14px;font-size:12.5px}
 table.pz-t th{text-align:left;color:var(--pz-muted);font-weight:600;border-bottom:1px solid var(--pz-ink);padding:7px 8px;white-space:nowrap}
 table.pz-t td{border-bottom:1px solid var(--pz-line);padding:7px 8px;font-variant-numeric:tabular-nums}
 table.pz-t td.r,table.pz-t th.r{text-align:right}
+table.pz-t td.c,table.pz-t th.c{text-align:center}
 table.pz-t tr:hover td{background:var(--pz-soft)}
 .pz-dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .pz-dash-head .tip{font-size:12.5px;color:var(--pz-muted)}
@@ -718,6 +719,10 @@ body.deck-open{overflow:hidden}
 /* 장 넘김 화면(판별·우선순위·물리 모델·정리)도 첫 화면과 같게: 낱말 중간에서 끊지 않고, 넓은 칸에서는 한 줄로 */
 .sx-deck .pz-page{word-break:keep-all;overflow-wrap:break-word}
 .sx-deck .pz-why p,.sx-deck .pz-lead{max-width:none;text-wrap:pretty}
+.sx-deck .pz-why:has(ul){display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,max-content);column-gap:48px;align-items:center}
+.sx-deck .pz-why:has(ul) h3{grid-column:1/-1}
+.sx-deck .pz-why:has(ul) ul{grid-column:2;grid-row:2;margin:0;flex-direction:column;align-items:stretch;padding-left:28px;border-left:1px solid color-mix(in srgb,var(--tc) 22%,white);max-width:400px}
+.sx-deck .pz-why:has(ul) li{text-align:center;border-radius:14px}
 #data .pz-t th,#data .pz-t td{text-align:center}
 .sx-links{gap:10px}
 .sx-links a,.sx-end .sx-btn.or{background:#fff;color:var(--sx-ink);border:1px solid var(--sx-line);box-shadow:0 2px 8px rgba(28,26,23,.06);transition:background-color .25s,color .25s,border-color .25s,box-shadow .25s,transform .2s}
@@ -1350,7 +1355,7 @@ const stepc = (k,t,d,fm,s,key) => `<div class="pz-stepc${key?' key':''}"><div cl
 const head = (no,label,q) => `<div class="pz-head"><div class="pz-eyebrow">${no} · ${label}</div><h2 class="pz-h2">${q}</h2></div>`;
 const sec = (n,t,b) => `<section class="pz-block"><h3 class="pz-h3"><span class="n">${n}</span>${t}</h3>${b}</section>`;
 const why = (t,p,chips) => `<section class="pz-block pz-why"><h3 class="pz-h3"><span class="n">1</span>${t}</h3><p>${p}</p>${chips?`<ul>${chips.map(c=>`<li>${c}</li>`).join('')}</ul>`:''}</section>`;
-const table = (hd,rows,right=[]) => `<table class="pz-t"><thead><tr>${hd.map((h,i)=>`<th${right.includes(i)?' class="r"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${right.includes(i)?' class="r"':''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const table = (hd,rows,right=[],ctr=[]) => { const cl=i=>right.includes(i)?' class="r"':ctr.includes(i)?' class="c"':''; return `<table class="pz-t"><thead><tr>${hd.map((h,i)=>`<th${cl(i)}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${cl(i)}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
 // 원래 접혀 있던 내용(details) → 팝업
 const DLG=[]; const more = (t,b) => { const id='dlg'+DLG.length; DLG.push([id,t,b]); return `<button class="pz-morebtn" type="button" data-dlg="${id}">＋ ${t}</button>`; };
 const mores = (...a) => `<div class="pz-mores">${a.join('')}</div>`;
@@ -1445,15 +1450,15 @@ const pJudge3 = `${head('03','판별','판별 결과')}
   ${kpi('청주 공원시설 중 미집행',CS.unexecuted,'개',`485개 중 · 장기미집행(10년↑) ${CS.classes['장기미집행(10년↑)']}개`)}
   ${kpi('공고 미집행 재현율',pc(CS.recall_unexec),'',`지목 규칙만으로 공고 ${nVal}곳 중 ${Math.round(CS.recall_unexec*nVal)}곳 재현`,true)}
   ${kpi('10년 이상 요건까지 재현',pc(CS.recall_L),'',`미검출 = 최근 변경고시로 결정일이 갱신된 공원`)}
-  ${kpi('미공고 장기미집행',`${xRank} / ${CS.extra_L}`,'곳',`이미 조성 ${xDone} · 재확인 ${xChk}`)}
+  ${kpi('미공고 장기미집행',`${xRank} / ${CS.extra_L}`,'곳',`조성 완료 ${xDone} · 재확인 필요 ${xChk}`)}
 </div>
 <div class="pz-res"><div>
   <p class="pz-sub">공고 40곳 판정</p><p class="pz-cap">공고는 입력 자료가 아닌 검증 기준(참조 목록)이며, 판별 결과와 다른 공원은 근거를 개별 확인하였습니다.</p>
-  ${table(['판정','곳','내용'],[
+  ${table(['판정','개','내용'],[
    ['장기미집행 확정',nConf,'경계 존재 · 결정 후 10년 이상 · 집행 이력 없음 (중앙공원 확장구역, 부모산 역사공원 포함)'],
    ['재확인 — 10년 미만',P.filter(p=>/10년 미만/.test(p.status)).length,'실효 2037~2040년 → 결정 2017~2020년 추정, 법정 요건(10년) 미충족'],
    ['재확인 — 실시계획인가',P.filter(p=>/집행 흔적/.test(p.status)).length,'어린이공원194(2019년 인가, 지목 공원 전환) · 문화공원4(2024년 인가)'],
-   ['결정 폐지',nGone,'어린이공원152 — 2026-05-15 제2026-236호 우암동 205-1 일원 공원 결정 폐지']],[1])}
+   ['결정 폐지',nGone,'어린이공원152 — 2026-05-15 제2026-236호 우암동 205-1 일원 공원 결정 폐지']],[],[1])}
 </div><div class="pz-take" style="--tc:#c4623a"><div class="h">검토 결과</div>
   <p>공고 40곳 중 <b>${nConf}곳</b>이 법령 요건을 모두 충족하는 장기미집행 공원입니다. 나머지 <b>${nCheck+nGone}곳</b>은 사업 시행, 결정 후 10년 미경과, 결정 폐지에 해당하여 별도 검토가 필요합니다.</p>
   <p>분석 범위를 청주시 전체로 확장하면 공고에 포함되지 않은 장기미집행 공원이 <b>${CS.extra_L}곳(${CS.extra_L_area_ha}ha)</b> 추가로 확인됩니다. 미공고 공원은 시가 확인한 목록이 아니므로 <b>토지대장 지목·현재 이용상황·최근 고시·결정 시점</b>으로 41곳을 재검증하였습니다. 그 결과 <b>${xRank}곳을 장기미집행으로 유지</b>하여 우선순위에 포함하였고, <b>${xDone}곳은 이미 조성되었거나 공원으로 이용 중</b>(문암생태공원·호미골 체육공원 등)이어서 제외하였으며, <b>${xChk}곳은 재확인 대상</b>(개발사업 구역 내 ${XP.filter(p=>/개발사업/.test(p.status)).length}곳, 20년 경과 후 존속 ${XP.filter(p=>/년↑인데/.test(p.status)).length}곳)으로 분류하였습니다.</p>
