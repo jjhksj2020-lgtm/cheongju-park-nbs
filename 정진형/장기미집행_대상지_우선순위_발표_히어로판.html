@@ -687,6 +687,12 @@ body.deck-open{overflow:hidden}
 <style>
 .pz-lead,.sx-sec .pz-lead{text-wrap:pretty;word-break:keep-all}
 .sx-sec{word-break:keep-all;overflow-wrap:break-word}
+.sx-sec .pz-why p{max-width:none}
+#data .pz-t th,#data .pz-t td{text-align:center}
+.sx-links{gap:10px}
+.sx-links a{display:inline-flex;align-items:center;font-size:14.5px;font-weight:700;color:#fff;padding:8px 20px;border-radius:999px;background:linear-gradient(180deg,var(--sx-or2),var(--sx-or));box-shadow:0 6px 16px rgba(242,105,30,.28);transition:transform .2s,box-shadow .2s}
+.sx-links a::after{display:none}
+.sx-links a:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 22px rgba(242,105,30,.38)}
 .sx-sec .pz-lens .d{text-wrap:pretty}
 .pz-lead .pz-one{white-space:nowrap}
 .pz-cmap{position:relative}
@@ -1227,10 +1233,10 @@ const SRC = [
  ['기상·열환경','Landsat 8/9 지표온도 2022~25 여름 78장 · ERA5-Land','500m 권역 여름 지표온도 편차','우선순위 C3 (기후 대응)'],
 ];
 const pData = `${head('02','데이터','데이터 구성과 수집 방법')}
-${why('데이터 파이프라인의 필요성','장기미집행 여부는 단일 자료로 판단할 수 없습니다. <b>경계(V-World)</b>, <b>결정 시점(표준데이터·고시)</b>, <b>집행 여부(지목·고시)</b>, <b>환경 가치(국토환경성평가·토지피복)</b>, <b>기후 대응 필요성(위성·인구·기온)</b> 자료가 각기 다른 기관에 분산되어 있습니다. 이를 동일한 공원 ID와 좌표계로 통합해야 판별과 우선순위를 하나의 체계에서 산정할 수 있습니다.',['모든 값은 공공 원천 자료 사용 (가상 데이터 없음)','원천 및 조회일 기록','코드 기반 재현성 확보'])}`;
+${why('데이터 파이프라인의 필요성','장기미집행 여부는 단일 자료로 판단할 수 없습니다. <b>경계(V-World)</b>, <b>결정 시점(표준데이터·고시)</b>, <b>집행 여부(지목·고시)</b>, <b>환경 가치(국토환경성평가·토지피복)</b>, <b>기후 대응 필요성(위성·인구·기온)</b> 자료가 각기 다른 <span style="white-space:nowrap">기관에 분산되어 있습니다.</span><br>이를 동일한 공원 ID와 좌표계로 통합해야 판별과 우선순위를 하나의 체계에서 산정할 수 있습니다.',['모든 값은 공공 원천 자료 사용 (가상 데이터 없음)','원천 및 조회일 기록','코드 기반 재현성 확보'])}`;
 const pDataB = `${head('02','데이터','MCP 기반 수집 구조')}
 ${sec(2,'MCP 기반 수집 구조',`<div class="pz-flow" style="--cols:4">
-  ${stepc('수집','MCP 도구 '+D.mcp.tools.length+'개','Claude와 분석 스크립트가 동일한 도구로 자료를 수집합니다. 인증키는 환경변수로만 관리합니다.',D.mcp.tools.join(' · '),'code/mcp/park_data_mcp.py')}
+  ${stepc('수집','MCP 도구 '+D.mcp.tools.length+'개','<span class="nobr">Claude와 분석 스크립트가 동일한 도구로 자료를 수집합니다. 인증키는 환경변수로만 관리합니다.</span>',D.mcp.tools.join(' · '),'code/mcp/park_data_mcp.py')}
   ${stepc('원본 보관','data/raw','수집 원본 및 조회 기록(주소·시각, 인증키 제외)','meta.json')}
   ${stepc('표준화','공원 1개 = 1행','좌표는 WGS84로 저장하고 EPSG:5186으로 계산 · 분석 단위 = 공원 경계 및 외곽 500m 권역','근린공원 유치거리 500m (공원녹지법 시행규칙 별표3)',null,true)}
   ${stepc('산출','판별·우선순위 표','p2_cheongju_candidates · p2_candidates · p2_priority_all · p2_held · p2_sensitivity_all','→ 대시보드')}
@@ -1675,7 +1681,7 @@ const h0=location.hash.slice(1); const k0=PAGES.findIndex(p=>p[0]===h0); if(k0>=
   function prevEndsHangul(n){ const p=n.previousSibling; const t=p&&p.textContent; return !!t && /[가-힣)]$/.test(t.trim()); }
   function fix(tn){
     let s=tn.nodeValue; if(!s || s.indexOf('.')<0 && s.indexOf('?')<0 && s.indexOf('!')<0) return;
-    for(let el=tn.parentNode; el && el.nodeType===1; el=el.parentNode){ if(SKIP.test(el.nodeName) || el.isContentEditable) return; }
+    for(let el=tn.parentNode; el && el.nodeType===1; el=el.parentNode){ if(SKIP.test(el.nodeName) || el.isContentEditable || el.classList.contains('nobr')) return; }
     const parts=[]; let last=0, m;
     const h=HEAD.exec(s); if(h && prevEndsHangul(tn)){ parts.push(h[1]); last=h[0].length; }
     END.lastIndex=last;
