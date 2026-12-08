@@ -514,7 +514,7 @@ function render(){
   $("#say").textContent=t.say;
   $("#ctab").classList.toggle("on",S.theme==="carbon"); if (S.theme==="carbon") $("#ctab").innerHTML=ctab();
   document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view));
-  SC.forEach((s,i)=>{ if(i) document.querySelectorAll("#grid .note")[i].textContent=s.n.replace(/① 대비 변화$/,REF(s.g)==="current"?"① 대비 변화":"주택 철거 상태 대비 변화 (수목 효과)"); decks[i].setProps({viewState:VIEW[S.view==="2d"?"2d":"3d"], layers:S.view!=="2d"?[]:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#l"+i).innerHTML=S.view==="photo"?"":mleg(s.g);});
+  SC.forEach((s,i)=>{ if(i) document.querySelectorAll("#grid .note")[i].textContent=s.n.replace(/① 대비 변화$/,REF(s.g)==="current"?"① 대비 변화":"주택 철거 상태 대비 변화 (수목 효과)"); decks[i].setProps({viewState:VIEW[S.view==="2d"?"2d":"3d"], layers:S.view!=="2d"?[]:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#n"+i).style.display=S.view==="photo"?"none":""; $("#l"+i).innerHTML=S.view==="photo"?"":mleg(s.g);});
   SC.forEach((s,i)=>{let im=$("#m"+i).querySelector("img.r3d");   // 3D 보기 = Blender로 미리 그린 그림
     if(S.view!=="2d"){if(!im){im=document.createElement("img");im.className="r3d";$("#m"+i).prepend(im);} im.alt=s.t+(S.view==="photo"?" 조감도 예시":" 3D 예시"); im.src=S.view==="photo"?IMGPH[s.g.split("_")[0]]:IMG3D[key3d(s.g)]; im.style.display="";}
     else if(im) im.style.display="none";});
