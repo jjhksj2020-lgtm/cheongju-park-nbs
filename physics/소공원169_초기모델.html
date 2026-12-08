@@ -421,7 +421,7 @@ const OBS={"소공원169":{keep:-9.49,demolish:-15.97},"어린이공원144":{kee
 const pkMain=o=>o.keep||o.demolish||null;
 const pkWeak=o=>o.fl.some(f=>/폭 20m 미만|500㎡ 미만|나무를 심을 자리 없음/.test(f));
 const pkCol=(o,a)=>{const m=pkMain(o); if(!m) return [170,176,172,a??150]; return [...ramp(PKSEQ,Math.min(1,-m.d/20)),a??(pkWeak(o)?110:235)];};
-let pkDeck=null; S.pk=null; S.pkGosi=false;
+let pkDeck=null, PKV0=null; S.pk=null; S.pkGosi=false;
 function pkLayers(){
   const rows=PK.rows.filter(o=>!S.pkGosi||o.src==="공고");
   const poly={type:"FeatureCollection",features:rows.filter(o=>o.poly).map(o=>({type:"Feature",properties:o,geometry:{type:"MultiPolygon",coordinates:o.poly}}))};
@@ -468,13 +468,13 @@ function pkSide(){
     if (o.nb>0&&o.demolish) h+=`<div class="meta" style="margin-top:6px">전면 철거안은 공원 내 건물 ${o.nb}동을 모두 철거하는 경우로, 실현 가능성과 무관하게 상한 참고값으로만 제시합니다.</div>`;
   }
   if (o.fl.length) h+=`<div class="warn"><b>해석 시 유의</b><ul>${o.fl.map(f=>`<li>${f}</li>`).join("")}</ul></div>`;
-  el.innerHTML=h; $("#pkback").onclick=()=>{S.pk=null; pkRender();};
+  el.innerHTML=h; $("#pkback").onclick=()=>{S.pk=null; pkRender(); if(pkDeck&&PKV0) pkDeck.setProps({initialViewState:{...PKV0,transitionDuration:600,transitionInterpolator:new deck.FlyToInterpolator()}});};   // 목록으로 → 청주 전체
 }
 function pkRender(){
   if (!pkDeck){
     const cs=PK.rows.map(o=>o.c), lo=cs.map(c=>c[0]), la=cs.map(c=>c[1]);
     pkDeck=new deck.Deck({parent:$("#pkmap"),views:new deck.MapView({repeat:false}),controller:true,
-      initialViewState:(()=>{const el=$("#pkmap"),v=new deck.WebMercatorViewport({width:el.clientWidth||900,height:el.clientHeight||600}).fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:40});return {longitude:v.longitude,latitude:v.latitude,zoom:v.zoom,pitch:0,bearing:0};})(),
+      initialViewState:(PKV0=(()=>{const el=$("#pkmap"),v=new deck.WebMercatorViewport({width:el.clientWidth||900,height:el.clientHeight||600}).fitBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:40});return {longitude:v.longitude,latitude:v.latitude,zoom:v.zoom,pitch:0,bearing:0};})()),
       style:{position:"absolute",left:0,top:0,width:"100%",height:"100%"},
       onClick:i=>{const o=i.object&&(i.object.properties||i.object); if(o&&o.n) pkSel(o.n);},
       onHover:i=>{const t=$("#pktip"), o=i.object&&(i.object.properties||i.object); if(!o||!o.n){t.style.display="none";return;}

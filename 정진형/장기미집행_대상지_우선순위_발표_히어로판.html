@@ -888,7 +888,7 @@ body.deck-open{overflow:hidden}
   </div>
 </header>
 <div class="main">
-  <div class="mapbox"><div id="map"></div><button class="fitbtn" id="fitBtn" type="button" title="청주 전체가 보이게">⤢ 청주 전체</button><span class="satattr" id="satAttr">위성 © V-World</span><div class="legend" id="legend"></div><div class="mtip" id="tip" hidden></div></div>
+  <div class="mapbox"><div id="map"></div><span class="satattr" id="satAttr">위성 © V-World</span><div class="legend" id="legend"></div><div class="mtip" id="tip" hidden></div></div>
   <aside class="panel"><div class="kpis" id="kpis"></div><div class="pbody" id="pbody"></div></aside>
 </div>
 <footer id="foot"></footer>
@@ -1233,7 +1233,7 @@ function revealMap(pg){
 }
 window.__revealMap=revealMap;
 document.querySelectorAll('[data-bg]').forEach(b=>b.addEventListener('click',()=>setTimeout(satAttr,0)));
-document.getElementById('fitBtn').onclick=()=>fitAll(true);
+// (청주 전체 버튼 뺌: 공원 세부에서 목록으로 돌아가면 청주 전체로 돌아옴)
 let rzT=null; window.addEventListener('resize',()=>{clearTimeout(rzT); rzT=setTimeout(()=>{ if(!S.sel) fitAll(false); },180);});
 // ---------------- legend ----------------
 function legend(){
