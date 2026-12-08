@@ -687,6 +687,10 @@ body.deck-open{overflow:hidden}
 <style>
 .pz-lead,.sx-sec .pz-lead{text-wrap:pretty;word-break:keep-all}
 .pz-lead .pz-one{white-space:nowrap}
+.pz-cmap{position:relative}
+.pz-cmap .lg{position:absolute;top:16px;right:18px;flex-direction:column;align-items:flex-start;gap:6px!important;margin:0!important}
+#why .pz-cmap svg{max-height:540px}
+#why .pz-srcnote{flex-wrap:nowrap;white-space:nowrap}
 #why .pz-hero{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}
 #why .pz-hero-r{container-type:inline-size}
 #why .pz-hero-r .pz-lead{font-size:min(19px,calc(100cqi / 46.5));max-width:none}
@@ -1357,7 +1361,7 @@ ${sec(2,'향후 과제 — 데이터 분석만으로 해결할 수 없는 사항
 // ---------- 자료가 쓰인 곳: 장마다 아래에 한 줄씩 + 마지막에 대응표 ----------
 const sn = items => `<div class="pz-srcnote"><b>자료</b>${items.map(([w,s])=>`<span><em>${w}</em>${s}</span>`).join('')}</div>`;
 const SN = {
- intro: sn([[`공원시설 ${CS.n_polygons} · 미집행 ${CS.unexecuted}`,'V-World 도시계획시설(공원) 경계 LT_C_UQ162 + 연속지적 지목'],['공고 40곳 · 확정·재확인·폐지','청주시 공고 제2026-2004호 + 토지이음 고시'],[`공고 밖 ${xRank}곳`,'V-World 경계 + 표준데이터·고시연도 → 토지대장·이용상황·고시로 재확인'],['지도 점 위치','V-World 공원 경계 중심']]),
+ intro: sn([[`공원시설 ${CS.n_polygons} · 미집행 ${CS.unexecuted}`,'V-World 공원 경계 · 연속지적 지목'],['시 공고 40개','청주시 공고 제2026-2004호 · 토지이음 고시'],[`공고 밖 ${xRank}개`,'토지대장·이용상황·고시로 재확인'],['지도 점','공원 경계 중심']]),
  judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['점(그 밖의 미집행)','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
  'judge-why': sn([['C1','V-World'],['C2','도시공원 표준데이터 · V-World 고시연도'],['C3','연속지적 지목 · 토지대장(공고 밖) · 토지이음 실시계획인가'],['C4','공고 실효년도 · 토지이음 조성계획'],['법령','국토계획법 제48조 · 시행령 제42조 · 공원녹지법 제17조']]),
  'judge-result': sn([[`미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}`,'V-World 경계 + 연속지적 지목 + 표준데이터'],[`재현 ${pc(CS.recall_unexec)} · ${pc(CS.recall_L)}`,'정답지 = 청주시 공고 제2026-2004호'],['재확인·폐지 근거','토지이음 고시 (2019·2024 실시계획인가, 제2026-236호 폐지)'],['공고 밖 재확인','V-World 토지소유정보(지목) · 토지특성(이용상황) · 토지이음 고시']]),
