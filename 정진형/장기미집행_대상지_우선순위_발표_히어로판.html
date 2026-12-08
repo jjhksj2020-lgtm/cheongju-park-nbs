@@ -844,7 +844,8 @@ body.deck-open{overflow:hidden}
     </div>
     <div class="tabs" role="group" aria-label="배경">
       <button data-bg="sat" aria-pressed="true">위성 영상</button>
-      <button data-bg="none" aria-pressed="false">배경 없음</button>
+      <button data-bg="base" aria-pressed="false">일반 지도</button>
+      <button data-bg="topo" aria-pressed="false">지형 지도</button>
     </div>
   </div>
 </header>
@@ -997,18 +998,27 @@ function tuneCardHead(p){ const r=CUR.R[p.id], b=BASE.R[p.id];
 // ---------------- map ----------------
 let deckgl=null;
 // 위성 타일: 확대할수록 선명한 사진을 불러오고 청주 밖까지 이어짐. V-World가 안 되면 Esri, 둘 다 안 되면 내장 사진만
-const SAT_SRC=[
+// 배경 지도 3종(위성 영상 · 일반 지도 · 지형 지도). 종류마다 첫 서버가 안 되면 다음 서버로. API 키 없이 쓰는 공개 타일만 사용
+const BG_SRC={
+  sat:[
   {url:'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', max:18, attr:'위성 © V-World'},
-  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', max:18, attr:'위성 © Esri, Maxar, Earthstar Geographics'}];
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', max:18, attr:'위성 © Esri, Maxar, Earthstar Geographics'}],
+  base:[
+  {url:'https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', max:19, attr:'일반 지도 © V-World'},
+  {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', max:19, attr:'일반 지도 © OpenStreetMap 기여자'}],
+  topo:[
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', max:19, attr:'지형 지도 © Esri'},
+  {url:'https://tile.opentopomap.org/{z}/{x}/{y}.png', max:17, attr:'지형 지도 © OpenTopoMap · OpenStreetMap 기여자'}]};
+let SAT_SRC=BG_SRC.sat;
 let satI=0, satOk=0, satFail=0;
-function satAttr(){ const mb=document.querySelector('#app .mapbox'); if(mb) mb.classList.toggle('sat-bg',S.bg==='sat'); const el=document.getElementById('satAttr'); if(el) el.textContent = S.bg!=='sat' ? '' : (satI<SAT_SRC.length ? SAT_SRC[satI].attr : '위성 © V-World (내장 사진)'); }
+function satAttr(){ const mb=document.querySelector('#app .mapbox'); if(mb) mb.classList.toggle('sat-bg',S.bg==='sat'); const el=document.getElementById('satAttr'); if(el) el.textContent = satI<SAT_SRC.length ? SAT_SRC[satI].attr : (S.bg==='sat' ? '위성 © V-World (내장 사진)' : ''); }
 // 위성 타일 서버가 1.5초 안에 한 장도 못 보내면(느리거나 막힘) 다음 서버(Esri)로 바꿈
 let satWait=null;
 function satWatch(){ if(satWait||satOk) return; const i0=satI; satWait=setTimeout(()=>{ satWait=null; if(!satOk && satI===i0 && satI<SAT_SRC.length-1){ satI++; satFail=0; satAttr(); if(deckgl) deckgl.setProps({layers:layers()}); satWatch(); } },1500); }
 function satTiles(){
   if(!deck.TileLayer || satI>=SAT_SRC.length) return null;
   const src=SAT_SRC[satI];
-  return new deck.TileLayer({id:'sat-tiles-'+satI, data:src.url, minZoom:6, maxZoom:src.max, tileSize:256, maxRequests:10, refinementStrategy:'best-available',
+  return new deck.TileLayer({id:'tiles-'+S.bg+'-'+satI, data:src.url, minZoom:6, maxZoom:src.max, tileSize:256, maxRequests:10, refinementStrategy:'best-available',
     onTileLoad:()=>{ satOk++; },
     onTileError:()=>{ satFail++; if(!satOk && satFail>=3){ satI++; satFail=0; satAttr(); if(deckgl) deckgl.setProps({layers:layers()}); } },
     renderSubLayers:p=>{ const bb=p.tile.bbox||{}; const b=('west' in bb)?[bb.west,bb.south,bb.east,bb.north]:[p.tile.boundingBox[0][0],p.tile.boundingBox[0][1],p.tile.boundingBox[1][0],p.tile.boundingBox[1][1]];
@@ -1016,8 +1026,9 @@ function satTiles(){
 }
 function layers(){
   const L=[];
-  if (S.bg==='sat'){ L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85})); const tl=satTiles(); if(tl) L.push(tl); }
-  L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:hex(css('--muted')).concat(160), widthUnits:'pixels', getWidth:1.4}));
+  if (S.bg==='sat') L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85}));
+  { const tl=satTiles(); if(tl) L.push(tl); }
+  L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:[45,45,45,190], widthUnits:'pixels', getWidth:1.4}));
   if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:3, radiusUnits:'pixels',
     getFillColor:c=>[255,255,255,235*revK([c.x,c.y])], getLineColor:c=>[30,30,30,200*revK([c.x,c.y])], lineWidthUnits:'pixels', getLineWidth:1, lineWidthMinPixels:1, stroked:true, pickable:true, updateTriggers:{getFillColor:[S.topic,REVT], getLineColor:REVT}}));
   // 판별 지도에서 '이미 조성·이용(제외)' 15곳은 기본 숨김(범례 체크로 켜기)
@@ -1210,7 +1221,8 @@ function bindList(b){
 }
 // ---------------- controls ----------------
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.topic; document.querySelectorAll('[data-topic]').forEach(x=>x.setAttribute('aria-pressed',x===b)); redraw();});
-document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{S.bg=b.dataset.bg; document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b)); redraw();});
+function setBg(k){ S.bg=k; SAT_SRC=BG_SRC[k]||BG_SRC.sat; satI=0; satOk=0; satFail=0; clearTimeout(satWait); satWait=null; satAttr(); satWatch(); }
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{setBg(b.dataset.bg); document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b)); redraw();});
 document.querySelectorAll('[data-3d]').forEach(b=>b.onclick=()=>{S.d3=b.dataset['3d']==='1'; document.querySelectorAll('[data-3d]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   if(deckgl) deckgl.setProps({initialViewState:{...S.view, pitch:S.d3?50:0, bearing:S.d3?-15:0, transitionDuration:500}}); redraw();});
 document.getElementById('sub').textContent = `기준 ${D.asof} · 청주 공원시설 ${D.csum.n_polygons}개 판별 → 장기미집행 ${NR}곳 우선순위(공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${ranked.filter(p=>p.src!=='공고').length}) · 공원 선택 시 근거 표시`;
