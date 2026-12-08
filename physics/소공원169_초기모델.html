@@ -224,8 +224,12 @@ function nums(g){
     const c=CB[g]; return cell("연간 순 탄소 (18년 뒤)",rg(c.net_yN_R10,c.net_yN_R12),"t/년","neg sm")+cell(`수목 ${c.trees}주 18년 누적 흡수`,rg(-c.tree_cum_R10,-c.tree_cum_R12,1).replace(/\+/g,""),"t","sm");
   }
   if (S.theme==="load"){
-    if (base) return cell("연간 냉방","기준","","")+cell("연간 난방","기준","","");
-    const r=LR(g); return cell("연간 냉방",f1(+r.d_cool_pct),"%",cl(+r.d_cool_pct))+cell("연간 난방",f1(+r.d_heat_pct),"%",cl(+r.d_heat_pct));
+    const r0=LR("partial_h10"), r=LR(g);   // ① 기준 = 66채 (②와 같은 집들, 변화 전 값)
+    const tot=(x,k)=>(+x[k+"_now_kWh_m2"])*(+x.Af_m2), all=k=>((tot(r,k)+(+r["d_"+k+"_kWh"]))/tot(r0,k)-1)*100;
+    const hd=t=>`<div style="grid-column:1/-1;font-size:12px;font-weight:700;margin-top:2px">${t}</div>`;
+    if (base) return hd(`주변 주택 ${r0.houses}채 · 비교 기준`)+cell("연간 냉방","기준","","")+cell("연간 난방","기준","","");
+    return hd(`구역 전체 (${gone(g)?"철거 포함, ":""}① ${r0.houses}채 대비)`)+cell("연간 냉방",f1(all("cool")),"%",cl(all("cool"))+" sm")+cell("연간 난방",f1(all("heat")),"%",cl(all("heat"))+" sm")
+         + hd(`남은 집 ${r.houses}채 (나무 그늘 효과)`)+cell("연간 냉방",f1(+r.d_cool_pct),"%",cl(+r.d_cool_pct)+" sm")+cell("연간 난방",f1(+r.d_heat_pct),"%",cl(+r.d_heat_pct)+" sm");
   }
   return ["공원 안","0~50m"].map(z=>{const x=t.get(g,z), k=z==="0~50m"?"공원 외부 0~50 m":"공원 내부";
     if(!x) return cell(k,"–","","");
