@@ -446,8 +446,6 @@ function pkLayers(){
     new deck.PathLayer({id:"city",data:CITY,getPath:d=>d,getColor:[255,255,255,255],widthUnits:"pixels",getWidth:3,jointRounded:true,capRounded:true}),
     new deck.GeoJsonLayer({id:"pkpoly",data:poly,updateTriggers:{getLineColor:S.pk,getLineWidth:S.pk},filled:true,stroked:true,getFillColor:f=>pkCol(f.properties,140),getLineColor:f=>f.properties.n===S.pk?[20,24,22,255]:[40,60,80,160],
       lineWidthUnits:"pixels",getLineWidth:f=>f.properties.n===S.pk?2.5:1,pickable:true}),
-    new deck.ScatterplotLayer({id:"pkobs",data:pkLayers.c.obs||(pkLayers.c.obs=rows.filter(o=>OBS[o.n])),getPosition:o=>o.c,radiusUnits:"pixels",getRadius:o=>Math.min(22,5+Math.sqrt(o.a)/12)+5,
-      filled:false,stroked:true,getLineColor:[63,138,58,255],lineWidthUnits:"pixels",getLineWidth:2.5}),
     new deck.ScatterplotLayer({id:"pkpt",data:rows,updateTriggers:{getLineColor:S.pk,getLineWidth:S.pk},getPosition:o=>o.c,radiusUnits:"pixels",getRadius:o=>Math.min(22,5+Math.sqrt(o.a)/12),
       getFillColor:o=>pkCol(o),stroked:true,lineWidthUnits:"pixels",getLineColor:o=>o.n===S.pk?[20,24,22,255]:[255,255,255,230],getLineWidth:o=>o.n===S.pk?3:1.2,pickable:true})];
 }
