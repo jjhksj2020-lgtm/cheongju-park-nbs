@@ -728,10 +728,10 @@ body.deck-open{overflow:hidden}
 .sx-loaded .sx-layer{animation-duration:1.6s;animation-delay:calc(var(--i) * .3s + .3s)}
 /* 마우스를 올리면 01부터 차례로 반짝임 */
 .sx-layer::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(242,105,30,.07);box-shadow:0 0 0 2px var(--sx-or),0 0 30px rgba(242,105,30,.55)}
-.sx-vis.blink .sx-layer::after{animation:sxblink .75s ease-out calc(var(--i) * .2s)}
-.sx-vis.blink .sx-tag{animation:sxtagblink .75s ease-out calc(var(--i) * .2s)}
-@keyframes sxblink{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
-@keyframes sxtagblink{0%,100%{outline:2px solid rgba(242,105,30,0)}35%{outline:2px solid rgba(242,105,30,.9)}}
+.sx-vis.blink .sx-layer::after{animation:sxblink 3.5s ease-in-out calc(var(--i) * .5s) infinite}
+.sx-vis.blink .sx-tag{animation:sxtagblink 3.5s ease-in-out calc(var(--i) * .5s) infinite}
+@keyframes sxblink{0%{opacity:0}15%{opacity:1}36%,100%{opacity:0}}
+@keyframes sxtagblink{0%,36%,100%{outline:2px solid rgba(242,105,30,0)}15%{outline:2px solid rgba(242,105,30,.9)}}
 @media (prefers-reduced-motion:reduce){.sx-vis.blink .sx-layer::after,.sx-vis.blink .sx-tag{animation:none}}
 .sx-tag{max-width:none}
 @media (max-height:800px){
@@ -1578,7 +1578,7 @@ vis.addEventListener('click',()=>vis.classList.toggle('open'));
 vis.addEventListener('focus',()=>vis.classList.add('open')); vis.addEventListener('blur',()=>vis.classList.remove('open'));
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
 setTimeout(()=>{ if(!vis.matches(':hover')) { vis.classList.add('open'); setTimeout(()=>{ if(!vis.matches(':hover')) vis.classList.remove('open'); },2600); } },3300);
-let blinkT=0; vis.addEventListener('mouseenter',()=>{ vis.classList.remove('blink'); void vis.offsetWidth; vis.classList.add('blink'); clearTimeout(blinkT); blinkT=setTimeout(()=>vis.classList.remove('blink'),1700); });
+vis.addEventListener('mouseenter',()=>{ vis.classList.remove('blink'); void vis.offsetWidth; vis.classList.add('blink'); }); vis.addEventListener('mouseleave',()=>vis.classList.remove('blink'));
 
 
 // 위 메뉴·Learn more: 절 머리의 얇은 선이 메뉴 바로 아래에 오도록 이동
