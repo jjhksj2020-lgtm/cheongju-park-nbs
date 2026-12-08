@@ -830,6 +830,8 @@ body.deck-open{overflow:hidden}
 .sx-load.merge .gb i{animation:none;transition:transform .5s cubic-bezier(.5,0,.2,1)}
 .sx-load .grow{position:fixed;inset:0;background:var(--sx-or);clip-path:circle(0 at var(--lx,50%) var(--ly,50%));pointer-events:none}
 .sx-load .grow.go{transition:clip-path 1s cubic-bezier(.65,0,.25,1);clip-path:circle(calc(var(--lr,150%) + 2px) at var(--lx,50%) var(--ly,50%))}
+/* 주황 원이 판별 화면보다 살짝 앞서 퍼지며 생기던 주황 테두리가 시선을 끌어 뺌 → 합친 점에서 판별 화면만 둥글게 열림 */
+.sx-load .grow{display:none}
 .sx-fromload .sx-deck{z-index:10000;animation:sxdeckrev 1s cubic-bezier(.65,0,.25,1) both}
 @keyframes sxdeckrev{from{clip-path:circle(14px at var(--lx,50%) var(--ly,50%))}to{clip-path:circle(var(--lr,150%) at var(--lx,50%) var(--ly,50%))}}
 .sx-norev.sx-mapin .pz-slot #app .mapbox{animation:none!important;clip-path:none!important}
