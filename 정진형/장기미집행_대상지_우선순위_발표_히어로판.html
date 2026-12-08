@@ -587,16 +587,17 @@ body.deck-open{overflow:hidden}
 .sx-tag{position:absolute;top:calc(50% - (var(--i) - 2) * 57px - 24px);display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--sx-line);border-radius:12px;padding:9px 13px;box-shadow:0 8px 24px rgba(28,26,23,.08);opacity:0;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none;max-width:44%}
 .sx-tag.r{left:68%;transform:translateX(18px)}
 .sx-tag.l{right:68%;transform:translateX(-18px)}
-.sx-tag::after{content:"";position:absolute;top:50%;width:40px;border-top:1.5px dashed rgba(242,105,30,.65)}
+.sx-tag::after{content:"";position:absolute;top:calc(50% + var(--dy,0px));width:var(--cl,40px);border-top:1.5px dashed rgba(242,105,30,.65)}
 .sx-tag.r::after{right:100%}.sx-tag.l::after{left:100%}
-.sx-tag::before{content:"";position:absolute;top:calc(50% - 3.5px);width:7px;height:7px;border-radius:50%;background:var(--sx-or);box-shadow:0 0 8px rgba(242,105,30,.7)}
-.sx-tag.r::before{right:calc(100% + 40px)}.sx-tag.l::before{left:calc(100% + 40px)}
+.sx-tag::before{content:"";position:absolute;top:calc(50% + var(--dy,0px) - 3.5px);width:7px;height:7px;border-radius:50%;background:var(--sx-or);box-shadow:0 0 8px rgba(242,105,30,.7)}
+.sx-tag.r::before{right:calc(100% + var(--cl,40px))}.sx-tag.l::before{left:calc(100% + 40px)}
 .sx-vis.open .sx-tag{opacity:1;transform:none;transition-delay:calc(var(--i) * .06s + .25s)}
 .sx-tag .n{font-size:12px;font-weight:700;color:#a39b91}
 .sx-tag b{display:block;font-size:14.5px;font-weight:700;color:var(--sx-ink);white-space:nowrap}
 .sx-tag b em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--sx-or);margin-left:4px}
 .sx-tag small{display:block;font-size:12px;color:var(--sx-mut);white-space:nowrap}
 .sx-tag.is-main{border-color:#f7c4a2}
+.sx-anc{position:absolute;width:0;height:0;pointer-events:none}
 .sx-hint{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sx-mut);white-space:nowrap}
 .sx-hint svg{color:var(--sx-or)}
 /* ---------- 스크롤 부분 ---------- */
@@ -1372,13 +1373,29 @@ const guPath = GUR.map(r=>'M'+r.map(c=>GX(c[0]).toFixed(1)+','+GY(c[1]).toFixed(
 const dot = (x,y,r,f,s) => `<circle cx="${GX(x).toFixed(1)}" cy="${GY(y).toFixed(1)}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="1"`:''}/>`;
 const COLS = {conf:'#c4623a',cand:'#7a3e9d',check:'#d08a1e',gone:'#b0aca2',done:'#5f8a6e', g1:'#4f2a0a',g2:'#b06a1e',g3:'#e9c98a', keep:'#3a7d5c',build:'#f06a1f',mix:'#2b6cb0'};
 function layerSVG(k){
-  const base = `<path d="${guPath}" fill="${k===0?'none':'#f1eee9'}" stroke="${k===0?'#cfc6ba':'#d9d1c6'}" stroke-width="${k===0?1.4:1}" stroke-dasharray="${k===0?'4 3':''}"/>`;
-  let pts='';
-  if(k===1) pts = C.filter(c=>!c.site).map(c=>dot(c.x,c.y,1.9,'#a79e93')).join('')+P.filter(p=>p.c).map(p=>dot(p.c[0],p.c[1],2.2,'#8f867b')).join('');
-  if(k===2) pts = P.filter(p=>p.c).map(p=>dot(p.c[0],p.c[1],3.3,COLS[grp(p.status)],'#fff')).join('');
-  if(k===3) pts = ranked.filter(p=>p.c).map(p=>dot(p.c[0],p.c[1],3.4,COLS[{'상':'g1','중':'g2','하':'g3'}[p.grade]],'#fff')).join('');
-  if(k===4) pts = ranked.filter(p=>p.c).map(p=>dot(p.c[0],p.c[1],3.6,COLS[{'보전우선형':'keep','조성우선형':'build','복합형':'mix'}[p.ptype]],'#fff')).join('');
-  return `<svg viewBox="0 0 300 300" aria-hidden="true">${base}${pts}</svg>`;
+  // 단계별 그림: 01 자료 카드 10장 · 02 공원시설 전체(회색 점) · 03 판별 결과(색) · 04 순위 막대 · 05 처방 비율 고리
+  const map = (fill,stroke,w,dash) => `<path d="${guPath}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash||''}"/>`;
+  let g='';
+  if(k===0){   // 공공 데이터 10종: 출처별 자료 카드
+    const cc=['#2b6cb0','#3a7d5c','#c4623a','#7a3e9d','#d08a1e'];
+    for(let n=0;n<10;n++){ const cx=30+(n%5)*52+(n>4?12:0), cy=n<5?62:162, c=cc[n%5];
+      g+=`<g transform="translate(${cx},${cy}) rotate(${(n*37)%9-4})"><rect width="44" height="66" rx="6" fill="#fff" stroke="${c}" stroke-width="1.6"/><rect width="44" height="13" rx="6" fill="${c}" opacity=".85"/>`+
+         [24,34,44,54].map((y,q)=>`<rect x="7" y="${y}" width="${q%2?22:30}" height="4" rx="2" fill="#d9d1c6"/>`).join('')+`</g>`; }
+  }
+  if(k===1) g = map('#f1eee9','#d9d1c6',1)+C.filter(c=>!c.site).map(c=>dot(c.x,c.y,1.9,'#a79e93')).join('')+P.filter(p=>p.c).map(p=>dot(p.c[0],p.c[1],2.2,'#8f867b')).join('');
+  if(k===2) g = map('#f1eee9','#d9d1c6',1)+P.filter(p=>p.c).map(p=>dot(p.c[0],p.c[1],3.3,COLS[grp(p.status)],'#fff')).join('');
+  if(k===3){   // 우선순위: 상위 공원 점수 막대 (색 = 등급)
+    const top=ranked.slice(0,11), mx=top[0].score;
+    g = top.map((p,n)=>`<text x="34" y="${42+n*22}" font-size="11" font-weight="700" text-anchor="end" fill="#a39b91">${n+1}</text><rect x="42" y="${32+n*22}" width="${(220*p.score/mx).toFixed(1)}" height="13" rx="4" fill="${COLS[{'상':'g1','중':'g2','하':'g3'}[p.grade]]}"/>`).join('');
+  }
+  if(k===4){   // 처방: 보전·조성·복합 비율 고리 + 가운데 나무
+    const T=[['보전우선형','keep'],['조성우선형','build'],['복합형','mix']].map(([t,c])=>[ofType(t).length,COLS[c]]), tot=T.reduce((a,b)=>a+b[0],0);
+    let a0=-Math.PI/2; const R=100, r=62, arc=(a,b)=>{const L=b-a>Math.PI?1:0, P=(rr,t)=>`${(150+rr*Math.cos(t)).toFixed(1)},${(150+rr*Math.sin(t)).toFixed(1)}`;
+      return `M${P(R,a)}A${R},${R} 0 ${L} 1 ${P(R,b)}L${P(r,b)}A${r},${r} 0 ${L} 0 ${P(r,a)}Z`;};
+    g = T.map(([n,c])=>{const a1=a0+2*Math.PI*n/tot; const d=arc(a0+.03,a1-.03); a0=a1; return `<path d="${d}" fill="${c}"/>`;}).join('')+
+        `<path d="M150 112 L178 150 L164 150 L184 176 L116 176 L136 150 L122 150 Z" fill="#3a7d5c" opacity=".9"/><rect x="145" y="176" width="10" height="16" rx="2" fill="#8a6a4a"/>`;
+  }
+  return `<svg viewBox="0 0 300 300" aria-hidden="true">${g}</svg>`;
 }
 const nUnexec = CS.unexecuted, nTop = ranked.filter(p=>p.grade==='상').length;
 const LAYERS = [
@@ -1392,7 +1409,7 @@ const heroVis = `<div class="sx-vis" id="sxVis" tabindex="0" aria-label="판별 
   ${Array.from({length:14},(_,i)=>`<i class="sx-pt" style="--a:${(i*360/14+i*7)%360}deg;--r:${150+((i*53)%130)}px;--t:${7+(i%5)*1.3}s;--dl:${-(i*0.9)}s"></i>`).join('')}
   <div class="sx-glow"></div>
   <div class="sx-scene"><div class="sx-stack">
-    ${LAYERS.map((l,i)=>`<div class="sx-layer${l[3]?' is-main':''}" style="--i:${i}">${layerSVG(i)}<span class="sx-no">${l[0]}</span></div>`).join('')}
+    ${LAYERS.map((l,i)=>`<div class="sx-layer${l[3]?' is-main':''}" style="--i:${i}">${layerSVG(i)}<span class="sx-no">${l[0]}</span><i class="sx-anc" style="left:14px;top:14px"></i><i class="sx-anc" style="right:14px;top:14px"></i><i class="sx-anc" style="left:14px;bottom:14px"></i><i class="sx-anc" style="right:14px;bottom:14px"></i></div>`).join('')}
   </div></div>
   ${LAYERS.map((l,i)=>`<div class="sx-tag ${i%2?'l':'r'}${l[3]?' is-main':''}" style="--i:${i}"><span class="n">${l[0]}</span><div><b>${l[1]}${l[3]?` <em>${l[3]}</em>`:''}</b><small>${l[2]}</small></div></div>`).join('')}
   <div class="sx-hint"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 2l10 5-4.5 1.5L7 13z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>마우스를 올리면 판별 과정이 펼쳐집니다</div>
@@ -1413,11 +1430,6 @@ const pHero = `<section class="sx-hero" id="top">
     <h1 class="sx-h1">장기미집행 공원,<br>실제 대상지는 어디이며<br><em>어디부터</em> 지켜야 하는가</h1>
     <p class="sx-lead">공공 데이터로 대상지를 다시 판별하고, 필요성과 예산을 한 점수로 순서를 정했습니다.</p>
     <div class="sx-cta"><button class="sx-btn or" type="button" data-start>Get ready ${ico.arrow}</button><a class="sx-btn wh" href="#why">Learn more ${ico.down}</a></div>
-    <div class="sx-stats">
-      <div>${ico.pin}<p><b>${CS.n_polygons}개</b><span>청주 공원시설</span></p></div>
-      <div>${ico.check}<p><b>${nConf} / 40</b><span>공고 중 장기미집행 확정</span></p></div>
-      <div>${ico.plus}<p><b>${xRank} / ${CS.extra_L}곳</b><span>공고 밖 장기미집행</span></p></div>
-    </div>
   </div>
   <div class="sx-hero-r">${heroVis}</div>
 </section>`;
@@ -1480,6 +1492,31 @@ document.querySelectorAll('.pz-dlg').forEach(d=>{ d.querySelector('.pz-dlg-x').o
 
 // ---------- 히어로 입체 지도 동작 ----------
 const vis=$('sxVis');
+// 카드 연결: 각 카드의 점이 자기 층의 바깥 모서리(오른쪽 카드는 가장 오른쪽, 왼쪽 카드는 가장 왼쪽)에 닿게 위치 계산
+function placeTags(){
+  const vr=vis.getBoundingClientRect(); if(!vr.width) return; const z=vr.width/vis.offsetWidth;
+  const maxX=(document.documentElement.clientWidth-14-vr.left)/z;
+  const items=[];
+  vis.querySelectorAll('.sx-tag').forEach(tag=>{
+    if(tag.classList.contains('l')) tag.classList.replace('l','r');
+    const i=+tag.style.getPropertyValue('--i');
+    const cs=[...vis.querySelectorAll(`.sx-layer[style*="--i:${i}"] .sx-anc`)].map(a=>a.getBoundingClientRect()).sort((p,q)=>q.left-p.left);
+    if(cs.length<2) return;
+    const x=((cs[0].left+cs[1].left)/2-vr.left)/z, y=((cs[0].top+cs[1].top)/2-vr.top)/z;
+    items.push({tag,x,y,h:tag.offsetHeight,w:tag.offsetWidth});
+  });
+  items.sort((p,q)=>p.y-q.y); let prev=-1e9;
+  items.forEach(o=>{
+    let top=Math.max(o.y-o.h/2, prev+8); prev=top+o.h;
+    let cl=40, left=o.x+cl+3.5;
+    if(left+o.w>maxX){ left=Math.max(o.x+14, maxX-o.w); cl=Math.max(10,left-o.x-3.5); }
+    o.tag.style.top=top+'px'; o.tag.style.left=left+'px'; o.tag.style.right='auto';
+    o.tag.style.setProperty('--cl',cl+'px'); o.tag.style.setProperty('--dy',(o.y-(top+o.h/2))+'px');
+  });
+}
+let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
+new MutationObserver(()=>trackTags(1300)).observe(vis,{attributes:true,attributeFilter:['class']});
+window.addEventListener('resize',()=>trackTags(200)); trackTags(2500);
 vis.addEventListener('mouseenter',()=>vis.classList.add('open'));
 vis.addEventListener('mouseleave',()=>vis.classList.remove('open'));
 vis.addEventListener('click',()=>vis.classList.toggle('open'));
