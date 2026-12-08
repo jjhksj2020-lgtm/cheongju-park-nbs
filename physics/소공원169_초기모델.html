@@ -187,7 +187,7 @@ const CUBE=(()=>{const P=[],N=[],I=[];const F=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,
   return {attributes:{positions:{value:new Float32Array(P),size:3},normals:{value:new Float32Array(N),size:3}},indices:{value:new Uint16Array(I),size:1}};})();   // 가로세로 1, 높이 0~1
 // 수목 원 테두리: 평균복사온도(그늘 색이 깔림) = 연두, 그 밖(녹지 바탕) = 진한 녹색 → 어느 탭에서도 보이게
 const TREELINE = () => S.theme==="tmrt" ? [118,176,58,255] : [20,84,42,255];
-const HATCH=(()=>{const c=document.createElement("canvas");c.width=c.height=16;const x=c.getContext("2d");x.strokeStyle="#000";x.lineWidth=1.6;
+const HATCH=(()=>{const c=document.createElement("canvas");c.width=c.height=16;const x=c.getContext("2d");x.strokeStyle="rgb(25,40,55)";x.lineWidth=1.6;
   for(const o of [-16,0,16]){x.beginPath();x.moveTo(o,16);x.lineTo(o+16,0);x.stroke();}return c;})();   // 빗금 무늬
 const TREECOL=[[128,176,78],[118,168,72],[136,180,84],[122,172,88]];   // 잎 기본색 (위 명암을 곱함) — 초여름 느티나무 연두~녹색
 const hsh = d => Math.abs(Math.floor(d[0]*1e7)*7 + Math.floor(d[1]*1e7)*13);   // 나무마다 고정된 무작위 (모양·색·방향)
@@ -195,15 +195,39 @@ const BASECOL = {etc:"기타 (마당·골목·주차장)", road:"차도", walk:"
 const trees = g => g==="current"?[]:(D.trees[(g.startsWith("partial")?"keep":"demolish")+"_h10"]||[]);
 const gone = g => g.startsWith("full");
 
+// 그림자 (보기용): 계산 시각과 같은 8월 6일 14시 해(고도 63°, 남서쪽) → 높이 1 m당 북동쪽으로 0.51 m.
+// 나무 수관(높이 3.3~10 m)과 건물을 해 방향으로 바닥에 비춘 모양. 온도 값은 아래 색 지도(SOLWEIG)가 기준.
+const SHC={};
+function shadowImg(g){
+  if(SHC[g]) return SHC[g];
+  const B=[127.47089,36.62786,127.47727,36.63311], lat0=D.center[1], kx=111320*Math.cos(lat0*Math.PI/180), ky=110574;
+  const W=Math.round((B[2]-B[0])*kx/0.3), Hh=Math.round((B[3]-B[1])*ky/0.3);
+  const c=document.createElement("canvas"); c.width=W; c.height=Hh; const x=c.getContext("2d"); x.fillStyle="rgb(25,40,55)";
+  const ox=0.511*0.755, oy=0.511*0.656;                      // 높이 1 m당 그림자 이동(m): 동·북
+  const P=(lon,lat,z)=>[((lon-B[0])*kx+z*ox)/0.3, Hh-((lat-B[1])*ky+z*oy)/0.3];
+  const poly=pts=>{x.beginPath();pts.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();};
+  D.buildings.features.filter(f=>!(gone(g)&&f.properties.inpark)).forEach(f=>{const h=f.properties.h||3, G=f.geometry;
+    (G.type==="Polygon"?[G.coordinates]:G.coordinates).forEach(pl=>{const r=pl[0];
+      poly(r.map(q=>P(q[0],q[1],h)));
+      for(let i=0;i<r.length-1;i++) poly([P(r[i][0],r[i][1],0),P(r[i+1][0],r[i+1][1],0),P(r[i+1][0],r[i+1][1],h),P(r[i][0],r[i][1],h)]);});});
+  trees(g).forEach(d=>{const R=d[2]/2;
+    for(let z=3.4;z<=9.9;z+=0.5){const t=(z-6.67)/3.33, rr=R*Math.sqrt(Math.max(0,1-t*t))*0.92; const q=P(d[0],d[1],z);
+      x.beginPath(); x.ellipse(q[0],q[1],rr/0.3,rr/0.3,0,0,7); x.fill();}
+    x.lineWidth=0.4/0.3; x.strokeStyle="rgb(25,40,55)"; const a=P(d[0],d[1],0), b=P(d[0],d[1],3.4); x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke();});
+  const o=document.createElement("canvas"); o.width=W; o.height=Hh; const y=o.getContext("2d"); y.filter="blur(1.5px)"; y.drawImage(c,0,0);
+  return SHC[g]={img:o,bounds:B};
+}
+
 function layers(g){
   const L=[new deck.BitmapLayer({id:"base"+g,image:D.base[g],bounds:D.corners,textureParameters:{10241:9728,10240:9728}})];
   const t=T[S.theme], rk=(t.key&&g!=="current")?t.key(g):null;   // ①은 비교 기준이라 바닥 지도만 (값은 아래 숫자로)
   if (rk&&D.rasters[rk]) L.push(new deck.BitmapLayer({id:"r"+rk,image:D.rasters[rk],bounds:D.corners,opacity:0.38,textureParameters:{10241:9728,10240:9728}}));   // 색 지도를 조금 옅게 → 나무·건물이 잘 보이게 (범례 색도 같은 비율)
   const is3 = S.view==="3d";
+  if (is3){const sh=shadowImg(g); L.push(new deck.BitmapLayer({id:"sh"+g,image:sh.img,bounds:sh.bounds,opacity:0.45,parameters:{depthTest:false},textureParameters:{10241:9729,10240:9729}}));}
   const keep = {type:"FeatureCollection", features:D.buildings.features.filter(f=>!(gone(g)&&f.properties.inpark))};
   const lost = {type:"FeatureCollection", features:gone(g)?D.buildings.features.filter(f=>f.properties.inpark):[]};
   L.push(new deck.GeoJsonLayer({id:"b"+g+S.theme+S.view,data:keep,stroked:!is3,filled:true,extruded:is3,
-    getElevation:f=>f.properties.h, material:{ambient:0.55,diffuse:0.55,shininess:8,specularColor:[40,40,40]},
+    getElevation:f=>f.properties.h, material:{ambient:0.42,diffuse:0.42,shininess:8,specularColor:[25,25,25]},
     getFillColor:f=>{const p=f.properties;
       if((S.theme==="load"||S.theme==="carbon")&&g!=="current"){const x=p.load&&p.load[g]; if(x) return [...ramp(DIV,(x[3]+10)/20),245];}
       return is3?[214,218,214,235]:[150,158,154,(S.theme==="load"||S.theme==="carbon")?90:150];},
@@ -282,7 +306,7 @@ function legs(){
   const t=T[S.theme];
   const bar=(st,lo,hi,title)=>`<div class="leg">${title}<div class="bar" style="background:linear-gradient(90deg,${st.join(",")})"></div><div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>`;
   let h="";
-  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid ${S.theme==="tmrt"?"#76b03a":"#14542a"};background:rgba(47,125,74,.18);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 나무: 위치·수관 폭은 계산과 같고, 종류·모양·색은 예시":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
+  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid ${S.theme==="tmrt"?"#76b03a":"#14542a"};background:rgba(47,125,74,.18);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 나무: 위치·수관 폭은 계산과 같고, 종류·모양·색은 예시 · 그림자: 8월 6일 14시 해 방향(보기용)":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
   h+=`<div>토지 피복: ${Object.entries(BASECOL).map(([k,v])=>`<span class="sw" style="background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15);margin-left:8px"></span>${v}`).join(" ")}
     <br>토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭과 조성안 구역). 모의 계산에는 수목 그늘만 반영되었으며, 잔디·밭의 효과는 포함하지 않았습니다.</div>`;
   if (S.view==="3d") h+=`<div>건물 높이: 건축물대장 기준(높이 정보가 없는 851동은 1층 높이로 표시). 3D 보기에서는 건물 뒤편이 가려지므로 "평면"에서 확인하십시오.</div>`;
