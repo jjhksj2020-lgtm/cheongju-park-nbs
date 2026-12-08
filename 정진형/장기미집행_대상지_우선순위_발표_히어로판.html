@@ -1167,8 +1167,8 @@ const pIntro = `<div class="pz-hero"><div class="pz-cmap">${cityMap()}</div><div
 <div class="pz-kpis" style="--cols:4">
   ${kpi('청주 공원시설',CS.n_polygons,'개','V-World 도시계획시설(공원) 경계')}
   ${kpi('미집행 공원시설',CS.unexecuted,'개',`지목 미전환(공원 외) · 집행 ${CS.executed}개`)}
-  ${kpi('공고 40곳 중 장기미집행 확정',nConf,'곳',`재확인 ${nCheck} · 결정 폐지 ${nGone}`,true)}
-  ${kpi('공고 밖 장기미집행',xRank,'곳',`판별 규칙 추출 ${CS.extra_L}곳 중 재검증 결과 · 공고 미포함`)}
+  ${kpi('공고 40개 중 장기미집행 확정',nConf,'개',`재확인 ${nCheck} · 결정 폐지 ${nGone}`,true)}
+  ${kpi('공고 밖 장기미집행',xRank,'개',`판별 규칙 추출 ${CS.extra_L}개 중 재검증 결과 · 공고 미포함`)}
 </div>`;
 const pIntro2 = `<div class="pz-head"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">분석 절차</div><h2 class="pz-h2">데이터 수집 → 대상지 판별 → 우선순위 산정</h2></div>
 <div class="pz-lenses pz-order" style="grid-template-columns:repeat(3,minmax(0,1fr))">
