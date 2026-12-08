@@ -77,7 +77,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;cursor:pointer}
 .frows{display:grid;grid-template-columns:auto auto;justify-content:start;justify-items:start;align-items:center;column-gap:12px;row-gap:6px;margin:0 0 10px}
 .frow{display:contents}
-.flab{justify-self:stretch;text-align:center;flex:0 0 auto;min-width:58px;white-space:nowrap;font-size:13px;color:var(--muted)}
+.flab{justify-self:stretch;text-align:left;flex:0 0 auto;min-width:58px;white-space:nowrap;font-size:13px;color:var(--muted)}
 .seg{display:inline-flex;background:var(--bg,#f1efea);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
 .seg button{white-space:nowrap;flex:0 0 auto;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:4px 14px;border-radius:8px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
@@ -1176,7 +1176,7 @@ function legend(){
     h+=`<label class="row lg-pt"><input type="checkbox" id="doneOn" ${S.doneOn?'checked':''}><span class="sw" style="background:var(--done)"></span>조성 완료 (${nk('done')})</label>`;
     h+=`<label class="row lg-pt" style="margin-top:2px!important;padding-top:0;border-top:0"><input type="checkbox" id="cityOn" ${S.cityOn?'checked':''}><span class="dot" style="background:#fff;border-color:#1e1e1e"></span>그 밖의 미집행 공원 (${D.city.filter(c=>!c.site).length})</label>`;
   } else if (S.topic==='prio'){
-    h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>순위 제외 — 재확인·폐지 (${heldP.length})</div>`;
+    h=`<h4>우선순위 등급 (${NR}곳, 상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${ranked.filter(p=>p.grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>재확인 필요 · 결정 폐지 · 조성 완료 (${heldP.length})</div>`;
   } else if (S.topic==='tune'){
     h=`<h4>조절 결과 — 대상 ${CUR.n}곳 (상위 1/3 = 상)</h4>`+['상','중','하'].map(g=>`<div class="row"><span class="sw" style="background:var(--${{'상':'g1','중':'g2','하':'g3'}[g]})"></span>${g} (${CUR.inc.filter(p=>CUR.R[p.id].grade===g).length})</div>`).join('')+`<div class="row"><span class="sw" style="background:var(--gone)"></span>판별 제외 (${Object.keys(CUR.out).length})</div>`;
   } else {
