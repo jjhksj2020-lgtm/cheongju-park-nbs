@@ -1290,19 +1290,20 @@ function cardHtml(p){
   if (p.src==='공고'){
   const yr = p.dec_std ? `${p.dec_std} (표준데이터)` : `${p.dec_est}년 추정 (실효년도−20)`;
   h=`<div class="card"><button class="back" id="back">← 목록</button><h2>${p.name}</h2><div class="meta" style="color:var(--muted)">공고 공원 · ${p.type} · ${(p.area/1e4).toFixed(2)}ha · 지목 ${p.jimok} · 공고 ${p.stage}</div>
-  <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
+  <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank&&S.topic!=='judge'?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
   <h3>판별 (C1~C4)</h3><table><tr><th>결정(기산)</th><td>${yr}</td></tr><tr><th>경과 / 실효까지</th><td>${p.yrs}년 / ${p.left}년 (실효 ${p.expiry})</td></tr>
   <tr><th>공원조성계획 고시</th><td>${p.plan||'고시 제목에서 미확인'}</td></tr></table>`;
   } else {
   h=`<div class="card"><button class="back" id="back">← 목록</button><h2>${p.name}</h2><div class="meta" style="color:var(--muted)">미공고 · ${p.type} · ${(p.area/1e4).toFixed(2)}ha</div>
-  <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
+  <div style="margin:6px 0">${pill(p.status,'--'+statusGroup(p.status))} ${p.rank&&S.topic!=='judge'?gradePill(p.grade)+' '+typePill(p.ptype):''}</div>
   <h3>판별 (C1~C4)</h3><table><tr><th>C1 경계</th><td>V-World 도시계획시설(공원) 있음</td></tr><tr><th>C2 결정 시점</th><td>${p.dec_basis}</td></tr><tr><th>경과</th><td>${p.yrs}년 이상</td></tr><tr><th>C3 지목</th><td>${p.jimok}</td></tr><tr><th>C4 실효</th><td>${p.yrs>=20?'20년 경과 후 결정 존속 → 미실효 사유 확인 필요':'결정 시점 불명확으로 실효년도 미확정 (공고 대상 여부 시청 확인 필요)'}</td></tr></table>
   <div class="note">청주시 공고(제2026-2004호)에 포함되지 않은 공원입니다. 경과연수는 하한값입니다(실제 결정 시점은 더 이를 수 있음).</div>
   ${p.ver?`<h3>재확인 (미공고) — ${p.ver.verdict}</h3><table><tr><th>토지대장 지목 공원</th><td>${Math.round(p.ver.jimok_park*100)}%</td></tr><tr><th>이용상황 공원·운동장</th><td>${Math.round(p.ver.use_park*100)}% (최다: ${p.ver.use_main})</td></tr><tr><th>최근 고시</th><td>${p.ver.last_gosi}${p.ver.gosi_title&&p.ver.gosi_title!=='-'?' · '+p.ver.gosi_title:''}</td></tr></table>${p.ver.reason||p.ver.note?`<div class="note">${[p.ver.reason,p.ver.note].filter(Boolean).join('\n')}</div>`:''}`:''}`;
   }
   if (p.flags) h+=`<div class="note">${p.flags.split(' / ').join('\n')}</div>`;
   if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;
-  if (p.rank){
+  if (p.rank && S.topic==='judge') h+=`<div class="note">우선순위 대상 공원입니다. 순위·점수는 우선순위 장에서 확인합니다.</div>`;   // 판별 지도에서는 판별 근거만
+  if (p.rank && S.topic!=='judge'){
     h+=`<h3>우선순위 ${p.rank}위 / ${NR} · ${p.ptype} 안 ${p.rtype}위 · 종합 점수 ${p.score.toFixed(3)}</h3>`;
     [['A 미집행 경과기간',p.sA,'--conf'],['B 환경보전 가치',p.sB,'--keep'],['C 녹지 개선 필요도',p.sC,'--build'],['D 재정 부담',p.sD,'--accent']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
     h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}${m.u?' '+m.u:''}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
