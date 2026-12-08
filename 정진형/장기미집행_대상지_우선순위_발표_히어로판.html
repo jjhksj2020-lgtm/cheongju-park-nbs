@@ -588,10 +588,10 @@ body.deck-open{overflow:hidden}
 .sx-tag{position:absolute;top:calc(50% - (var(--i) - 2) * 57px - 24px);display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--sx-line);border-radius:12px;padding:9px 13px;box-shadow:0 8px 24px rgba(28,26,23,.08);opacity:0;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none;max-width:44%}
 .sx-tag.r{left:68%;transform:translateX(18px)}
 .sx-tag.l{right:68%;transform:translateX(-18px)}
-.sx-tag::after{content:"";position:absolute;top:calc(50% + var(--dy,0px));width:var(--cl,40px);border-top:1.5px dashed rgba(242,105,30,.65)}
+.sx-tag::after{content:"";position:absolute;top:50%;width:40px;border-top:1.5px dashed rgba(242,105,30,.65)}
 .sx-tag.r::after{right:100%}.sx-tag.l::after{left:100%}
-.sx-tag::before{content:"";position:absolute;top:calc(50% + var(--dy,0px) - 3.5px);width:7px;height:7px;border-radius:50%;background:var(--sx-or);box-shadow:0 0 8px rgba(242,105,30,.7)}
-.sx-tag.r::before{right:calc(100% + var(--cl,40px))}.sx-tag.l::before{left:calc(100% + 40px)}
+.sx-tag::before{content:"";position:absolute;top:calc(50% - 3.5px);width:7px;height:7px;border-radius:50%;background:var(--sx-or);box-shadow:0 0 8px rgba(242,105,30,.7)}
+.sx-tag.r::before{right:calc(100% + 40px)}.sx-tag.l::before{left:calc(100% + 40px)}
 .sx-vis.open .sx-tag{opacity:1;transform:none;transition-delay:calc(var(--i) * .06s + .25s)}
 .sx-tag .n{font-size:12px;font-weight:700;color:#a39b91}
 .sx-tag b{display:block;font-size:14.5px;font-weight:700;color:var(--sx-ink);white-space:nowrap}
@@ -1496,23 +1496,13 @@ const vis=$('sxVis');
 // 카드 연결: 각 카드의 점이 자기 층의 바깥 모서리(오른쪽 카드는 가장 오른쪽, 왼쪽 카드는 가장 왼쪽)에 닿게 위치 계산
 function placeTags(){
   const vr=vis.getBoundingClientRect(); if(!vr.width) return; const z=vr.width/vis.offsetWidth;
-  const maxX=(document.documentElement.clientWidth-14-vr.left)/z;
-  const items=[];
   vis.querySelectorAll('.sx-tag').forEach(tag=>{
-    if(tag.classList.contains('l')) tag.classList.replace('l','r');
-    const i=+tag.style.getPropertyValue('--i');
-    const cs=[...vis.querySelectorAll(`.sx-layer[style*="--i:${i}"] .sx-anc`)].map(a=>a.getBoundingClientRect()).sort((p,q)=>q.left-p.left);
-    if(cs.length<2) return;
-    const x=((cs[0].left+cs[1].left)/2-vr.left)/z, y=((cs[0].top+cs[1].top)/2-vr.top)/z;
-    items.push({tag,x,y,h:tag.offsetHeight,w:tag.offsetWidth});
-  });
-  items.sort((p,q)=>p.y-q.y); let prev=-1e9;
-  items.forEach(o=>{
-    let top=Math.max(o.y-o.h/2, prev+8); prev=top+o.h;
-    let cl=40, left=o.x+cl+3.5;
-    if(left+o.w>maxX){ left=Math.max(o.x+14, maxX-o.w); cl=Math.max(10,left-o.x-3.5); }
-    o.tag.style.top=top+'px'; o.tag.style.left=left+'px'; o.tag.style.right='auto';
-    o.tag.style.setProperty('--cl',cl+'px'); o.tag.style.setProperty('--dy',(o.y-(top+o.h/2))+'px');
+    const i=+tag.style.getPropertyValue('--i'), right=tag.classList.contains('r');
+    const as=[...vis.querySelectorAll(`.sx-layer[style*="--i:${i}"] .sx-anc`)].map(a=>a.getBoundingClientRect());
+    if(!as.length) return; const a=as.reduce((m,b)=> right ? (b.left>m.left?b:m) : (b.left<m.left?b:m));
+    const x=(a.left-vr.left)/z, y=(a.top-vr.top)/z, h=tag.offsetHeight;
+    tag.style.top=(y-h/2)+'px';
+    if(right){ tag.style.left=(x+43.5)+'px'; tag.style.right='auto'; } else { tag.style.right=(vis.offsetWidth-x+43.5)+'px'; tag.style.left='auto'; }
   });
 }
 let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
