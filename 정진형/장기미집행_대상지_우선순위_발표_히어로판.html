@@ -719,10 +719,6 @@ body.deck-open{overflow:hidden}
 /* 장 넘김 화면(판별·우선순위·물리 모델·정리)도 첫 화면과 같게: 낱말 중간에서 끊지 않고, 넓은 칸에서는 한 줄로 */
 .sx-deck .pz-page{word-break:keep-all;overflow-wrap:break-word}
 .sx-deck .pz-why p,.sx-deck .pz-lead{max-width:none;text-wrap:pretty}
-.sx-deck .pz-why:has(ul){display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,max-content);column-gap:48px;align-items:center}
-.sx-deck .pz-why:has(ul) h3{grid-column:1/-1}
-.sx-deck .pz-why:has(ul) ul{grid-column:2;grid-row:2;margin:0;flex-direction:column;align-items:stretch;padding-left:28px;border-left:1px solid color-mix(in srgb,var(--tc) 22%,white);max-width:400px}
-.sx-deck .pz-why:has(ul) li{text-align:center;border-radius:14px}
 #data .pz-t th,#data .pz-t td{text-align:center}
 .sx-links{gap:10px}
 .sx-links a,.sx-end .sx-btn.or{background:#fff;color:var(--sx-ink);border:1px solid var(--sx-line);box-shadow:0 2px 8px rgba(28,26,23,.06);transition:background-color .25s,color .25s,border-color .25s,box-shadow .25s,transform .2s}
