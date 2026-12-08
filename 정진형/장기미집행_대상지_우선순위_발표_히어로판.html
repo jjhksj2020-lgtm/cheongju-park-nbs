@@ -623,7 +623,7 @@ body.deck-open{overflow:hidden}
 .sx-sec .pz-head .pz-h2{font-size:30px}
 /* 배경 지도 고르기: 장 제목 줄 오른쪽('처음 화면' 아래)에 둠 */
 .pz-head{position:relative}
-.pz-head > .bg-sw{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
+.pz-head > .bg-sw{position:absolute;right:0;top:-6px;margin:0}
 .pz-head > .bg-sw{background:var(--pz-soft)}
 .pz-head > .bg-sw button{font-size:15px;padding:7px 15px}
 @media (max-width:760px){.pz-head > .bg-sw{position:static;transform:none;margin-top:8px}}
@@ -849,8 +849,8 @@ body.deck-open{overflow:hidden}
       <button data-topic="tune" aria-pressed="false">가중치 조정</button>
     </div>
     <div class="tabs bg-sw" role="group" aria-label="배경">
-      <button data-bg="sat" aria-pressed="true">위성 영상</button>
       <button data-bg="base" aria-pressed="false">일반 지도</button>
+      <button data-bg="sat" aria-pressed="true">위성 영상</button>
       <button data-bg="topo" aria-pressed="false">지형 지도</button>
     </div>
   </div>
