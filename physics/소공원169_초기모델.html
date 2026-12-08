@@ -211,7 +211,7 @@ function layers(g){
       material:{ambient:0.55,diffuse:0.6,shininess:4,specularColor:[30,40,30]}}));
   }
   else L.push(new deck.ScatterplotLayer({id:"t"+g,data:trees(g),getPosition:d=>[d[0],d[1]],getRadius:d=>d[2]/2,radiusUnits:"meters",   // 수목 원 (색 지도를 옅게 해서 흰 테두리 없이도 보임)
-    filled:true,stroked:true,getFillColor:[47,125,74,45],getLineColor:[22,96,48,255],lineWidthUnits:"pixels",getLineWidth:1}));
+    filled:true,stroked:true,getFillColor:[47,125,74,45],getLineColor:[118,176,58,255],lineWidthUnits:"pixels",getLineWidth:1.2}));
   L.push(new deck.GeoJsonLayer({id:"park",data:D.park,filled:false,stroked:true,getLineColor:[24,32,28,255],lineWidthUnits:"pixels",getLineWidth:1.6}));
   return L;
 }
@@ -268,7 +268,7 @@ function legs(){
   const t=T[S.theme];
   const bar=(st,lo,hi,title)=>`<div class="leg">${title}<div class="bar" style="background:linear-gradient(90deg,${st.join(",")})"></div><div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>`;
   let h="";
-  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1px solid #2f7d4a;background:rgba(47,125,74,.25);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 초록 블록 = 평균복사온도 계산에 넣은 1 m 수관 격자":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
+  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid #76b03a;background:rgba(47,125,74,.18);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 초록 블록 = 평균복사온도 계산에 넣은 1 m 수관 격자":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
   h+=`<div>토지 피복: ${Object.entries(BASECOL).map(([k,v])=>`<span class="sw" style="background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15);margin-left:8px"></span>${v}`).join(" ")}
     <br>토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭과 조성안 구역). 모의 계산에는 수목 그늘만 반영되었으며, 잔디·밭의 효과는 포함하지 않았습니다.</div>`;
   if (S.view==="3d") h+=`<div>건물 높이: 건축물대장 기준(높이 정보가 없는 851동은 1층 높이로 표시). 3D 보기에서는 건물 뒤편이 가려지므로 "평면"에서 확인하십시오.</div>`;
