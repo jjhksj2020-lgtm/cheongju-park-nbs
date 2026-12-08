@@ -1771,6 +1771,21 @@ function goSec(id,smooth){
   window.scrollTo({top:Math.max(0,Math.round(y)),behavior:smooth?'smooth':'instant'});
   history.replaceState(null,'','#'+id);
 }
+// 스크롤로 내릴 때도: 멈춘 곳이 절 머리 근처면 위 메뉴의 회색 선에 맞춰 살짝 붙임
+(function(){
+  let busy=false, t=0;
+  const target=id=>{ const sec=$(id); if(!sec) return null; const head=sec.querySelector('.sx-sechead')||sec;
+    const r=head.getBoundingClientRect(); const ty=new DOMMatrixReadOnly(getComputedStyle(head).transform).m42*(r.width/(head.offsetWidth||r.width));
+    return Math.round(window.scrollY+r.top-ty-$('sxNav').getBoundingClientRect().height); };
+  const snap=()=>{
+    if(busy || (typeof inDeck!=='undefined' && inDeck) || document.querySelector('.sx-load.on')) return;
+    const y=window.scrollY, lim=innerHeight*0.45;
+    let best=null; for(const id of ['why','data']){ const ty=target(id); if(ty==null) continue; const d=ty-y; if(Math.abs(d)>3 && Math.abs(d)<lim && (best==null||Math.abs(d)<Math.abs(best-y))) best=ty; }
+    if(best==null) return; busy=true; window.scrollTo({top:Math.max(0,best),behavior:'smooth'}); setTimeout(()=>busy=false,700);
+  };
+  if('onscrollend' in window) window.addEventListener('scrollend',snap);
+  else window.addEventListener('scroll',()=>{ clearTimeout(t); t=setTimeout(snap,160); },{passive:true});
+})();
 // 공원 지도: 한 곳씩 반짝이며 이름 표시
 (function(){ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('.pz-cmap svg').forEach((svg,si)=>{ const pts=[...svg.querySelectorAll('.pk')]; const sp=svg.querySelector('.spot'); if(!pts.length||!sp) return;
