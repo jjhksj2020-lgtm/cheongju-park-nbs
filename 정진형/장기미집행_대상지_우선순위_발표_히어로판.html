@@ -97,6 +97,9 @@ footer{color:var(--muted);font-size:11.5px}
 .tune summary{cursor:pointer;font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tune summary small{color:var(--muted);font-weight:500;font-size:11.5px}
 .tune .hint{color:var(--muted);font-size:11.5px;margin:2px 0 6px}
+.tune .t-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:13px}.tune .t-head span{color:var(--muted);font-size:11.5px}
+.tune details.t-more{border-top:1px solid var(--line);margin-top:6px}.tune details.t-more summary{font-weight:500;font-size:12.5px;justify-content:flex-start}.tune details.t-more summary::after{content:'▾';color:var(--muted)}.tune details.t-more[open] summary::after{content:'▴'}
+.tune .t-sub{font-size:11.5px;font-weight:600;color:var(--muted);margin:8px 0 3px}
 .sl{display:grid;grid-template-columns:118px 1fr 52px;gap:8px;align-items:center;font-size:12.5px;margin:4px 0}
 .sl input[type=range]{width:100%;accent-color:var(--accent)}
 .sl output{font-family:var(--f-mono);font-size:12px;text-align:right}
@@ -1040,11 +1043,13 @@ const tgHtml = arr => arr.map(([k,l])=>`<label class="tg"><input type="checkbox"
 function buildTune(){
   const el=document.getElementById('tuneCtl');
   el.innerHTML=`<div class="tune">
-  <div class="hint" style="margin:0 0 6px">판별은 법정 기준(결정 10년·실효 20년·실시계획인가·폐지)과 검증된 임계값(지목·이용상황 50%)으로 고정하고, 통과한 ${BASE.n}곳을 대상으로 가중치만 조정합니다.</div>
-  <details open><summary>우선순위 가중치 — 필요성과 재정의 종합 점수 <small>4개 축</small></summary><div class="hint">4개 축의 상대 비중. 0이면 해당 축 제외 (기본 1:1:1:1)</div>${slHtml(SL.axis)}
-    <details><summary style="font-weight:500;font-size:12.5px">축 내 지표 비중 ▾</summary>${slHtml(SL.subB,1)}${slHtml(SL.subC,1)}${slHtml(SL.subD,1)}</details>
-    <div class="chips" style="margin-top:6px">${[['low','단가 하한'],['base','단가 기준'],['high','단가 상한']].map(([k,l])=>`<button data-lvl="${k}" aria-pressed="${T.lvl===k}">${l}</button>`).join('')}</div>${tgHtml(TG.bud)}${slHtml(SL.type)}</details>
-  <div class="row2"><span>기본값 = 문서·[우선순위] 탭 결과</span><button class="reset" id="tReset">기본값 복원</button></div></div>`;
+  <div class="t-head"><b>가중치</b><span>판별 통과 ${BASE.n}곳 · 기본 1:1:1:1 · 0이면 제외</span></div>${slHtml(SL.axis)}
+  <details class="t-more"><summary>세부 설정</summary>
+    <div class="t-sub">축 안 지표 비중</div>${slHtml(SL.subB,1)}${slHtml(SL.subC,1)}${slHtml(SL.subD,1)}
+    <div class="t-sub">공사비 단가</div><div class="chips">${[['low','하한'],['base','기준'],['high','상한']].map(([k,l])=>`<button data-lvl="${k}" aria-pressed="${T.lvl===k}">${l}</button>`).join('')}</div>
+    <div class="t-sub">그 밖</div>${tgHtml(TG.bud)}${slHtml(SL.type)}
+    <div class="hint" style="margin-top:6px">판별 기준(결정 10년·실효 20년·실시계획인가·폐지, 지목·이용상황 50%)은 고정</div></details>
+  <div class="row2"><span>기본값 = [우선순위 등급] 탭</span><button class="reset" id="tReset">기본값 복원</button></div></div>`;
   el.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{ const k=i.dataset.k; T[k]=+i.value; const d=[].concat(...Object.values(SL)).find(x=>x[0]===k); document.getElementById('o_'+k).textContent=d[5](T[k]); retune(); });
   el.querySelectorAll('input[data-t]').forEach(i=>i.onchange=()=>{ const k=i.dataset.t; T[k]=i.checked; retune(); });
   el.querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>{ T.lvl=b.dataset.lvl; el.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x===b)); retune(); });
