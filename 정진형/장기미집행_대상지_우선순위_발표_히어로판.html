@@ -725,6 +725,11 @@ body.deck-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.pz-cmap .spot.tw .halo,.pz-cmap .spot.tw .ring{animation:none}}
 </style>
 <style>
+/* 층 펼침 속도: 조금 느리게, 층마다 순서대로 */
+.sx-layer{transition:transform 1.5s cubic-bezier(.45,0,.2,1) calc((4 - var(--i)) * .07s),box-shadow .8s}
+.sx-vis.open .sx-layer{transition-delay:calc(var(--i) * .07s)}
+.sx-stack{transition:transform 1.5s cubic-bezier(.45,0,.2,1)}
+.sx-vis.open .sx-tag{transition-delay:calc(var(--i) * .09s + .7s)}
 .sx-tag{max-width:none}
 @media (max-height:800px){
   .sx-dtop{padding:7px 28px}.sx-chb{padding:5px 14px}
@@ -1569,7 +1574,7 @@ vis.addEventListener('mouseleave',()=>vis.classList.remove('open'));
 vis.addEventListener('click',()=>vis.classList.toggle('open'));
 vis.addEventListener('focus',()=>vis.classList.add('open')); vis.addEventListener('blur',()=>vis.classList.remove('open'));
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
-setTimeout(()=>{ if(!vis.matches(':hover')) { vis.classList.add('open'); setTimeout(()=>{ if(!vis.matches(':hover')) vis.classList.remove('open'); },2600); } },1500);
+setTimeout(()=>{ if(!vis.matches(':hover')) { vis.classList.add('open'); setTimeout(()=>{ if(!vis.matches(':hover')) vis.classList.remove('open'); },3400); } },1500);
 
 
 // 위 메뉴·Learn more: 절 머리의 얇은 선이 메뉴 바로 아래에 오도록 이동
