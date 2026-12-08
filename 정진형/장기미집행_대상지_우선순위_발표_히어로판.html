@@ -1260,7 +1260,7 @@ const pIntro = `<div class="pz-hero"><div class="pz-cmap">${cityMap()}</div><div
 const pIntro2 = `<div class="pz-head"><div class="pz-eyebrow" style="--tc:var(--pz-ink2)">분석 절차</div><h2 class="pz-h2">데이터 수집 → 대상지 판별 → 우선순위 산정</h2></div>
 <div class="pz-lenses pz-order" style="grid-template-columns:repeat(3,minmax(0,1fr))">
   <button class="pz-lens" style="--tc:#2b6cb0" data-go="data"><div class="k">1단계</div><div class="t">데이터 파이프라인</div><div class="q">분산된 공공 데이터의 통합</div><div class="d">V-World·공공데이터포털·국토환경성평가·위성·인구·기상 자료를 MCP 도구로 연계하고, 공원 단위(1개소 = 1행)로 통합합니다.</div><div class="go">자료 보기 →</div></button>
-  <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">2단계</div><div class="t">대상지 판별</div><div class="q">법정 장기미집행 해당 여부</div><div class="d">국토계획법·공원녹지법 요건(결정 후 10년 이상, 사업 미시행, <span style="white-space:nowrap">실효 전)으로</span> 청주시 전체에서 추출하고 공고 목록과 대조합니다.</div><div class="go">판별 보기 →</div></button>
+  <button class="pz-lens" style="--tc:#c4623a" data-go="judge"><div class="k">2단계</div><div class="t">대상지 판별</div><div class="q">장기미집행 공원 판별 결과</div><div class="d">국토계획법·공원녹지법 요건(결정 후 10년 이상, 사업 미시행, <span style="white-space:nowrap">실효 전)으로</span> 청주시 전체에서 추출하고 공고 목록과 대조합니다.</div><div class="go">판별 보기 →</div></button>
   <button class="pz-lens" style="--tc:#3a7d5c" data-go="prio"><div class="k">3단계</div><div class="t">우선순위</div><div class="q">필요성과 재정 부담의 통합 평가</div><div class="d">지정 연도·녹지 부족(NDVI)·환경평가 등급·토지피복·인구밀도·<span style="white-space:nowrap">열환경(필요성)과</span> 시 <span style="white-space:nowrap">부담(재정)을</span> 종합 점수로 산정하여 우선순위와 관리 <span style="white-space:nowrap">유형(보전/조성)을</span> 제시합니다.</div><div class="go">우선순위 보기 →</div></button>
 </div>`;
 
@@ -1295,7 +1295,7 @@ const pData2 = `${head('02','데이터','수집 자료 10종')}
 // ---------- 3. 판별 ----------
 const nVal = CS.notice_matched;
 const xDone = XP.filter(p=>grp(p.status)==='done').length, xChk = XP.filter(p=>grp(p.status)==='check').length;
-const pJudge = `${head('03','판별','법정 장기미집행 해당 여부')}
+const pJudge = `${head('03','판별','장기미집행 공원 판별 결과')}
 ${dash('judge','대시보드','색상 = 판별 결과 · 보라 = 공고 밖 장기미집행 · 점 = 기타 미집행 · 공원 선택 시 근거 표시')}`;
 const pJudge2 = `${head('03','판별','판별 기준')}
 ${why('재판별의 필요성','공고 목록만 활용하면 <b>이미 사업이 시행되었거나</b>, <b>결정 후 10년이 경과하지 않았거나</b>, <b>공원 결정이 폐지된 곳</b>이 포함되어도 구분할 수 없습니다. 반대로 <b>공고에 포함되지 않은 장기미집행 공원</b>은 누락됩니다. 따라서 청주시 전체 공원시설을 대상으로 법령 요건에 따라 직접 판별하고, 공고 목록은 검증 기준(정답지)으로 활용하였습니다.',['국토계획법 제48조 (20년 실효)','시행령 제42조 (10년 = 장기미집행)','공원녹지법 제17조 (조성계획 10년)'])}
