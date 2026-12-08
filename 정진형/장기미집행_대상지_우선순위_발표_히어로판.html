@@ -1007,8 +1007,8 @@ function layers(){
   const L=[];
   if (S.bg==='sat'){ L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85})); const tl=satTiles(); if(tl) L.push(tl); }
   L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:hex(css('--muted')).concat(160), widthUnits:'pixels', getWidth:1.4}));
-  if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:c=>Math.sqrt(c.a)/1.2, radiusMinPixels:3, radiusMaxPixels:15,
-    getFillColor:c=>cityCol(c.cls).concat(205*revK([c.x,c.y])), getLineColor:c=>[20,20,20,170*revK([c.x,c.y])], lineWidthMinPixels:0.8, stroked:true, pickable:true, updateTriggers:{getFillColor:[S.topic,REVT], getLineColor:REVT}}));
+  if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:3, radiusUnits:'pixels',
+    getFillColor:c=>[255,255,255,235*revK([c.x,c.y])], getLineColor:c=>[30,30,30,200*revK([c.x,c.y])], lineWidthUnits:'pixels', getLineWidth:1, lineWidthMinPixels:1, stroked:true, pickable:true, updateTriggers:{getFillColor:[S.topic,REVT], getLineColor:REVT}}));
   const withPoly = P.filter(p=>p.poly);
   if (S.d3 && S.topic!=='judge') {
     L.push(new deck.ColumnLayer({id:'col', data:S.topic==='tune'?CUR.inc:ranked, getPosition:p=>p.c, diskResolution:12, radius:110, extruded:true, elevationScale:1,
@@ -1415,7 +1415,7 @@ ${sec(2,'향후 과제 — 데이터 분석만으로 해결할 수 없는 사항
 const sn = items => `<div class="pz-srcnote"><b>자료</b>${items.map(([w,s])=>`<span><em>${w}</em>${s}</span>`).join('')}</div>`;
 const SN = {
  intro: sn([[`공원시설 ${CS.n_polygons} · 미집행 ${CS.unexecuted}`,'V-World 공원 경계 · 연속지적 지목'],['시 공고 40개','청주시 공고 제2026-2004호 · 토지이음 고시'],[`공고 밖 ${xRank}개`,'토지대장·이용상황·고시로 재확인'],['지도 점','공원 경계 중심']]),
- judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['점(그 밖의 미집행)','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
+ judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['흰 점(그 밖의 미집행 공원)','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 결과 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
  'judge-why': sn([['C1','V-World'],['C2','도시공원 표준데이터 · V-World 고시연도'],['C3','연속지적 지목 · 토지대장(공고 밖) · 토지이음 실시계획인가'],['C4','공고 실효년도 · 토지이음 조성계획'],['법령','국토계획법 제48조 · 시행령 제42조 · 공원녹지법 제17조']]),
  'judge-result': sn([[`미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}`,'V-World 경계 + 연속지적 지목 + 표준데이터'],[`재현 ${pc(CS.recall_unexec)} · ${pc(CS.recall_L)}`,'정답지 = 청주시 공고 제2026-2004호'],['재확인·폐지 근거','토지이음 고시 (2019·2024 실시계획인가, 제2026-236호 폐지)'],['공고 밖 재확인','V-World 토지소유정보(지목) · 토지특성(이용상황) · 토지이음 고시']]),
  phys: sn([['배경·바닥','국토지리정보원 수치지도(도로·보도·밭) + 조성안 구역'],['건물','GIS건물통합정보 (V-World, 2026-11-09)'],['기상','청주 EPW TMYx 2011–2025'],['계산','SOLWEIG · PALM-4U · ISO 13790']]),
