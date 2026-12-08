@@ -729,12 +729,12 @@ body.deck-open{overflow:hidden}
 /* 마우스를 올리면 01부터 차례로 반짝임 */
 .sx-layer::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(242,105,30,.07);box-shadow:0 0 0 2px var(--sx-or),0 0 30px rgba(242,105,30,.55)}
 .sx-vis.blink .sx-layer::after{animation:sxblink 8s ease-in-out calc(var(--i) * 1.6s) infinite}
-.sx-tag .sx-bd{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}
-.sx-tag .sx-bd path{fill:none;stroke:var(--sx-or);stroke-width:2;stroke-linecap:round;stroke-dasharray:100 101;stroke-dashoffset:100;opacity:0}
-.sx-vis.blink .sx-tag .sx-bd path{animation:sxdraw 8s linear calc(var(--i) * 1.6s) infinite}
+.sx-tag .sx-bd{position:absolute;inset:0;border-radius:inherit;background:rgba(242,105,30,.13);pointer-events:none;opacity:0}
+.sx-tag > span,.sx-tag > div{position:relative}
+.sx-vis.blink .sx-tag .sx-bd{animation:sxfill 8s ease-in-out calc(var(--i) * 1.6s) infinite}
 @keyframes sxblink{0%{opacity:0}11%,15%{opacity:1}20%,100%{opacity:0}}
-@keyframes sxdraw{0%{opacity:1;stroke-dashoffset:100;animation-timing-function:cubic-bezier(.45,0,.25,1)}11%,15%{opacity:1;stroke-dashoffset:0}20%,100%{opacity:0;stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){.sx-vis.blink .sx-layer::after,.sx-vis.blink .sx-tag .sx-bd path{animation:none}}
+@keyframes sxfill{0%{opacity:0}9%,14%{opacity:1}20%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sx-vis.blink .sx-layer::after,.sx-vis.blink .sx-tag .sx-bd{animation:none}}
 .sx-tag{max-width:none}
 @media (max-height:800px){
   .sx-dtop{padding:7px 28px}.sx-chb{padding:5px 14px}
@@ -1464,7 +1464,7 @@ const heroVis = `<div class="sx-vis" id="sxVis" tabindex="0" aria-label="판별 
   <div class="sx-scene"><div class="sx-stack">
     ${LAYERS.map((l,i)=>`<div class="sx-layer${l[3]?' is-main':''}" style="--i:${i}">${layerSVG(i)}<span class="sx-no">${l[0]}</span><i class="sx-anc" style="left:14px;top:14px"></i><i class="sx-anc" style="right:14px;top:14px"></i><i class="sx-anc" style="left:14px;bottom:14px"></i><i class="sx-anc" style="right:14px;bottom:14px"></i></div>`).join('')}
   </div></div>
-  ${LAYERS.map((l,i)=>`<div class="sx-tag ${i%2?'l':'r'}${l[3]?' is-main':''}" style="--i:${i}"><svg class="sx-bd" aria-hidden="true"><path pathLength="100"/></svg><span class="n">${l[0]}</span><div><b>${l[1]}${l[3]?` <em>${l[3]}</em>`:''}</b><small>${l[2]}</small></div></div>`).join('')}
+  ${LAYERS.map((l,i)=>`<div class="sx-tag ${i%2?'l':'r'}${l[3]?' is-main':''}" style="--i:${i}"><i class="sx-bd"></i><span class="n">${l[0]}</span><div><b>${l[1]}${l[3]?` <em>${l[3]}</em>`:''}</b><small>${l[2]}</small></div></div>`).join('')}
   <div class="sx-hint"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 2l10 5-4.5 1.5L7 13z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>마우스를 올리면 판별 과정이 펼쳐집니다</div>
 </div>`;
 
@@ -1574,8 +1574,6 @@ function placeTags(){
 let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
 new MutationObserver(()=>trackTags(1300)).observe(vis,{attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',()=>trackTags(200)); trackTags(3500);
-function bdPaths(){ vis.querySelectorAll('.sx-tag').forEach(t=>{ const p=t.querySelector('.sx-bd path'); const w=t.offsetWidth+2, h=t.offsetHeight+2; if(!p||w<10) return; const r=12, a=1, b=w-1, c=1, d=h-1; p.setAttribute('d',`M${w/2},${c} H${a+r} A${r},${r} 0 0 0 ${a},${c+r} V${d-r} A${r},${r} 0 0 0 ${a+r},${d} H${b-r} A${r},${r} 0 0 0 ${b},${d-r} V${c+r} A${r},${r} 0 0 0 ${b-r},${c} Z`); }); }
-bdPaths(); window.addEventListener('resize',bdPaths); document.fonts&&document.fonts.ready.then(bdPaths);
 vis.addEventListener('mouseenter',()=>vis.classList.add('open'));
 vis.addEventListener('mouseleave',()=>vis.classList.remove('open'));
 vis.addEventListener('click',()=>vis.classList.toggle('open'));
