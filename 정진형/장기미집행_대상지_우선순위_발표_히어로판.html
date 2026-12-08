@@ -775,6 +775,15 @@ body.deck-open{overflow:hidden}
 .sx-h1{margin-top:0}
 </style>
 <style>
+/* Get ready 로딩: 끈적한 원 3개 (LoaderGooeyBlobs를 React 없이 CSS로 옮김) */
+.sx-load{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(250,248,245,.94);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s}
+.sx-load.on{opacity:1;pointer-events:auto}
+.sx-load .gb{display:flex;gap:4px;filter:url(#sxGooey)}
+.sx-load .gb i{width:20px;height:20px;border-radius:50%;background:var(--sx-or);animation:sxGb 1.5s ease-in-out infinite}
+.sx-load .gb i:nth-child(2){animation-delay:.2s}.sx-load .gb i:nth-child(3){animation-delay:.4s}
+.sx-load small{font-size:13px;font-weight:600;color:var(--sx-mut);letter-spacing:.02em}
+@keyframes sxGb{0%,50%,100%{transform:translateX(0) scale(1)}25%{transform:translateX(15px) scale(1.2)}75%{transform:translateX(-15px) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.sx-load .gb i{animation:none}}
 .sx-end{align-items:center}
 </style>
 <style>
@@ -1658,7 +1667,10 @@ function closeDeck(target){
   try{history.replaceState(null,'',target?'#'+target:location.pathname+location.search);}catch(e){}
   if(target && $(target)) $(target).scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo(0,homeY);
 }
-document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>openDeck(0));
+const sxLoad=document.createElement('div'); sxLoad.className='sx-load'; sxLoad.setAttribute('role','status');
+sxLoad.innerHTML='<svg width="0" height="0" style="position:absolute"><defs><filter id="sxGooey"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="gooey"/><feBlend in="SourceGraphic" in2="gooey"/></filter></defs></svg><div class="gb"><i></i><i></i><i></i></div><small>결과를 불러오는 중</small>';
+document.body.appendChild(sxLoad);
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{ if(sxLoad.classList.contains('on')) return; sxLoad.classList.add('on'); setTimeout(()=>{ openDeck(0); setTimeout(()=>sxLoad.classList.remove('on'),150); },1300); });
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>closeDeck());
 document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); openDeck(k); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) openDeck(k); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
