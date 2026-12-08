@@ -1022,7 +1022,7 @@ function layers(){
       getElevation:p=>{const t=S.topic==='tune'?(CUR.R[p.id]?CUR.R[p.id].sc:0):S.topic==='prio'?(p.score-minS)/(maxS-minS):(pctOf(p)??0); return 300+t*4200;},
       getFillColor:p=>S.sel===p.id?[255,255,255]:fillOf(p), getLineColor:[20,20,20], pickable:true, updateTriggers:{getFillColor:[S.topic,S.ind,S.sel,S.scn,S.tv], getElevation:[S.topic,S.ind,S.tv]}}));
   } else {
-    L.push(new deck.PolygonLayer({id:'parks', data:withPoly.flatMap(p=>p.poly.map(pp=>({p, ring:pp}))), getPolygon:d=>d.ring, getFillColor:d=>fillOf(d.p).concat(225*revK(d.p.c||REVC)),
+    L.push(new deck.PolygonLayer({id:'parks', visible:showShapes(), data:withPoly.flatMap(p=>p.poly.map(pp=>({p, ring:pp}))), getPolygon:d=>d.ring, getFillColor:d=>fillOf(d.p).concat(225*revK(d.p.c||REVC)),
       getLineColor:d=>(S.sel===d.p.id?[255,255,255]:risk(d.p)?[214,40,40]:[15,15,15]).concat(255*revK(d.p.c||REVC)), lineWidthUnits:'pixels', getLineWidth:d=>S.sel===d.p.id?3:risk(d.p)?3:1.2, pickable:true,
       updateTriggers:{getFillColor:[S.topic,S.ind,S.scn,S.tv,REVT], getLineColor:[S.sel,S.topic,S.scn,S.tv,REVT], getLineWidth:[S.sel,S.topic,S.scn,S.tv]}}));
     L.push(new deck.ScatterplotLayer({id:'pdot', data:withPoly, getPosition:p=>p.c, getRadius:p=>{ const k=revK(p.c), b=S.sel===p.id?9:6.5; return k>=1?b:b*(k<.6?k/.6*1.35:1.35-(k-.6)/.4*.35); }, radiusUnits:'pixels', getFillColor:p=>fillOf(p).concat(255*Math.min(1,revK(p.c)*2)),
@@ -1061,6 +1061,9 @@ const iLat = y => 180/Math.PI*Math.atan(Math.sinh(Math.PI*(1-2*y)));
 // 축소 한계: 청주 전체가 대시보드 테두리에 꼭 맞는 크기(FIT)보다 작아지지 않게,
 // 끝까지 축소하면 위치도 가운데에 고정(확대할수록 청주 범위 안에서만 움직일 수 있게)
 let FIT=null;
+// 공원 모양(면)은 확대했을 때만(줌 12.5 이상) 보이고, 청주 전체 화면에서는 원만 보임
+const SHAPE_Z=12.5; let shapeOn=null;
+const showShapes=()=>!!(S.view && S.view.zoom>=SHAPE_Z);
 function clampView(v){
   if(FIT){
     v={...v, minZoom:FIT.zoom};
@@ -1070,7 +1073,9 @@ function clampView(v){
     v.longitude=Math.max(FIT.longitude-hx,Math.min(FIT.longitude+hx,v.longitude));
     v.latitude=Math.max(FIT.latitude-hy,Math.min(FIT.latitude+hy,v.latitude));
   }
-  S.view=v; return v;
+  S.view=v;
+  const sh=showShapes(); if(shapeOn!==null && sh!==shapeOn && deckgl) deckgl.setProps({layers:layers()}); shapeOn=sh;
+  return v;
 }
 function fitAll(anim){
   if(!deckgl) return; const box=document.getElementById('map'); const W=box.clientWidth, H=box.clientHeight; if(W<80||H<80) return;
@@ -1082,6 +1087,7 @@ function fitAll(anim){
   FIT={longitude:cx*360-180, latitude:iLat(cy), zoom:Math.log2(sc/512)};
   S.view={...S.view, ...FIT, minZoom:FIT.zoom, pitch:S.d3?50:0, bearing:S.d3?-15:0};
   deckgl.setProps({initialViewState:{...S.view, transitionDuration:anim?600:0}});
+  if(shapeOn!==showShapes()){ shapeOn=showShapes(); deckgl.setProps({layers:layers()}); }
 }
 window.__fitMap=fitAll;
 // 지도 등장: 둥근 창이 공원 범위 가운데에서 퍼지고, 공원 점은 가운데에서 먼 순서로 하나씩 나타남
