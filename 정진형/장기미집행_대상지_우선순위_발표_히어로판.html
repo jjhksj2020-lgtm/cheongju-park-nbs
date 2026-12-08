@@ -75,13 +75,13 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .note{font-size:12px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:6px;white-space:pre-wrap}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
 .chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;cursor:pointer}
-.frows{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
-.frow{display:flex;align-items:center;gap:10px}
+.frows{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:start;align-items:center;column-gap:12px;row-gap:6px;margin:0 0 10px}
+.frow{display:contents}
 .flab{flex:0 0 auto;min-width:58px;white-space:nowrap;font-size:13px;color:var(--muted)}
 .seg{display:inline-flex;background:var(--bg,#f1efea);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
 .seg button{white-space:nowrap;flex:0 0 auto;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:4px 14px;border-radius:8px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
-.ind-pick{margin:0 0 6px}
+.ind-pick select{max-width:100%}
 .ind-pick select{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 .chips button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .sect{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
@@ -1184,9 +1184,9 @@ function kpis(){
 }
 function listHtml(){
   let h='';
-  if (S.topic==='ind') h+='<label class="frow ind-pick"><span class="flab">지표</span><select id="indSel">'+Object.entries(IND).map(([k,m])=>`<option value="${k}"${S.ind===k?' selected':''}>${m.l.replace(' (낮을수록 우선)','')}</option>`).join('')+'</select></label>';
+  const indRow = S.topic!=='ind' ? '' : '<label class="frow ind-pick"><span class="flab">지표</span><select id="indSel">'+Object.entries(IND).map(([k,m])=>`<option value="${k}"${S.ind===k?' selected':''}>${m.l.replace(' (낮을수록 우선)','')}</option>`).join('')+'</select></label>';
   const ORD={conf:0,cand:1,check:2,done:3,gone:4};
-  if (S.topic!=='judge') h+='<div class="frows">'
+  if (S.topic!=='judge') h+='<div class="frows">'+indRow
     +'<div class="frow"><span class="flab">공고 여부</span><div class="seg" role="group" aria-label="공고 여부">'+[['all','전체'],['공고','공고'],['공고 밖 후보','공고 밖']].map(([k,l])=>`<button data-fsrc="${k}" aria-pressed="${S.fsrc===k}">${l}</button>`).join('')+'</div></div>'
     +'<div class="frow"><span class="flab">유형</span><div class="seg" role="group" aria-label="유형">'+[['all','전체'],['보전우선형','보전'],['조성우선형','조성'],['복합형','복합']].map(([k,l])=>`<button data-ftype="${k}" aria-pressed="${S.ftype===k}">${l}</button>`).join('')+'</div></div></div>';
   const keep = p => (S.fsrc==='all'||p.src===S.fsrc) && (S.ftype==='all'||p.ptype===S.ftype);
