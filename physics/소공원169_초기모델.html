@@ -187,7 +187,7 @@ const gone = g => g.startsWith("full");
 function layers(g){
   const L=[new deck.BitmapLayer({id:"base"+g,image:D.base[g],bounds:D.corners,textureParameters:{10241:9728,10240:9728}})];
   const t=T[S.theme], rk=(t.key&&g!=="current")?t.key(g):null;   // ①은 비교 기준이라 바닥 지도만 (값은 아래 숫자로)
-  if (rk&&D.rasters[rk]) L.push(new deck.BitmapLayer({id:"r"+rk,image:D.rasters[rk],bounds:D.corners,textureParameters:{10241:9728,10240:9728}}));
+  if (rk&&D.rasters[rk]) L.push(new deck.BitmapLayer({id:"r"+rk,image:D.rasters[rk],bounds:D.corners,opacity:0.65,textureParameters:{10241:9728,10240:9728}}));   // 색 지도를 조금 옅게 → 나무·건물이 잘 보이게 (범례 색도 같은 비율)
   const is3 = S.view==="3d";
   const keep = {type:"FeatureCollection", features:D.buildings.features.filter(f=>!(gone(g)&&f.properties.inpark))};
   const lost = {type:"FeatureCollection", features:gone(g)?D.buildings.features.filter(f=>f.properties.inpark):[]};
@@ -246,7 +246,7 @@ function mleg(g){
   const t=T[S.theme], load=S.theme==="load"||S.theme==="carbon", m=load?10:t.m, u=load?"%":"℃", fx=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
   const ticks=[-m,-m/2,0,m/2,m].map(v=>`<span>${fx(v)}</span>`).join("");
   return `<b>${load?"주택 연간 냉방 에너지 변화 (① 대비)":REFKO(g)+" 변화 ("+u+")"}</b>
-    <div class="bar" style="background:linear-gradient(90deg,${DIV.join(",")})"></div><div class="ticks">${ticks}</div>
+    <div class="bar" style="background:linear-gradient(90deg,${DIV.join(",")});opacity:${load?1:0.65}"></div><div class="ticks">${ticks}</div>
     <div class="ends"><span>← ${load?"감소":"낮아짐"}</span><span>${u}</span><span>${load?"증가":"높아짐"} →</span></div>`;
 }
 
