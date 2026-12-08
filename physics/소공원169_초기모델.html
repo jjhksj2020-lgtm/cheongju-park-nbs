@@ -47,6 +47,16 @@ h1{font-size:21px;margin:0}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .more{font-size:12.5px;color:var(--muted)}.more a{color:inherit}
 @media (max-width:900px){.grid{grid-template-columns:1fr}}
+.ctab{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none}
+.ctab.on{display:block}
+.ctab table{width:100%;border-collapse:collapse;font-size:14px}
+.ctab th,.ctab td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ctab th:first-child,.ctab td:first-child{text-align:left;white-space:normal}
+.ctab thead th{font-size:12.5px;color:var(--muted);font-weight:600}
+.ctab tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.ctab tr.ref td{color:var(--muted);font-size:13px}
+.ctab .src{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.55}
+.nums .v.sm{font-size:19px}
 .embed h1{display:none}.embed .map{height:max(320px,calc(100vh - 275px))}
 </style>
 </head>
@@ -56,9 +66,10 @@ h1{font-size:21px;margin:0}
   <h1>소공원169 조성안별 열환경 비교</h1>
 </div>
 <div><div class="tabs" id="theme">
-  <button data-t="tmrt">체감 더위</button><button data-t="dts">도로 표면온도</button><button data-t="air">기온</button><button data-t="load">주택 냉난방·탄소</button></div>
+  <button data-t="tmrt">체감 더위</button><button data-t="dts">도로 표면온도</button><button data-t="air">기온</button><button data-t="load">주택 냉난방·탄소</button><button data-t="carbon">탄소 수지</button></div>
   <div class="tabs" id="view" style="margin-left:8px"><button data-v="3d">3D</button><button data-v="2d">평면</button></div></div>
 <div><div class="q" id="q"></div><div class="say" id="say"></div></div>
+<div class="ctab" id="ctab"></div>
 <div class="grid" id="grid"></div>
 <div class="legs" id="legs"></div>
 <div class="more">겨울철 결과와 구역별 상세 수치는 <a href="물리모델_지도.html">상세 보기</a>에서 확인할 수 있습니다.</div>
@@ -90,8 +101,11 @@ const T = {
     get:(g,z)=>{const r=(D.air_table||[]).find(r=>r.scenario===g&&r.zone===z);return r&&{v:+r.ta,d:g==="current"?0:+r.d_ta}},
     say:"공기가 바람에 의해 섞이므로 기온은 ③ 전면 조성 시 공원 내부에서만 소폭 낮아지며, 공원 외부의 차이는 계산 변동 범위 이내입니다.",
     key:g=>g==="current"?"summer|current|ta":`summer|${g}|dta`, rng:()=>D.ranges.ta, m:1},
-  load:{q:"공원 경계 50 m 이내 단독주택의 연간 냉방·난방 에너지 및 탄소 배출", d:1}
+  load:{q:"공원 경계 50 m 이내 단독주택의 연간 냉방·난방 에너지 및 탄소 배출", d:1},
+  carbon:{q:"공원 조성의 연간 탄소 수지 · 식재 18년 뒤(느티나무 흉고직경 약 27~28 cm) · 음수 = 대기 중 CO₂ 감소", d:2}
 };
+const CB = /*CB*/{"partial_h10":{"scenario":"partial_h10","trees":25,"years":18,"houses":66,"cool_elec_now_kWh":109273.8032,"d_elec_kWh":-1419.9514,"d_gas_kWh":10044.7651,"t_elec":-0.5925,"t_gas":1.8292,"air_upper_t":-0.3504,"tree_up_y1_R10":-0.323,"tree_up_y1_R12":-0.3825,"tree_up_yN_R10":-1.8579,"tree_up_yN_R12":-1.9823,"tree_store_N_R10":19.8493,"tree_store_N_R12":21.6612,"tree_cum_R10":-18.3832,"tree_cum_R12":-19.776,"net_yN_R10":-0.6213,"net_yN_R12":-0.7457},"full_h10":{"scenario":"full_h10","trees":55,"years":18,"houses":59,"cool_elec_now_kWh":96891.0806,"d_elec_kWh":-1090.7847,"d_gas_kWh":2770.1493,"t_elec":-0.4552,"t_gas":0.5044,"air_upper_t":-0.3504,"tree_up_y1_R10":-0.7106,"tree_up_y1_R12":-0.8415,"tree_up_yN_R10":-4.0873,"tree_up_yN_R12":-4.3612,"tree_store_N_R10":43.6684,"tree_store_N_R12":47.6545,"tree_cum_R10":-40.443,"tree_cum_R12":-43.5071,"net_yN_R10":-4.038,"net_yN_R12":-4.3119}}/*CB*/;
+const rg = (a,b,d=2)=>{const x=Math.min(a,b),y=Math.max(a,b);return f1(x,d)+" ~ "+f1(y,d);};
 const LR = g=>(D.load_table||[]).find(r=>r.scenario===g&&r.group==="전체");
 
 // 지도 3장: 같은 시점으로 고정 (끌기·확대 없음)
@@ -136,8 +150,8 @@ function layers(g){
   L.push(new deck.GeoJsonLayer({id:"b"+g+S.theme+S.view,data:keep,stroked:!is3,filled:true,extruded:is3,
     getElevation:f=>f.properties.h, material:{ambient:0.55,diffuse:0.55,shininess:8,specularColor:[40,40,40]},
     getFillColor:f=>{const p=f.properties;
-      if(S.theme==="load"&&g!=="current"){const x=p.load&&p.load[g]; if(x) return [...ramp(DIV,(x[3]+10)/20),245];}
-      return is3?[214,218,214,235]:[150,158,154,S.theme==="load"?90:150];},
+      if((S.theme==="load"||S.theme==="carbon")&&g!=="current"){const x=p.load&&p.load[g]; if(x) return [...ramp(DIV,(x[3]+10)/20),245];}
+      return is3?[214,218,214,235]:[150,158,154,(S.theme==="load"||S.theme==="carbon")?90:150];},
     getLineColor:[70,78,74,200], lineWidthMinPixels:0.6}));
   L.push(new deck.GeoJsonLayer({id:"lost"+g,data:lost,filled:false,stroked:true,getLineColor:[150,95,80,110],lineWidthMinPixels:1}));   // 철거한 집: 눈에 덜 띄게 옅고 가늘게
   if (is3){   // 나무: 줄기(지면~수관 아래) + 잎 덩어리 수관 + 땅 그림자. 높이 10 m, 수관 아래 = 높이의 1/3 (계산 입력과 같음)
@@ -160,6 +174,10 @@ function layers(g){
 function nums(g){
   const t=T[S.theme], base=g==="current";
   const cell=(k,v,u,c)=>`<div><div class="k">${k}</div><div class="v ${c||""}">${v}<span class="u">${u}</span></div></div>`;
+  if (S.theme==="carbon"){
+    if (base) return cell("연간 탄소 수지","기준","","")+cell("수목","없음","","");
+    const c=CB[g]; return cell("연간 순 탄소 (18년 뒤)",rg(c.net_yN_R10,c.net_yN_R12),"t/년","neg sm")+cell(`수목 ${c.trees}주 18년 누적 흡수`,rg(-c.tree_cum_R10,-c.tree_cum_R12,1).replace(/\+/g,""),"t","sm");
+  }
   if (S.theme==="load"){
     if (base) return cell("연간 냉방","기준","","")+cell("연간 난방","기준","","");
     const r=LR(g); return cell("연간 냉방",f1(+r.d_cool_pct),"%",cl(+r.d_cool_pct))+cell("연간 난방",f1(+r.d_heat_pct),"%",cl(+r.d_heat_pct));
@@ -172,11 +190,29 @@ function nums(g){
 // ②③ 지도 안 범례: 색 = ①과의 차이
 function mleg(g){
   if (g==="current") return "";
-  const t=T[S.theme], load=S.theme==="load", m=load?10:t.m, u=load?"%":"℃", fx=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+  const t=T[S.theme], load=S.theme==="load"||S.theme==="carbon", m=load?10:t.m, u=load?"%":"℃", fx=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
   const ticks=[-m,-m/2,0,m/2,m].map(v=>`<span>${fx(v)}</span>`).join("");
   return `<b>${load?"주택 연간 냉방 에너지 변화 (① 대비)":"① 대비 변화 ("+u+")"}</b>
     <div class="bar" style="background:linear-gradient(90deg,${DIV.join(",")})"></div><div class="ticks">${ticks}</div>
     <div class="ends"><span>← ${load?"감소":"낮아짐"}</span><span>${u}</span><span>${load?"증가":"높아짐"} →</span></div>`;
+}
+
+function ctab(){
+  const a=CB.partial_h10, b=CB.full_h10, n0=v=>Math.round(v).toLocaleString();
+  const row=(k,fa,fb,cls="")=>`<tr class="${cls}"><td>${k}</td><td>${fa(a)}</td><td>${fb?fb(b):fa(b)}</td></tr>`;
+  return `<table><thead><tr><th>연간 탄소 변화 (tCO₂/년, 식재 18년 뒤, ① 현황 대비)</th><th>② 부분 조성 (${a.trees}주, 주택 ${a.houses}동)</th><th>③ 전면 조성 (${b.trees}주, 주택 ${b.houses}동)</th></tr></thead><tbody>
+  ${row("수목 흡수 (느티나무, 뿌리 포함·낙엽분 제외)",c=>rg(c.tree_up_yN_R10,c.tree_up_yN_R12))}
+  ${row("주변 주택 냉방 전력 감소 (수목 그늘)",c=>f1(c.t_elec,2))}
+  ${row("주변 주택 난방 가스 증가 (겨울 그늘)",c=>f1(c.t_gas,2))}
+  ${row("순 합계",c=>rg(c.net_yN_R10,c.net_yN_R12),null,"sum")}
+  ${row("참고: 공원 냉기로 바깥 기온이 낮아지는 효과 (상한)",c=>f1(c.air_upper_t,2)+" 이하")}
+  ${row("참고: 식재 첫해 수목 흡수",c=>rg(c.tree_up_y1_R10,c.tree_up_y1_R12))}
+  ${row("참고: 18년 동안 수목에 쌓이는 탄소 (누적, tCO₂)",c=>rg(-c.tree_cum_R10,-c.tree_cum_R12,1).replace(/\+/g,""))}
+  ${row("참고: 주변 주택 현재 냉방 전력 (모델 필요량, kWh/년)",c=>n0(c.cool_elec_now_kWh)+` → ${(c.d_elec_kWh>0?"+":"−")+n0(Math.abs(c.d_elec_kWh))}`)}
+  </tbody></table>
+  <div class="src">영향 범위: 공원 밖 기온 변화는 PALM 계산의 흔들림(±0.1~0.3 ℃)보다 작아 거리별로 구분되지 않음(공원 안 ③ −0.26 ℃). 주변 주택 효과는 공원 경계 50 m 이내 단독주택의 나무 그늘에서 나옴.<br>
+  수목: 조현길·안태원(2012) 한국조경학회지 40(5):160, 느티나무 탄소저장·흡수 회귀식(표 4·7, 흉고직경 5.1~28 cm, 직경생장 0.99 cm/년). 식재 규격 H4×R10~12 → 흉고직경 9~10 cm(KDS 34 40 10 표 4.4-3). 범위(~)는 R10·R12 차이. 회귀식 범위를 넘지 않도록 18년까지만 계산. 현재 부지 수목은 거의 없음(Meta/WRI 수관높이, 공원 안 1 m 이상 1.1%).<br>
+  주택: ISO 13790 시간별 계산의 연간 필요량(실제 사용량 아님). 전력 0.4173·가스 0.1821 tCO₂/MWh, 에어컨 효율 4.5, 보일러 76%. 기온 상한은 문헌 최대값(공원 폭 거리 0.1 ℃, Jaganmohan 외 2016)을 여름 낮 전체·59동 전체에 준 값.</div>`;
 }
 
 function legs(){
@@ -197,7 +233,10 @@ function render(){
   $("#q").textContent=t.q;
   if (S.theme==="load"){ const a=LR("partial_h10"), b=LR("full_h10");
     t.say=`여름철 냉방 에너지는 소폭 감소하나 겨울철 난방 에너지가 소폭 증가하여, 연간 탄소 배출 변화는 ② ${f1(+a.d_tCO2,2)} t, ③ ${f1(+b.d_tCO2,2)} t로 미미합니다.`; }
+  if (S.theme==="carbon"){ const a=CB.partial_h10, b=CB.full_h10;
+    t.say=`식재 18년 뒤 공원의 연간 순 탄소 감소는 ② ${rg(-a.net_yN_R10,-a.net_yN_R12).replace(/\+/g,"")} t, ③ ${rg(-b.net_yN_R10,-b.net_yN_R12).replace(/\+/g,"")} t이며, 대부분 수목 흡수에서 나옵니다.`; }
   $("#say").textContent=t.say;
+  $("#ctab").classList.toggle("on",S.theme==="carbon"); if (S.theme==="carbon") $("#ctab").innerHTML=ctab();
   document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view));
   SC.forEach((s,i)=>{decks[i].setProps({viewState:VIEW[S.view], layers:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#l"+i).innerHTML=mleg(s.g);});
   legs();
