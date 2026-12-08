@@ -1190,7 +1190,7 @@ function cityMap(){
   const cen=r=>[r.reduce((a,c)=>a+c[0],0)/r.length, r.reduce((a,c)=>a+c[1],0)/r.length];
   const col={conf:'#c4623a',check:'#c27a12',gone:'#b0aca2',cand:'#7a3e9d',done:'#5f8a6e'};
   const stL={conf:'장기미집행 확정',check:'재확인 필요',gone:'결정 폐지',cand:'장기미집행',done:'이미 조성'};
-  const pk=(p,isN)=>`<circle class="pk${isN?' n':''}" cx="${X(p.c[0]).toFixed(1)}" cy="${Y(p.c[1]).toFixed(1)}" r="${isN?4.6:3.8}" data-n="${p.name.replace(/\(idx\d+\)/,'')}" data-s="${(isN?'시 공고 · ':'공고 밖 · ')+stL[grp(p.status)]+(p.area?' · '+(p.area>=10000?(p.area/1e4).toFixed(1)+'ha':Math.round(p.area).toLocaleString()+'㎡'):'')}"><title>${p.name} · ${p.status}</title></circle>`;
+  const pk=(p,isN)=>`<circle class="pk${isN?' n':''}" cx="${X(p.c[0]).toFixed(1)}" cy="${Y(p.c[1]).toFixed(1)}" r="${isN?4.6:3.8}" data-n="${p.name.replace(/\(idx\d+\)/,'')}" data-s="${(isN?'시 공고 · ':'공고 밖 · ')+stL[grp(p.status)]}"><title>${p.name} · ${p.status}</title></circle>`;
   const cityDots=XP.filter(p=>p.c).map(p=>pk(p,false)).join('');
   const dots=NP.filter(p=>p.c).map(p=>pk(p,true)).join('');
   const spot=`<g class="spot" style="opacity:0"><circle class="halo" r="16"/><circle class="core" r="5.2"/><g class="lab"><rect rx="7" height="40"/><text class="t1" y="16"/><text class="t2" y="32"/></g></g>`;
