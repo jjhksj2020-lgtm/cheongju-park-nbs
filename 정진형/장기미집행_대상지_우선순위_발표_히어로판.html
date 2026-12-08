@@ -672,7 +672,13 @@ body.deck-open{overflow:hidden}
 .sx-home-btn:hover{color:var(--sx-or)}
 .sx-deck .pz-main{flex:1;min-height:0;width:100%;max-width:1440px;margin:0 auto;padding:16px 32px 8px;display:flex;flex-direction:column}
 .sx-dbot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1440px;width:100%;margin:0 auto;padding:10px 32px 14px}
-.sx-dbot .pos{font-size:14.5px;color:var(--sx-mut);font-variant-numeric:tabular-nums}
+.sx-dbot .pos{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--sx-line);border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(28,26,23,.05)}
+.sx-dbot .pos button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--sx-mut);padding:7px 16px;border-radius:999px;transition:background .2s,color .2s}
+.sx-dbot .pos button i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.sx-dbot .pos button:hover{color:var(--sx-ink)}
+.sx-dbot .pos button[aria-current]{background:var(--sx-ink);color:#fff}
+.sx-chg.on .sx-dots{display:none}
+@media (max-width:760px){.sx-dbot .pos{flex-wrap:wrap;justify-content:center;border-radius:14px}.sx-dbot .pos button{padding:5px 10px;font-size:12.5px}}
 .sx-dbot .sx-btn{padding:11px 26px}
 /* 지도 장 등장: 청주 시내(공원 범위 가운데)에서 둥근 창이 퍼지며 위성 지도가 드러남 → 공원 점이 가운데부터 차례로 나타남(JS revealMap) */
 .sx-mapin .pz-slot #app .mapbox{clip-path:circle(0 at var(--rx,50%) var(--ry,50%))}
@@ -1824,7 +1830,8 @@ function go(i){
   else if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
-  // 아래 위치 글자(장 · 화면)는 위쪽 메뉴와 겹쳐 표시하지 않음
+  // 위에는 장 4개만, 장 안의 세부 화면 탭은 아래 가운데
+  $('pzPos').innerHTML=PAGES.map((p,k)=>p[1]===ch?`<button type="button" data-pg="${k}"${k===cur?' aria-current="step"':''}><i></i>${p[2]}</button>`:'').join('');
   try{history.replaceState(null,'','#'+id);}catch(e){}
 }
 function openDeck(i){
@@ -1865,6 +1872,7 @@ document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>closeDeck());
 document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); openDeck(k); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) openDeck(k); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
+$('pzPos').onclick=e=>{ const s=e.target.closest('[data-pg]'); if(s) go(+s.dataset.pg); };
 $('pzSteps').onclick=e=>{ const s=e.target.closest('[data-pg]'); if(s) return go(+s.dataset.pg); const b=e.target.closest('.sx-chb'); if(b) go(PAGES.findIndex(p=>p[1]===+b.dataset.ch)); };
 $('pzPrev').onclick=()=>go(cur-1); $('pzNext').onclick=()=>go(cur+1);
 document.addEventListener('keydown',e=>{ if(!inDeck||document.querySelector('dialog[open]')) return; if(e.target.closest('input,select,textarea')) return;
