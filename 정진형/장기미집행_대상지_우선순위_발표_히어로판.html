@@ -690,9 +690,10 @@ body.deck-open{overflow:hidden}
 .sx-sec .pz-why p{max-width:none;text-align:justify;text-wrap:pretty}
 #data .pz-t th,#data .pz-t td{text-align:center}
 .sx-links{gap:10px}
-.sx-links a{display:inline-flex;align-items:center;font-size:14.5px;font-weight:700;color:#fff;padding:8px 20px;border-radius:999px;background:linear-gradient(180deg,var(--sx-or2),var(--sx-or));box-shadow:0 6px 16px rgba(242,105,30,.28);transition:transform .2s,box-shadow .2s}
+.sx-links a,.sx-end .sx-btn.or{background:#fff;color:var(--sx-ink);border:1px solid var(--sx-line);box-shadow:0 2px 8px rgba(28,26,23,.06);transition:background-color .25s,color .25s,border-color .25s,box-shadow .25s,transform .2s}
+.sx-links a{display:inline-flex;align-items:center;font-size:14.5px;font-weight:700;padding:8px 20px;border-radius:999px}
 .sx-links a::after{display:none}
-.sx-links a:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 22px rgba(242,105,30,.38)}
+.sx-links a:hover,.sx-end .sx-btn.or:hover{background:var(--sx-or);color:#fff;border-color:var(--sx-or);transform:translateY(-2px);box-shadow:0 10px 24px rgba(242,105,30,.38)}
 .sx-sec .pz-lens .d{text-wrap:pretty}
 .pz-lead .pz-one{white-space:nowrap}
 .pz-cmap{position:relative}
