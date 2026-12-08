@@ -245,7 +245,7 @@ const mkPlant=(F,RM)=>{const N=256,c=N/2,R=N/2-8,mk=draw=>{const cv=document.cre
   ];};
 // 평면 수목 기호: 모든 주제에서 연한 세이지(PLANT_L). PLANT_D(짙은 초록)는 예비
 const PLANT_L=mkPlant(["rgba(168,196,146,.66)","rgba(140,172,124,.66)","rgba(190,210,178,.66)","rgba(178,204,186,.62)"],"rgba(62,92,55,.95)");
-const PLANT_M=mkPlant(["rgba(140,174,118,.74)","rgba(118,154,104,.74)","rgba(160,188,146,.74)","rgba(146,180,156,.7)"],"rgba(48,76,42,.95)");   // 평균복사온도 외 주제: 살짝 진한 세이지
+const PLANT_M=mkPlant(["rgba(122,160,100,.8)","rgba(102,140,88,.8)","rgba(142,174,128,.8)","rgba(128,166,140,.76)"],"rgba(40,66,36,.95)");   // 평균복사온도 외 주제: 살짝 진한 세이지
 const PLANT_D=mkPlant(["rgba(74,112,64,.82)","rgba(62,100,56,.82)","rgba(92,128,82,.82)","rgba(82,120,92,.8)"],"rgba(30,52,28,.95)");
 
 // 기온 색 지도 부드럽게 (보기용): 기온 계산 격자가 4 m라 계단처럼 보임 → 4배 키워 반경 약 2 m로 흐리게. 값·범위는 그대로
@@ -270,7 +270,7 @@ function layers(g){
     getElevation:f=>f.properties.h, material:{ambient:0.42,diffuse:0.42,shininess:8,specularColor:[25,25,25]},
     getFillColor:f=>{const p=f.properties;
       if((S.theme==="load"||S.theme==="carbon")&&g!=="current"){const x=p.load&&p.load[g]; if(x) return [...ramp(DIV,(x[3]+10)/20),245];}
-      return is3?[214,218,214,235]:[150,158,154,(S.theme==="load"||S.theme==="carbon")?90:150];},
+      return is3?[214,218,214,235]:[255,255,255,255];},   // 평면: 건물은 흰색
     getLineColor:[70,78,74,200], lineWidthUnits:"pixels", getLineWidth:0.7}));
   const hatchOn = !!rk && (S.theme==="tmrt"||S.theme==="dts") && !rk.includes("~");   // 체감 더위·표면온도 변화 지도: 집터는 ①에서 지붕이라 비교 값이 없음 → 빗금으로 "비교 안 함" 표시
   L.push(new deck.GeoJsonLayer({id:"lost"+g+hatchOn,data:lost,filled:hatchOn,stroked:!hatchOn,getLineColor:[150,95,80,55],getLineWidth:0.3,lineWidthUnits:"meters",lineWidthMinPixels:0.5,
@@ -346,7 +346,7 @@ function legs(){
   const t=T[S.theme];
   const bar=(st,lo,hi,title)=>`<div class="leg">${title}<div class="bar" style="background:linear-gradient(90deg,${st.join(",")})"></div><div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>`;
   let h="";
-  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid #2e4a2a;background:${(S.theme==="tmrt"||S.theme==="dts")?"rgba(168,196,146,.85)":"rgba(140,174,118,.9)"};border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 그림: Blender로 미리 그린 그림. 바닥은 평면 지도와 같은 색에 햇빛·그림자 명암을 더함(8월 6일 14시). 나무 위치·수관 폭은 계산과 같음(나무 종류·모양은 예시)":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
+  h+=`<div><span class="sw" style="border:1.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1.2px solid #2e4a2a;background:${(S.theme==="tmrt"||S.theme==="dts")?"rgba(168,196,146,.85)":"rgba(122,160,100,.92)"};border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 그림: Blender로 미리 그린 그림. 바닥은 평면 지도와 같은 색에 햇빛·그림자 명암을 더함(8월 6일 14시). 나무 위치·수관 폭은 계산과 같음(나무 종류·모양은 예시)":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
   h+=`<div>토지 피복: ${Object.entries(BASECOL).map(([k,v])=>`<span class="sw" style="background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15);margin-left:8px"></span>${v}`).join(" ")}
     <br>토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭과 조성안 구역). 모의 계산에는 수목 그늘만 반영되었으며, 잔디·밭의 효과는 포함하지 않았습니다.</div>`;
   if (S.view==="3d") h+=`<div>건물 높이: 건축물대장 기준(높이 정보가 없는 851동은 1층 높이로 표시). 3D 보기에서는 건물 뒤편이 가려지므로 "평면"에서 확인하십시오.</div>`;
