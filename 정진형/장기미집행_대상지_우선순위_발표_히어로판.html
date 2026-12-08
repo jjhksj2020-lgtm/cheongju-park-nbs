@@ -1743,8 +1743,8 @@ function placeApp(id){
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   // 지도 등장 애니메이션: 청주 시내에서 둥근 창이 퍼지며 드러남
   const pg=$('pg-'+id); pg.classList.remove('sx-mapin','sx-rev','sx-norev'); if(window.__satWatch) window.__satWatch();
-  // 새로고침(주소에 #장 이름)으로 바로 열 때는 지도 등장 효과 없이 바로 보여줌
-  if(sxNoFx){ if(window.__fitMap) window.__fitMap(false); requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); })); setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },300); return; }
+  // 지도 등장 효과(둥근 창이 퍼짐)는 쓰지 않음: 메뉴·새로고침 모두 지도만 바로 보여 줌. 둥근 효과는 Get ready 로딩 뒤 주황 원이 커질 때만
+  if(true){ if(window.__fitMap) window.__fitMap(false); requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); })); setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },300); return; }
   void pg.offsetWidth; pg.classList.add('sx-mapin');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); }));
   setTimeout(()=>{ if(window.__revealMap) window.__revealMap(pg); else { pg.classList.add('sx-rev'); if(window.__fitMap) window.__fitMap(false); } },300);
