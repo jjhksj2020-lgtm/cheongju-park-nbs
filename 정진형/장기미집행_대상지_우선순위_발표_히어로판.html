@@ -723,6 +723,8 @@ body.deck-open{overflow:hidden}
 .sx-links a:hover,.sx-end .sx-btn.or:hover{background:var(--sx-or);color:#fff;border-color:var(--sx-or);transform:translateY(-2px);box-shadow:0 10px 24px rgba(242,105,30,.38)}
 .sx-sec .pz-lens .d{text-wrap:pretty}
 .pz-lead .pz-one{white-space:nowrap}
+.pz-main .pz-slot #app[data-ch="judge"] .ctrl .tabs.topic{display:none!important}   /* 판별 장: 판별 결과만 (탭 줄 숨김) */
+.pz-main .pz-slot #app[data-ch="prio"] .ctrl .tabs.topic [data-topic="judge"]{display:none!important}   /* 우선순위 장: 지표별 분포·우선순위 등급·가중치 조정 */
 .pz-cmap{position:relative}
 .pz-cmap .lg{position:absolute;top:16px;right:18px;flex-direction:column;align-items:flex-start;gap:6px!important;margin:0!important}
 #why .pz-cmap svg{max-height:540px}
@@ -1795,7 +1797,7 @@ let sxNoFx=false;
 const bgSw=document.querySelector('#app .bg-sw');
 function placeApp(id){
   const slot=$('slot-'+id); if(!slot||!app) return;
-  slot.appendChild(app); app.hidden=false;
+  slot.appendChild(app); app.hidden=false; app.dataset.ch=id;   // 장마다 탭 나눔: 판별 장 = 판별 결과만, 우선순위 장 = 지표별 분포·우선순위 등급·가중치 조정
   { const hd=$('pg-'+id)&&$('pg-'+id).querySelector('.pz-head'); if(hd&&bgSw) hd.appendChild(bgSw); }
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   // 지도 등장 애니메이션: 청주 시내에서 둥근 창이 퍼지며 드러남
@@ -1811,8 +1813,8 @@ function go(i){
   document.querySelectorAll('#pzMain .pz-page').forEach(el=>el.classList.toggle('on',el.id==='pg-'+id));
   document.querySelectorAll('.sx-chg').forEach(g=>g.classList.toggle('on',+g.dataset.ch===ch));
   document.querySelectorAll('.sx-dots [data-pg]').forEach(b=>{ if(+b.dataset.pg===cur) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
-  if(id==='phys'){ const fr=$('physFrame'); if(fr && !fr.getAttribute('src')) fr.src=PHYS_SRC; if(app) $('pzHome').appendChild(app); }
-  else if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); }
+  if(id==='phys'){ const fr=$('physFrame'); if(fr && !fr.getAttribute('src')) fr.src=PHYS_SRC; if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; } }
+  else if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
   $('pzPos').textContent=`${CH[ch]} · ${sub}`;
@@ -1823,7 +1825,7 @@ function openDeck(i){
   go(i);
 }
 function closeDeck(target){
-  inDeck=false; deckEl.hidden=true; document.body.classList.remove('deck-open'); if(app) $('pzHome').appendChild(app);
+  inDeck=false; deckEl.hidden=true; document.body.classList.remove('deck-open'); if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; }
   try{history.replaceState(null,'',target?'#'+target:location.pathname+location.search);}catch(e){}
   if(target && $(target)) $(target).scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo(0,homeY);
 }
