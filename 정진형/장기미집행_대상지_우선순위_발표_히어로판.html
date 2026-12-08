@@ -738,6 +738,16 @@ body.deck-open{overflow:hidden}
 @media (min-width:1600px){ .sx-deck .pz-slot #app .main{grid-template-columns:minmax(0,1fr) 430px} }
 .satattr{position:absolute;right:8px;bottom:6px;z-index:3;font-size:11px;color:#fff;background:rgba(0,0,0,.38);padding:1px 7px;border-radius:4px;pointer-events:none}
 .satattr:empty{display:none}
+/* ===== 아주 넓은 화면(QHD 2560 등): 첫 화면은 글자·카드까지 비율대로 키우고, 장 넘김 화면은 폭을 넓힘 ===== */
+@media (min-width:2100px){
+  .sx-hero,.sx-sec,.sx-end,.sx-nav{zoom:1.15}
+  .sx-deck .pz-main,.sx-dbot{max-width:2300px}
+}
+@media (min-width:2400px){
+  .sx-hero,.sx-sec,.sx-end,.sx-nav{zoom:1.3}
+  .sx-deck .pz-main,.sx-dbot{max-width:2600px}
+  .sx-deck .pz-slot #app .main{grid-template-columns:minmax(0,1fr) 500px}
+}
 </style>
 
 <div id="pzHome" hidden></div>
