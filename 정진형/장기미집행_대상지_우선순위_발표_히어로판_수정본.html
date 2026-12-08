@@ -1165,13 +1165,13 @@ function tipHtml(o){
 function initMap(){
   if (!window.deck){ document.getElementById('map').innerHTML='<div class="fallback">지도 엔진(deck.gl)을 불러오지 못했습니다(인터넷 연결 필요). 오른쪽 표는 정상적으로 이용할 수 있습니다.</div>'; return; }
   deckgl = new deck.DeckGL({container:'map', initialViewState:S.view, controller:true, layers:layers(),
-    onViewStateChange:({viewState})=>clampView(viewState),
+    onViewStateChange:({viewState,interactionState})=>clampView(viewState,interactionState&&interactionState.inTransition),
     onHover:info=>{const t=document.getElementById('tip'); const h=tipHtml(info.object?info:null); if(!h){t.hidden=true;return;} t.innerHTML=h; t.hidden=false; t.style.left=(info.x+14)+'px'; t.style.top=(info.y+14)+'px';},
     onClick:info=>{ if(!info.object) return; if(info.layer.id==='city') return; const p=info.object.p||info.object; select(p.id); },
     getCursor:({isHovering})=>isHovering?'pointer':'grab'});
 }
 function redraw(){ if(deckgl) deckgl.setProps({layers:layers()}); legend(); panel(); }
-function flyTo(p){ if(!deckgl||!p.c) return; const z=S.d3?13:(p.area>200000?13.3:p.area>20000?14.8:16.2); deckgl.setProps({initialViewState:{...S.view, longitude:p.c[0], latitude:p.c[1], zoom:z, pitch:S.d3?45:0, transitionDuration:700, transitionInterpolator:new deck.FlyToInterpolator()}}); }
+function flyTo(p){ if(!deckgl||!p.c) return; const z=S.d3?13:(p.area>200000?13.3:p.area>20000?14.8:16.2); deckgl.setProps({initialViewState:{...S.view, longitude:p.c[0], latitude:p.c[1], zoom:z, pitch:S.d3?45:0, ...FLY()}}); }
 function select(id){ S.sel=id; const p=byId[id]; if(p) flyTo(p); redraw(); }
 window.__selectPark=id=>select(id);
 // ---------- 청주 전체 맞추기 (지도 크기에 맞춰 줌 계산 → 잘림 방지) ----------
@@ -1188,7 +1188,11 @@ let FIT=null;
 // 공원 모양(면)은 확대했을 때만(줌 12.5 이상) 보이고, 청주 전체 화면에서는 원만 보임
 const SHAPE_Z=12.5; let shapeOn=null;
 const showShapes=()=>!!(S.view && S.view.zoom>=SHAPE_Z);
-function clampView(v){
+// 공원 선택·목록 복귀 때 지도 이동: 천천히 부드럽게(가속→감속 곡선), 이동 중에는 범위 고정·공원 모양 전환을 멈춰 끊김 없앰
+const EASE=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const FLY=()=>({transitionDuration:1600, transitionInterpolator:new deck.FlyToInterpolator({curve:1.3}), transitionEasing:EASE, onTransitionEnd:()=>{ if(S.view) clampView(S.view); }});
+function clampView(v,moving){
+  if(moving){ S.view=v; return v; }
   if(FIT){
     v={...v, minZoom:FIT.zoom};
     if(v.zoom<FIT.zoom) v.zoom=FIT.zoom;
@@ -1210,7 +1214,7 @@ function fitAll(anim){
   const cx=(x0+x1)/2-(pad.l-pad.r)/2/sc, cy=(y0+y1)/2-(pad.t-pad.b)/2/sc;
   FIT={longitude:cx*360-180, latitude:iLat(cy), zoom:Math.log2(sc/512)};
   S.view={...S.view, ...FIT, minZoom:FIT.zoom, pitch:S.d3?50:0, bearing:S.d3?-15:0};
-  deckgl.setProps({initialViewState:{...S.view, transitionDuration:anim?600:0}});
+  deckgl.setProps({initialViewState:{...S.view, ...(anim?FLY():{transitionDuration:0})}});
   if(shapeOn!==showShapes()){ shapeOn=showShapes(); deckgl.setProps({layers:layers()}); }
 }
 window.__fitMap=fitAll;
