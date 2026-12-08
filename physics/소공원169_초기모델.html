@@ -29,6 +29,8 @@ h1{font-size:21px;margin:0}
 .only-pk #theme,.only-pk #q{display:none}
 .vphoto .card .note,.vphoto #q,.vphoto #say{display:none}.vphoto #theme{visibility:hidden}.vphoto .card h2{padding-bottom:10px}
 .embed .pkmap,.embed .pkside{height:max(380px,calc(100vh - 175px))}
+.only-pk .wrap{position:relative}.only-pk .bar{position:absolute;right:0;top:0;z-index:2}.only-pk #view{display:none}
+.only-pk.embed .pkmap,.only-pk.embed .pkside{height:max(380px,calc(100vh - 92px))}
 .when svg{flex:none}
 
 .say{font-size:17px;font-weight:600}
@@ -424,8 +426,8 @@ function pkLayers(){
   const rows=PK.rows.filter(o=>!S.pkGosi||o.src==="공고");
   const poly={type:"FeatureCollection",features:rows.filter(o=>o.poly).map(o=>({type:"Feature",properties:o,geometry:{type:"MultiPolygon",coordinates:o.poly}}))};
   return [
-    new deck.TileLayer({id:"bm",data:"https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png",minZoom:6,maxZoom:19,tileSize:256,
-      renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[b.west,b.south,b.east,b.north],desaturate:0.85,tintColor:[250,250,250]});}}),
+    new deck.TileLayer({id:"bm",data:"https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg",minZoom:6,maxZoom:19,tileSize:256,
+      renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[b.west,b.south,b.east,b.north],desaturate:0.25});}}),
     new deck.GeoJsonLayer({id:"pkpoly"+S.pk+S.pkGosi,data:poly,filled:true,stroked:true,getFillColor:f=>pkCol(f.properties,140),getLineColor:f=>f.properties.n===S.pk?[20,24,22,255]:[40,60,80,160],
       lineWidthUnits:"pixels",getLineWidth:f=>f.properties.n===S.pk?2.5:1,pickable:true}),
     new deck.ScatterplotLayer({id:"pkobs",data:rows.filter(o=>OBS[o.n]),getPosition:o=>o.c,radiusUnits:"pixels",getRadius:o=>Math.min(22,5+Math.sqrt(o.a)/12)+5,
@@ -439,7 +441,7 @@ function pkSide(){
   const el=$("#pkside"), o=S.pk&&PK.rows.find(x=>x.n===S.pk);
   if (!o){
     const rows=PK.rows.filter(x=>pkMain(x)&&(!S.pkGosi||x.src==="공고")).sort((a,b)=>pkMain(a).d-pkMain(b).d);
-    el.innerHTML=`<h3>예상 저감 효과 순위</h3><div class="meta">공원 내부 평균복사온도 변화(℃, 기본안) 순 · 지도나 목록에서 공원을 선택하면 세부 내용이 표시됩니다.</div>
+    el.innerHTML=`<h3>예상 저감 효과 순위</h3><div class="meta">공원 내부 평균복사온도 변화(℃, 기본안) 순 · 선택하면 세부 내용 표시</div>
       <label class="flt"><input type="checkbox" id="pkg" ${S.pkGosi?"checked":""}> 실효 공고 공원만 보기</label>
       <ol>${rows.map((x,i)=>`<li class="r" data-n="${x.n}"><span class="no">${i+1}</span><span class="nm">${x.n}<small>${x.t}${x.src==="공고"?"":" · 후보"}${OBS[x.n]?" · 직접 계산":""}</small></span><span class="val${pkWeak(x)?" dim":""}">${f1(pkMain(x).d)}${pkWeak(x)?" *":""}${pkMain(x).d<=PK.meta.cap_dTmrt14?" ↓":""}</span></li>`).join("")}</ol>
       <div class="meta" style="margin-top:8px">* 폭 20m 미만·면적 500 ㎡ 미만 등으로 과대 추정 가능성이 있는 공원 (흐리게 표시)<br>↓ 수관 피복률이 식 적용 범위를 넘어 상한값(${PK.meta.cap_dTmrt14} ℃)으로 제한된 공원</div>`;
@@ -481,15 +483,14 @@ function pkRender(){
     $("#pkleg").innerHTML=`<b>공원 내부 평균복사온도 변화 (℃, 기본안)</b><div class="bar" style="background:linear-gradient(90deg,${PKSEQ.join(",")})"></div>
       <div class="ticks"><span>0</span><span>−5</span><span>−10</span><span>−15</span><span>−20</span></div>
       <div style="margin-top:5px;line-height:1.6"><span class="sw" style="background:#2370cd;opacity:.45;border-radius:50%"></span>흐린 원: 과대 추정 가능(폭 20m 미만 등)<br>
-      <span class="sw" style="background:#aab0ac;border-radius:50%"></span>추정 제외(10 ha 초과·유형 보류)<br>
-      <span class="sw" style="border:2.5px solid #3f8a3a;border-radius:50%"></span>직접 계산한 공원(소공원169·어린이공원144)<br>원 크기: 공원 면적</div>`;
+      <span class="sw" style="background:#aab0ac;border-radius:50%"></span>추정 제외(10ha 초과·유형 보류)<br>원 크기: 공원 면적</div>`;
     $("#pknote").innerHTML=`<div class="lh">계산식</div><div class="li">${PK.meta.formula.replace("dTmrt14","ΔTmrt(14:00, 공원 내부 평균)").replace("canopy","수관 피복률")} · 상한 ${PK.meta.cap_dTmrt14} ℃</div>
       <div class="lh">참고</div><ul>
       <li>근거: 소공원169·어린이공원144 SOLWEIG 계산(하절기 14:00) 비교 8쌍, 결정계수 0.976, 최대 오차 2.0 ℃. 한 공원으로 맞춰 다른 공원을 예측했을 때 최대 오차는 4.1 ℃입니다.</li>
       <li>공원별 수관 피복률은 동일한 식재 규칙(경계 10m 완충 식재대, 공원 유형별 시설 비율, 건물 외벽 5m 이격, 식재 간격)을 자동 적용해 산정했습니다. 식 적용 범위(수관 피복률 5~51%)를 넘는 공원은 수관 하부 평균값(${PK.meta.cap_dTmrt14} ℃)으로 제한했습니다.</li>
       <li>탄소 흡수량은 소공원169와 같은 느티나무 회귀식(조현길·안태원 2012)의 1주당 값에 식재 수목 수를 곱한 값입니다(범위는 식재 규격 R10~R12 차이).</li>
       <li>기온과 주변 주택 냉난방 에너지는 공원 형태·주변 건물에 따라 달라 계산식으로 옮기지 않았습니다. 해당 항목은 소공원169 탭의 직접 계산 결과만 제시합니다.</li>
-      <li>공원 경계·순위는 팀 우선순위 분석 자료(실효 공고 40곳 + 공고 외 후보 41곳)를 사용했습니다. 배경 지도 © V-World (국토교통부).</li></ul>`;
+      <li>공원 경계·순위는 팀 우선순위 분석 자료(실효 공고 40곳 + 공고 외 후보 41곳)를 사용했습니다. 배경 위성지도 © V-World (국토교통부).</li></ul>`;
   }
   pkDeck.setProps({layers:pkLayers()}); pkSide();
 }
