@@ -780,6 +780,13 @@ body.deck-open{overflow:hidden}
 .sx-load .gb i:nth-child(2){animation-delay:.2s}.sx-load .gb i:nth-child(3){animation-delay:.4s}
 .sx-load small{font-size:13px;font-weight:600;color:var(--sx-mut);letter-spacing:.02em}
 @keyframes sxGb{0%,50%,100%{transform:translateX(0) scale(1)}25%{transform:translateX(15px) scale(1.2)}75%{transform:translateX(-15px) scale(1.2)}}
+/* Get ready 끝: 원 3개가 하나로 합쳐짐 → 합친 원이 지도의 청주 위치로 날아가 그 자리에서 지도가 원으로 열림 */
+.sx-load small{transition:opacity .3s}
+.sx-load.merge small{opacity:0}
+.sx-load.merge .gb i{animation:none;transition:transform .5s cubic-bezier(.5,0,.2,1)}
+.sx-load.fly{background:rgba(250,248,245,0);backdrop-filter:none;transition:background .5s ease,opacity .3s}
+.sx-load .gb{transition:transform .5s cubic-bezier(.55,0,.25,1),opacity .35s ease}
+.sx-fromload .sx-mapin.sx-rev .pz-slot #app .mapbox{animation-delay:.4s}
 @media (prefers-reduced-motion:reduce){.sx-load .gb i{animation:none}}
 .sx-end{align-items:center}
 </style>
@@ -1685,7 +1692,32 @@ function closeDeck(target){
 const sxLoad=document.createElement('div'); sxLoad.className='sx-load'; sxLoad.setAttribute('role','status');
 sxLoad.innerHTML='<svg width="0" height="0" style="position:absolute"><defs><filter id="sxGooey"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="gooey"/><feBlend in="SourceGraphic" in2="gooey"/></filter></defs></svg><div class="gb"><i></i><i></i><i></i></div><small>결과를 불러오는 중</small>';
 document.body.appendChild(sxLoad);
-document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{ if(sxLoad.classList.contains('on')) return; sxLoad.classList.add('on'); setTimeout(()=>{ openDeck(0); setTimeout(()=>sxLoad.classList.remove('on'),150); },1300); });
+const sxGb=sxLoad.querySelector('.gb'), sxDots=[...sxGb.children];
+function sxLoadReset(){ sxLoad.classList.remove('on'); setTimeout(()=>{ sxLoad.classList.remove('merge','fly'); sxGb.style.transform=''; sxGb.style.opacity=''; sxDots.forEach(d=>{ d.style.transform=''; }); },350); }
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{
+  if(sxLoad.classList.contains('on')) return; sxLoad.classList.add('on');
+  if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){ setTimeout(()=>{ openDeck(0); setTimeout(sxLoadReset,150); },1300); return; }
+  // 1) 1초 출렁인 뒤 2) 세 원이 가운데로 모여 하나로 합쳐짐
+  setTimeout(()=>{
+    sxDots.forEach(d=>{ d.style.transform=getComputedStyle(d).transform; });
+    sxLoad.classList.add('merge'); void sxGb.offsetWidth;
+    sxDots.forEach((d,k)=>{ d.style.transform=`translateX(${(1-k)*24}px) scale(1.6)`; });
+  },1000);
+  // 3) 판별 지도 장을 뒤에서 열고, 합친 원을 지도 속 청주 위치로 보냄 → 그 자리에서 지도가 원으로 열림
+  setTimeout(()=>{
+    document.body.classList.add('sx-fromload'); openDeck(0);
+    setTimeout(()=>{
+      const mb=document.querySelector('.pz-page.on #app .mapbox'); const g=sxGb.getBoundingClientRect();
+      let tx=0, ty=0;
+      if(mb){ const r=mb.getBoundingClientRect(); const rx=parseFloat(mb.style.getPropertyValue('--rx')), ry=parseFloat(mb.style.getPropertyValue('--ry'));
+        tx=r.left+(isNaN(rx)?r.width/2:rx)-(g.left+g.width/2); ty=r.top+(isNaN(ry)?r.height/2:ry)-(g.top+g.height/2); }
+      sxLoad.classList.add('fly'); sxGb.style.transform=`translate(${tx}px,${ty}px)`;
+      setTimeout(()=>{ sxGb.style.opacity='0'; sxGb.style.transform=`translate(${tx}px,${ty}px) scale(2.2)`; },450);
+      setTimeout(sxLoadReset,900);
+      setTimeout(()=>document.body.classList.remove('sx-fromload'),2600);
+    },340);
+  },1550);
+});
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>closeDeck());
 document.querySelectorAll('[data-nav]').forEach(a=>a.onclick=e=>{ const id=a.dataset.nav; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0){ e.preventDefault(); openDeck(k); } else if(inDeck){ e.preventDefault(); closeDeck(id); } });
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const id=b.dataset.go; const k=PAGES.findIndex(p=>p[0]===id); if(k>=0) openDeck(k); else { const s=$(id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); } });
