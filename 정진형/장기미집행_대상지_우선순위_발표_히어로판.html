@@ -1004,7 +1004,7 @@ function tuneCardHead(p){ const r=CUR.R[p.id], b=BASE.R[p.id];
 // ---------------- map ----------------
 let deckgl=null;
 // 위성 타일: 확대할수록 선명한 사진을 불러오고 청주 밖까지 이어짐. V-World가 안 되면 Esri, 둘 다 안 되면 내장 사진만
-// 배경 지도 3종(위성지도 · 일반지도 · 지형지도). Esri 지형 지도는 청주에서 13단계까지만 그림이 있고 14단계부터 'Map data not yet available' 안내 그림이 와서 max 13(그 이상은 늘려 보임). 종류마다 첫 서버가 안 되면 다음 서버로. API 키 없이 쓰는 공개 타일만 사용
+// 배경 지도 3종(위성지도 · 일반지도 · 지형지도). 지형지도: Esri는 청주에서 13단계까지만 그림이 있고(14단계부터 'Map data not yet available' 안내 그림) OpenTopoMap은 17단계까지 있지만 서버가 느려서, 13단계까지는 Esri를 깔고 14단계부터 OpenTopoMap을 위에 겹침(늦게 와도 아래 Esri가 보임). 종류마다 첫 서버가 안 되면 다음 서버로. API 키 없이 쓰는 공개 타일만 사용
 const BG_SRC={
   sat:[
   {url:'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', max:18, attr:'위성지도 © V-World'},
@@ -1013,7 +1013,8 @@ const BG_SRC={
   {url:'https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', max:19, attr:'일반지도 © V-World'},
   {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', max:19, attr:'일반지도 © OpenStreetMap 기여자'}],
   topo:[
-  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', max:13, attr:'지형지도 © Esri'},
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', max:13, attr:'지형지도 © Esri · 확대 시 OpenTopoMap · OpenStreetMap 기여자',
+   hi:{url:'https://tile.opentopomap.org/{z}/{x}/{y}.png', min:14, max:17}},
   {url:'https://tile.opentopomap.org/{z}/{x}/{y}.png', max:17, attr:'지형지도 © OpenTopoMap · OpenStreetMap 기여자'}]};
 let SAT_SRC=BG_SRC.sat;
 let satI=0, satOk=0, satFail=0;
@@ -1030,10 +1031,16 @@ function satTiles(){
     renderSubLayers:p=>{ const bb=p.tile.bbox||{}; const b=('west' in bb)?[bb.west,bb.south,bb.east,bb.north]:[p.tile.boundingBox[0][0],p.tile.boundingBox[0][1],p.tile.boundingBox[1][0],p.tile.boundingBox[1][1]];
       return new deck.BitmapLayer(p,{data:null, image:p.data, bounds:b, opacity:0.95}); }});
 }
+function hiTiles(){
+  const src=SAT_SRC[satI]; if(!deck.TileLayer || !src || !src.hi) return null; const h=src.hi;
+  return new deck.TileLayer({id:'tiles-'+S.bg+'-hi', data:h.url, minZoom:h.min, maxZoom:h.max, tileSize:256, maxRequests:6, refinementStrategy:'no-overlap',
+    renderSubLayers:p=>{ if(!p.data) return null; const bb=p.tile.bbox||{}; const b=('west' in bb)?[bb.west,bb.south,bb.east,bb.north]:[p.tile.boundingBox[0][0],p.tile.boundingBox[0][1],p.tile.boundingBox[1][0],p.tile.boundingBox[1][1]];
+      return new deck.BitmapLayer(p,{data:null, image:p.data, bounds:b, opacity:0.95}); }});
+}
 function layers(){
   const L=[];
   if (S.bg==='sat') L.push(new deck.BitmapLayer({id:'sat', image:D.sat.src, bounds:D.sat.bounds, opacity:0.85}));
-  { const tl=satTiles(); if(tl) L.push(tl); }
+  { const tl=satTiles(); if(tl) L.push(tl); const th=hiTiles(); if(th) L.push(th); }
   L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:S.bg==='sat'?[255,255,255,180]:[45,45,45,190], widthUnits:'pixels', getWidth:1.4}));
   if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:3, radiusUnits:'pixels',
     getFillColor:c=>[255,255,255,235*revK([c.x,c.y])], getLineColor:c=>[30,30,30,200*revK([c.x,c.y])], lineWidthUnits:'pixels', getLineWidth:1, lineWidthMinPixels:1, stroked:true, pickable:true, updateTriggers:{getFillColor:[S.topic,REVT], getLineColor:REVT}}));
