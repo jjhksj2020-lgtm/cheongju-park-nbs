@@ -725,7 +725,7 @@ body.deck-open{overflow:hidden}
 /* 장 넘김 화면(판별·우선순위·물리 모델·정리)도 첫 화면과 같게: 낱말 중간에서 끊지 않고, 넓은 칸에서는 한 줄로 */
 .sx-deck .pz-page{word-break:keep-all;overflow-wrap:break-word}
 .sx-deck .pz-why p,.sx-deck .pz-lead{max-width:none;text-wrap:pretty}
-#data .pz-t th,#data .pz-t td{text-align:center}
+.pz-ctr .pz-t th,.pz-ctr .pz-t td{text-align:center}
 .sx-links{gap:10px}
 .sx-links a,.sx-end .sx-btn.or{background:#fff;color:var(--sx-ink);border:1px solid var(--sx-line);box-shadow:0 2px 8px rgba(28,26,23,.06);transition:background-color .25s,color .25s,border-color .25s,box-shadow .25s,transform .2s}
 .sx-links a{display:inline-flex;align-items:center;font-size:14.5px;font-weight:700;padding:8px 20px;border-radius:999px}
@@ -1538,13 +1538,13 @@ ${why('대상지 선정 이유','공원 내 단독주택이 있어 <b>주택을 
   ${kpi('③ 전면 조성 · 기온','−0.26','℃','지상 2m · 13~15시 평균 · 공원 외부는 계산 변동 범위')}
   ${kpi('주변 주택 연간 탄소 배출 변화','+1.24 / +0.05','t','② / ③ · 냉방 감소분을 난방 증가분이 상쇄')}
 </div>
-${sec(2,'모의 조건',table(['항목','내용','자료'],[
+${sec(2,'모의 조건','<div class="pz-ctr">'+table(['항목','내용','자료'],[
   ['대상일','여름 8월 6일 (표준기상년 중 가장 더운 날, 최고 36.0 ℃)','청주 표준기상파일 EPW (WMO 471310, TMYx 2011–2025)'],
   ['체감 더위 · 도로 표면온도','1m 격자, 건물·수목 그늘 및 복사 해석','SOLWEIG (UMEP)'],
   ['기온','바람에 의한 대기 혼합까지 해석','PALM-4U'],
   ['주변 주택 냉난방 · 탄소','공원 50m 이내 단독주택, 1년 8,760시간','ISO 13790 5R1C · 청주 EPW'],
   ['건물','건물 높이·위치, 공원 내 주택 철거 여부','GIS건물통합정보 (V-World, 2026-11-09)'],
-  ['수목','수고 10m · 경계 10m 띠 · 시설 비율 [별표 4] · 외벽 5m 이격','공원녹지법 시행규칙 [별표 4] 등 · 출처는 physics/근거정리.md']]))}
+  ['수목','수고 10m · 경계 10m 띠 · 시설 비율 [별표 4] · 외벽 5m 이격','공원녹지법 시행규칙 [별표 4] 등 · 출처는 physics/근거정리.md']])+'</div>')}
 ${sec(3,'해석 시 유의사항',`<ul class="pz-ul">
   <li>공원 1개소, 여름철 하루에 대한 결과입니다. 다른 공원은 형태·주변 건물·기상 조건에 따라 결과가 달라집니다.</li>
   <li>수목은 성목(수고 10m) 기준입니다. 식재 직후(수고 4m)에는 효과가 크게 줄어듭니다(② −2.3 ℃).</li>
