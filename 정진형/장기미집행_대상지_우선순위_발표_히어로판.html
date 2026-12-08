@@ -1824,7 +1824,7 @@ function go(i){
   else if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); delete app.dataset.ch; }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
-  $('pzPos').textContent=`${CH[ch]} · ${sub}`;
+  // 아래 위치 글자(장 · 화면)는 위쪽 메뉴와 겹쳐 표시하지 않음
   try{history.replaceState(null,'','#'+id);}catch(e){}
 }
 function openDeck(i){
