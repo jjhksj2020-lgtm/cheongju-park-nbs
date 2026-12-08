@@ -542,7 +542,7 @@ function render(){
 }
 $("#view").onclick=e=>{const b=e.target.closest("button");if(b){S.view=b.dataset.v;render()}};
 $("#theme").onclick=e=>{const b=e.target.closest("button");if(b){S.theme=b.dataset.t;render()}};
-const QS=new URLSearchParams(location.search);   // ?mode=parks → 타 공원 확장 추정만 (히어로판 '확장 추정' 화면)
+const QS=new URLSearchParams(location.search||location.hash.slice(1));   // ?mode=parks → 타 공원 확장 추정만 (히어로판 '확장 추정' 화면)
 if (QS.get("mode")==="parks"){ S.theme="parks"; document.body.classList.add("only-pk"); }
 else if (window !== window.top){ const b=document.querySelector('#theme button[data-t="parks"]'); if(b) b.remove(); }   // 히어로판 안에서는 별도 화면으로 분리
 render();
