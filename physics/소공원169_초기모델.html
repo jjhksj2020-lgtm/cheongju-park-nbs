@@ -499,7 +499,7 @@ const SUN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 function setWhen(q){ const m=q.match(/ · (하절기 대표일[^·]*)/);
   $("#q").textContent=m?q.replace(m[0],"").trim():q;
   const w=m?m[1].trim():(S.theme==="load"?"연간 합계 (시간별 계산)":S.theme==="carbon"?"식재 18년 후 연간":"");
-  if(S.view==="photo"&&S.theme!=="parks"){$("#when").innerHTML="<span class=\"wk\">보기</span><span>조성 후 모습 (예시 그림)</span>";return;}
+  if(S.view==="photo"&&S.theme!=="parks"){$("#when").innerHTML="";return;}
   $("#when").innerHTML=w?SUN+"<span class=\"wk\">분석 시점</span><span>"+w+"</span>":""; }
 
 function render(){
