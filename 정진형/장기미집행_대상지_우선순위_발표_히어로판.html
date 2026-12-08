@@ -96,7 +96,8 @@ footer{color:var(--muted);font-size:11.5px}
 .chg.up{color:#2f8a4f}.chg.dn{color:#c4623a}
 .fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:20px}
 </style>
-<style>.pz-main .pz-slot #app .ctrl .tabs.topic{display:flex!important}.pz-slot #app header{justify-content:flex-end}.pz-cmap .lg i{border:0}</style></head><body>
+<style>.pz-physbox iframe{flex:1;width:100%;min-height:0;border:1px solid var(--pz-line);border-radius:14px;background:#fff}
+.pz-main .pz-slot #app .ctrl .tabs.topic{display:flex!important}.pz-slot #app header{justify-content:flex-end}.pz-cmap .lg i{border:0}</style></head><body>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 발표용 껍데기 — 지도 앱(#app)은 그대로 두고 앞뒤로 설명 페이지를 붙인다. 클래스는 모두 pz- (지도 앱 CSS와 겹치지 않게). */
@@ -1271,9 +1272,35 @@ const pPrio4 = `${head('04','우선순위','유형별 순위 — 보전형 · �
 <div class="pz-card"><p class="pz-sub">조성우선형 — 공원 조성 순서</p><p class="pz-cap">${ofType('조성우선형').length}곳 중 상위 8 · 보라 글씨 = 공고 밖</p>${legendAx}${bars(ofType('조성우선형').slice(0,8))}</div></div>`;
 
 // ---------- 5. 한계·다음 ----------
-const pNext = `${head('05','정리','성과')}
+// ---------- 5. 물리 모델 (소공원169 시범) — 미주 초기모델을 창(iframe)으로. 모델 파일: ../physics/소공원169_초기모델.html ----------
+const PHYS_SRC = '../physics/소공원169_초기모델.html';
+const pPhys = `${head('05','물리 모델','공원을 만들면 얼마나 시원해지나? — 소공원169 시범 계산')}
+<section class="pz-dash">
+<div class="pz-slot pz-physbox"><iframe id="physFrame" title="소공원169 조성안별 열환경 비교" loading="lazy"></iframe></div></section>`;
+const pPhys2 = `${head('05','물리 모델','계산 설정과 결과')}
+${why('왜 소공원169인가','공원 안에 단독주택이 있어 <b>주택을 남기고 빈 땅에 나무를 심는 안(② 부분 조성)</b>과 <b>주택을 철거하고 전면 조성하는 안(③ 전면 조성)</b>을 같은 조건에서 비교할 수 있는 곳입니다. 우선순위 결과와는 별개로, 물리 모델 방법을 시험하기 위해 고른 시범 대상지입니다.')}
+<div class="pz-kpis" style="--cols:4">
+  ${kpi('② 부분 조성 · 공원 내부','−9.5','℃','체감 더위(Tmrt) · 여름 14시 · 공원 외부 0~50 m −0.3 ℃')}
+  ${kpi('③ 전면 조성 · 공원 내부','−13.0','℃','체감 더위(Tmrt) · 여름 14시 · 공원 외부 0~50 m −0.5 ℃',true)}
+  ${kpi('③ 전면 조성 · 기온','−0.26','℃','지상 2 m · 13~15시 평균 · 공원 외부는 계산 변동 범위')}
+  ${kpi('주변 주택 연간 탄소','+1.24 / +0.05','t','② / ③ · 냉방 감소, 난방 증가')}
+</div>
+${sec(2,'계산 설정',table(['항목','내용','자료'],[
+  ['대상일','여름 8월 6일 (표준기상년 중 가장 더운 날, 최고 36.0 ℃)','청주 표준기상파일 EPW (WMO 471310, TMYx 2011–2025)'],
+  ['체감 더위 · 도로 표면온도','1 m 격자, 건물·나무 그늘과 복사 계산','SOLWEIG (UMEP)'],
+  ['기온','바람에 의한 공기 섞임까지 계산','PALM-4U'],
+  ['주변 주택 냉난방 · 탄소','공원 50 m 이내 단독주택, 1년 8,760시간','ISO 13790 5R1C · 청주 EPW'],
+  ['건물','건물 높이·위치, 공원 안 주택 철거 여부','GIS건물통합정보 (V-World, 2026-11-09)'],
+  ['나무','수고 10 m · 경계 10 m 띠 · 시설 비율 [별표 4] · 외벽 5 m 이격','공원녹지법 시행규칙 [별표 4] 등 · 출처는 physics/근거정리.md']]))}
+${sec(3,'해석할 때 주의',`<ul class="pz-ul">
+  <li>공원 1곳, 여름 하루 결과입니다. 다른 공원은 모양·주변 건물·날씨에 따라 달라집니다.</li>
+  <li>나무는 다 자란 상태(수고 10 m)입니다. 막 심은 나무(수고 4 m)는 효과가 훨씬 작습니다(② −2.3 ℃).</li>
+  <li>잔디·밭의 효과는 넣지 않았고, 나무 그늘만 반영했습니다.</li>
+  <li>절대 기온은 관측보다 높게 나와 <b>차이값만</b> 해석합니다.</li>
+  <li>다른 공원으로 넓히기: 수관 비율로 추정하는 간이식을 만들어 어린이공원144로 검증했습니다(공원 간 차이 최대 약 4 ℃). 순위표 반영은 진행 중입니다.</li></ul>`)}`;
+const pNext = `${head('06','정리','성과')}
 ${sec(1,'끝난 것',`<div class="pz-steps3"><div><div class="t">파이프라인</div><div class="d">공공 자료 10종 수집·표준화, MCP 서버(도구 ${D.mcp.tools.length}개) 실행 확인, 원본·조회 기록</div></div><div><div class="t">판별</div><div class="d">청주 공원시설 485개 → 미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}. 공고 40곳: 확정 ${nConf} · 재확인 ${nCheck} · 폐지 ${nGone}. 공고 밖 ${CS.extra_L}곳 경계 확보</div></div><div><div class="t">우선순위</div><div class="d">${NR}곳에 필요성(A·B·C)과 예산(D)을 한 점수로 — 순위·유형, ${NS}개 시나리오 민감도, 대시보드 [조절]로 가중치 직접 조정</div></div></div>`)}`;
-const pNextB = `${head('05','정리','남은 과제')}
+const pNextB = `${head('06','정리','남은 과제')}
 ${sec(2,'남은 것 — 데이터로 더 할 수 없는 것',table(['할 일','왜','필요한 것'],[
  ['재확인 '+held.length+'곳 확정','10년 미만·실시계획인가·20년 경과 존속은 법정 장기미집행이 아닐 수 있음','토지이음 고시 조서 · 청주시 확인'],
  ['결정고시일 확보','시급성 축이 가장 민감(빼면 ρ '+S.sensitivity['빼기:A1_years_since'].rho+'), 공고 밖은 하한값','고시 첨부 조서·청주시 도시계획시설 현황'],
@@ -1289,6 +1316,7 @@ const SN = {
  judge: sn([['배경 위성사진','© V-World'],['공원 경계(면)','V-World LT_C_UQ162'],['점(그 밖의 미집행)','V-World 경계 + 연속지적 지목 + 표준데이터 지정고시일'],['판별 색','공고 제2026-2004호 · 토지이음 고시 · 공고 밖 재확인(토지대장·이용상황)']]),
  'judge-why': sn([['C1','V-World'],['C2','도시공원 표준데이터 · V-World 고시연도'],['C3','연속지적 지목 · 토지대장(공고 밖) · 토지이음 실시계획인가'],['C4','공고 실효년도 · 토지이음 조성계획'],['법령','국토계획법 제48조 · 시행령 제42조 · 공원녹지법 제17조']]),
  'judge-result': sn([[`미집행 ${CS.unexecuted} · 장기미집행 ${CS.classes['장기미집행(10년↑)']}`,'V-World 경계 + 연속지적 지목 + 표준데이터'],[`재현 ${pc(CS.recall_unexec)} · ${pc(CS.recall_L)}`,'정답지 = 청주시 공고 제2026-2004호'],['재확인·폐지 근거','토지이음 고시 (2019·2024 실시계획인가, 제2026-236호 폐지)'],['공고 밖 재확인','V-World 토지소유정보(지목) · 토지특성(이용상황) · 토지이음 고시']]),
+ phys: sn([['배경·바닥','국토지리정보원 수치지도(도로·보도·밭) + 조성안 구역'],['건물','GIS건물통합정보 (V-World, 2026-11-09)'],['기상','청주 EPW TMYx 2011–2025'],['계산','SOLWEIG · PALM-4U · ISO 13790']]),
  prio: sn([['배경 위성사진','© V-World'],['등급 색','아래 네 축 아홉 지표로 낸 종합 점수'],['[지표] 탭','표준데이터 · 국토환경성평가지도 · WorldCover · Sentinel-2 · GHS-POP · Landsat · 사업성 파트 비용'],['[조절] 탭','같은 지표를 브라우저에서 다시 계산(기본값 = 문서 결과)']]),
  'prio-struct': sn([['A1','표준데이터 · 공고 실효년도 · V-World 고시연도'],['B1 · B2','국토환경성평가지도 WebGIS 도형분석'],['B3','ESA WorldCover 2021'],['C1','Sentinel-2 (GEE)'],['C2','GHS-POP 2025'],['C3','Landsat 8/9 · ERA5-Land'],['D1 · D2','사업성 파트 비용 규칙 · 2026 공시지가 · 토지소유'],['500m 권역','공원녹지법 시행규칙 별표3']]),
  'prio-result': sn([['순위·등급·유형','A1 · B1~B3 · C1~C3 · D1~D2 아홉 지표 (평가 구조 장 참고)'],['시 부담 합계','사업성 파트 비용 규칙(보상·조성 단가, 2026 공시지가, 토지소유) · 국비 미반영'],['가중치 바꿀 때 ρ',`민감도 시나리오 ${NS}개`]]),
@@ -1313,7 +1341,7 @@ const USE = [
  ['분석 단위 500m','법령','도시공원 및 녹지 등에 관한 법률 시행규칙 별표3','근린공원 유치거리'],
  ['설계 · 결과','문서','정진형/12·13','전체'],
 ];
-const pSrc = `${head('05','정리','자료 출처')}
+const pSrc = `${head('06','정리','자료 출처')}
 <div class="pz-card">${table(['쓴 곳','자료','원천','이 발표에서 나온 값'],USE.map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3]]))}</div>`;
 
 // ======================================================================
@@ -1366,7 +1394,7 @@ const ico = {
   search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 };
-const NAV = [['why','목적'],['data','데이터'],['judge','판별'],['prio','우선순위'],['next','정리']];
+const NAV = [['why','목적'],['data','데이터'],['judge','판별'],['prio','우선순위'],['phys','물리 모델'],['next','정리']];
 const pHero = `<section class="sx-hero" id="top">
   <div class="sx-hero-l">
     <h1 class="sx-h1">어느 땅이 정말<br>장기미집행 공원이고,<br><em>어디부터</em> 지켜야 하는가</h1>
@@ -1397,7 +1425,7 @@ const pHome = `${pHero}
 <section class="sx-end sx-rv"><h2>이제, 결과를 확인할 차례입니다</h2><p>청주 공원시설 ${CS.n_polygons}개에서 장기미집행을 가려내고, 어디부터 지킬지 순서를 정했습니다</p><button class="sx-btn or lg" type="button" data-start>Get ready ${ico.arrow}</button></section>`;
 
 // ---------- 장 넘김(덱): 판별부터 ----------
-const CH=['판별','우선순위','정리'];
+const CH=['판별','우선순위','물리 모델','정리'];
 const PAGES=[
  ['judge',0,'지도',pJudge,'#c4623a',1],
  ['judge-why',0,'기준',pJudge2,'#c4623a',0],
@@ -1407,9 +1435,11 @@ const PAGES=[
  ['prio-struct',1,'평가 구조',pPrioB,'#3a7d5c',0],
  ['prio-result',1,'결과',pPrio3,'#3a7d5c',0],
  ['prio-rank',1,'유형별 순위',pPrio4,'#3a7d5c',0],
- ['next',2,'성과',pNext,'var(--pz-ink2)',0],
- ['next-todo',2,'남은 과제',pNextB,'var(--pz-ink2)',0],
- ['sources',2,'자료 출처',pSrc,'var(--pz-ink2)',0]];
+ ['phys',2,'소공원169',pPhys,'#2370cd',1],
+ ['phys-why',2,'설정·결과',pPhys2,'#2370cd',0],
+ ['next',3,'성과',pNext,'var(--pz-ink2)',0],
+ ['next-todo',3,'남은 과제',pNextB,'var(--pz-ink2)',0],
+ ['sources',3,'자료 출처',pSrc,'var(--pz-ink2)',0]];
 
 const shell = `
 <header class="sx-nav" id="sxNav">
@@ -1479,7 +1509,8 @@ function go(i){
   document.querySelectorAll('#pzMain .pz-page').forEach(el=>el.classList.toggle('on',el.id==='pg-'+id));
   document.querySelectorAll('.sx-chg').forEach(g=>g.classList.toggle('on',+g.dataset.ch===ch));
   document.querySelectorAll('.sx-dots [data-pg]').forEach(b=>{ if(+b.dataset.pg===cur) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
-  if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); }
+  if(id==='phys'){ const fr=$('physFrame'); if(fr && !fr.getAttribute('src')) fr.src=PHYS_SRC; if(app) $('pzHome').appendChild(app); }
+  else if(m) placeApp(id); else if(app){ $('pzHome').appendChild(app); }
   fitPage($('pg-'+id));
   $('pzPrev').disabled=cur===0; $('pzNext').disabled=cur===PAGES.length-1;
   $('pzPos').textContent=`${cur+1} / ${PAGES.length} · ${CH[ch]} · ${sub}`;
