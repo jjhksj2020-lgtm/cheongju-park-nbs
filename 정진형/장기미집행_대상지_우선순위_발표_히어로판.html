@@ -1770,7 +1770,7 @@ function goSec(id,smooth){
   window.scrollTo({top:Math.max(0,Math.round(y)),behavior:smooth?'smooth':'instant'});
   history.replaceState(null,'','#'+id);
 }
-// 휠 스크롤: 첫 화면에서 한 번 내리면 '목적' 자리로 바로, 내려가다 '데이터' 제목이 회색 선에 닿으면 거기서 한 번 멈춤
+// 휠 스크롤: 첫 화면에서 한 번 내리면 '목적' 자리로 바로(데이터 쪽은 멈춤 없이 자유 스크롤)
 (function(){
   let lock=0;
   const target=id=>{ const sec=$(id); if(!sec) return null; const head=sec.querySelector('.sx-sechead')||sec;
@@ -1780,10 +1780,10 @@ function goSec(id,smooth){
     if((typeof inDeck!=='undefined' && inDeck) || e.ctrlKey || document.querySelector('.sx-load.on') || (e.target.closest && e.target.closest('#pzHome'))) return;
     if(Date.now()<lock){ e.preventDefault(); return; }
     const dy=e.deltaY*(e.deltaMode===1?40:e.deltaMode===2?innerHeight:1); if(!dy) return;
-    const y=window.scrollY, w=target('why'), d=target('data'); if(w==null||d==null) return;
+    const y=window.scrollY, w=target('why'); if(w==null) return;
     let to=null;
-    if(dy>0){ if(y<w-2) to=w; else if(y<d-2 && y+dy>d-2) to=d; }
-    else { if(y<=w+2 && y>2) to=0; else if(y>d+2 && y+dy<d+2) to=d; else if(y>w+2 && y+dy<w+2) to=w; }
+    if(dy>0){ if(y<w-2) to=w; }
+    else { if(y<=w+2 && y>2) to=0; else if(y>w+2 && y+dy<w+2) to=w; }
     if(to==null) return;
     e.preventDefault(); lock=Date.now()+850; window.scrollTo({top:Math.max(0,to),behavior:'smooth'});
   },{passive:false});
