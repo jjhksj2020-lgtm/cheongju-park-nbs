@@ -709,10 +709,8 @@ body.deck-open{overflow:hidden}
 .pz-cmap .pk{cursor:pointer}
 .pz-cmap .spot{pointer-events:none;transition:opacity .35s}
 .pz-cmap .spot .core{fill:#f2691e;stroke:#fff;stroke-width:1.6}
-.pz-cmap .spot .ring{fill:none;stroke:#f2691e;stroke-width:1.6;opacity:.55}
 .pz-cmap .spot .halo{fill:#ff8a3d;opacity:0}
 .pz-cmap .spot.tw .halo{animation:pzTw 1.6s ease-out}
-.pz-cmap .spot.tw .ring{animation:pzRing 1.6s ease-out}
 .pz-cmap .spot .lab rect{fill:#1c1a17;opacity:.88}
 .pz-cmap .spot .lab text{fill:#fff;font-size:13px;font-weight:700}
 .pz-cmap .spot .lab .t2{fill:#ffb27a;font-size:11.5px;font-weight:600}
@@ -1195,7 +1193,7 @@ function cityMap(){
   const pk=(p,isN)=>`<circle class="pk${isN?' n':''}" cx="${X(p.c[0]).toFixed(1)}" cy="${Y(p.c[1]).toFixed(1)}" r="${isN?4.6:3.8}" data-n="${p.name.replace(/\(idx\d+\)/,'')}" data-s="${(isN?'시 공고 · ':'공고 밖 · ')+stL[grp(p.status)]+(p.area?' · '+(p.area>=10000?(p.area/1e4).toFixed(1)+'ha':Math.round(p.area).toLocaleString()+'㎡'):'')}"><title>${p.name} · ${p.status}</title></circle>`;
   const cityDots=XP.filter(p=>p.c).map(p=>pk(p,false)).join('');
   const dots=NP.filter(p=>p.c).map(p=>pk(p,true)).join('');
-  const spot=`<g class="spot" style="opacity:0"><circle class="halo" r="16"/><circle class="ring" r="9"/><circle class="core" r="5.2"/><g class="lab"><rect rx="7" height="40"/><text class="t1" y="16"/><text class="t2" y="32"/></g></g>`;
+  const spot=`<g class="spot" style="opacity:0"><circle class="halo" r="16"/><circle class="core" r="5.2"/><g class="lab"><rect rx="7" height="40"/><text class="t1" y="16"/><text class="t2" y="32"/></g></g>`;
   return `<svg viewBox="0 0 ${W+pad*2} ${H+pad*2}" role="img" aria-label="청주시 구 경계와 공고 공원·추가 후보 위치">
    ${rings.map((o,i)=>`<path d="${path(o.r)}" fill="${['#eef1ec','#e8ece6','#f1f2ee','#e9ede8'][i%4]}" stroke="#9aa39b" stroke-width=".8"/>`).join('')}
    ${rings.map(o=>{const c=cen(o.r);return `<text x="${X(c[0]).toFixed(0)}" y="${Y(c[1]).toFixed(0)}" text-anchor="middle" font-size="15" font-weight="700" fill="#8f988f">${o.name}</text>`}).join('')}
