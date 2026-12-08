@@ -1118,8 +1118,8 @@ function layers(){
       getFillColor:p=>S.sel===p.id?[255,255,255]:fillOf(p), getLineColor:[20,20,20], pickable:true, updateTriggers:{getFillColor:[S.topic,S.ind,S.sel,S.scn,S.tv], getElevation:[S.topic,S.ind,S.tv]}}));
   } else {
     L.push(new deck.PolygonLayer({id:'parks', visible:showShapes(), data:withPoly.flatMap(p=>p.poly.map(pp=>({p, ring:pp}))), getPolygon:d=>d.ring, getFillColor:d=>fillOf(d.p).concat(75*revK(d.p.c||REVC)),
-      getLineColor:d=>fillOf(d.p).concat(255*revK(d.p.c||REVC)), lineWidthUnits:'pixels', getLineWidth:d=>S.sel===d.p.id?4:2.5, pickable:true,
-      updateTriggers:{getFillColor:[S.topic,S.ind,S.scn,S.tv,REVT], getLineColor:[S.sel,S.topic,S.scn,S.tv,REVT], getLineWidth:[S.sel,S.topic,S.scn,S.tv]}}));
+      getLineColor:d=>(S.topic==='ind'&&OVL_OF[S.ind]?[15,15,15]:fillOf(d.p)).concat(255*revK(d.p.c||REVC)), lineWidthUnits:'pixels', getLineWidth:d=>S.sel===d.p.id?4:2.5, pickable:true,
+      updateTriggers:{getFillColor:[S.topic,S.ind,S.scn,S.tv,REVT], getLineColor:[S.sel,S.topic,S.ind,S.scn,S.tv,REVT], getLineWidth:[S.sel,S.topic,S.scn,S.tv]}}));
     L.push(new deck.ScatterplotLayer({id:'pdot', data:withPoly, getPosition:p=>p.c, getRadius:p=>{ const k=revK(p.c), b=S.sel===p.id?9:6.5; return k>=1?b:b*(k<.6?k/.6*1.35:1.35-(k-.6)/.4*.35); }, radiusUnits:'pixels', getFillColor:p=>fillOf(p).concat(255*Math.min(1,revK(p.c)*2)),
       getLineColor:p=>(S.sel===p.id?[255,255,255]:risk(p)?[214,40,40]:[15,15,15]).concat(255*Math.min(1,revK(p.c)*2)), getLineWidth:p=>risk(p)?2.5:1.2, lineWidthUnits:'pixels', lineWidthMinPixels:1.2, stroked:true, pickable:true,
       updateTriggers:{getFillColor:[S.topic,S.ind,S.scn,S.tv,REVT], getLineColor:[S.sel,S.topic,S.scn,S.tv,REVT], getLineWidth:[S.topic,S.scn,S.tv], getRadius:[S.sel,REVT]}}));
