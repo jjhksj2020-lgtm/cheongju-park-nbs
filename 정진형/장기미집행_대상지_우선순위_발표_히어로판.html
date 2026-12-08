@@ -785,9 +785,9 @@ body.deck-open{overflow:hidden}
 .sx-load.merge small{opacity:0}
 .sx-load.merge .gb i{animation:none;transition:transform .5s cubic-bezier(.5,0,.2,1)}
 .sx-load .grow{position:fixed;inset:0;background:var(--sx-or);clip-path:circle(0 at var(--lx,50%) var(--ly,50%));pointer-events:none}
-.sx-load .grow.go{transition:clip-path 1s cubic-bezier(.65,0,.25,1);clip-path:circle(calc(var(--lr,150%) + 14px) at var(--lx,50%) var(--ly,50%))}
+.sx-load .grow.go{transition:clip-path 1s cubic-bezier(.65,0,.25,1);clip-path:circle(calc(var(--lr,150%) + 4px) at var(--lx,50%) var(--ly,50%))}
 .sx-fromload .sx-deck{z-index:10000;animation:sxdeckrev 1s cubic-bezier(.65,0,.25,1) both}
-@keyframes sxdeckrev{from{clip-path:circle(0 at var(--lx,50%) var(--ly,50%))}to{clip-path:circle(var(--lr,150%) at var(--lx,50%) var(--ly,50%))}}
+@keyframes sxdeckrev{from{clip-path:circle(12px at var(--lx,50%) var(--ly,50%))}to{clip-path:circle(var(--lr,150%) at var(--lx,50%) var(--ly,50%))}}
 .sx-norev.sx-mapin .pz-slot #app .mapbox{animation:none!important;clip-path:none!important}
 @media (prefers-reduced-motion:reduce){.sx-load .gb i{animation:none}}
 .sx-end{align-items:center}
