@@ -715,6 +715,9 @@ body.deck-open{overflow:hidden}
 .pz-lead,.sx-sec .pz-lead{text-wrap:pretty;word-break:keep-all}
 .sx-sec{word-break:keep-all;overflow-wrap:break-word}
 .sx-sec .pz-why p{max-width:none;text-align:justify;text-wrap:pretty}
+/* 장 넘김 화면(판별·우선순위·물리 모델·정리)도 첫 화면과 같게: 낱말 중간에서 끊지 않고, 넓은 칸에서는 한 줄로 */
+.sx-deck .pz-page{word-break:keep-all;overflow-wrap:break-word}
+.sx-deck .pz-why p,.sx-deck .pz-lead{max-width:none;text-wrap:pretty}
 #data .pz-t th,#data .pz-t td{text-align:center}
 .sx-links{gap:10px}
 .sx-links a,.sx-end .sx-btn.or{background:#fff;color:var(--sx-ink);border:1px solid var(--sx-line);box-shadow:0 2px 8px rgba(28,26,23,.06);transition:background-color .25s,color .25s,border-color .25s,box-shadow .25s,transform .2s}
