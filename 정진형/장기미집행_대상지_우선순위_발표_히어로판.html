@@ -891,6 +891,22 @@ const IND = {
   D2_cost_per_m2:{l:'㎡당 시 부담 (낮을수록 우선)', f:p=>p.ind.D2_cost_per_m2, fmt:v=>Math.round(v).toLocaleString()+'원/㎡', hi:false, ax:'D'},
 };
 const statusGroup = s => /폐지/.test(s) ? 'gone' : /^제외/.test(s) ? 'done' : /재확인|판별불가/.test(s) ? 'check' : /후보/.test(s) ? 'cand' : 'conf';
+// 목록·말풍선에 보이는 판별 사유를 행정 용어로 짧게(원래 문구는 그대로 두고 화면에만 바꿔 보임)
+const stShort = s => {
+  let m;
+  if (s==='확정') return '장기미집행 공고 시설';
+  if (/^장기미집행\(확장구역\)/.test(s)) return '공고 시설(확장구역)';
+  if (/^장기미집행\(조성계획/.test(s)) return '공고 시설(조성계획 고시)';
+  if (/공고 밖/.test(s)) return '미공고 장기미집행 추정';
+  if (/10년 미만/.test(s)) return '결정 10년 미경과';
+  if (/집행 흔적/.test(s)) return '실시계획 인가(집행 착수)';
+  if (/년↑인데/.test(s)) return '실효 미적용 사유 확인';
+  if (/개발사업/.test(s)) return '개발사업 구역 편입(사업시행자 조성)';
+  if (/결정 폐지/.test(s)) return '도시계획시설 결정 폐지';
+  if ((m=s.match(/토지대장 지목 공원 (\d+)%/))) return `집행 완료(지목 공원 ${m[1]}%)`;
+  if ((m=s.match(/이용상황 공원·운동장 (\d+)%/))) return `기조성(이용상황 공원 ${m[1]}%)`;
+  return s;
+};
 const STATUS_L = {conf:'장기미집행 확정(공고)', cand:'장기미집행 후보(공고 밖)', check:'재확인 필요', done:'이미 조성·이용(제외)', gone:'결정 폐지'};
 const srcTag = p => p.src==='공고'?'':'<span class="src">공고 밖</span>';
 const CITY_L = {L:'장기미집행(10년↑)', U:'미집행·10년 미확인', P:'2000년 이전 결정', N:'날짜 없음'};
@@ -1075,7 +1091,7 @@ function tipHtml(o){
   if (o.layer.id==='city'){ const c=o.object; return `<b>${c.sn||c.t}</b> · ${c.t}<br>${CITY_L[c.cls]} · ${(c.a/1e4).toFixed(2)}ha<br>지목 공원 ${c.j[0]}% · 임야 ${c.j[1]}% · 대지 ${c.j[2]}% · 전답 ${c.j[3]}%<br>지정고시 ${c.sd?c.sd.slice(0,4)+'.'+c.sd.slice(4,6):'미확인'} · 최근고시 ${c.dy}`; }
   const p = o.object.p || o.object;
   if (S.topic==='tune'){ const r=CUR.R[p.id]; return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>`+(r?`조절 결과 ${r.rank}위 / ${CUR.n} · ${r.grade} · ${r.type}<br>점수 ${r.sc.toFixed(3)} · 시 부담 ${r.cost.toFixed(1)}억`:`제외: ${CUR.out[p.id]}`); }
-  return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>${p.status}${p.rank?`<br>${p.rank}위 · 점수 ${p.score.toFixed(3)} · ${p.grade} · ${p.ptype}`:''}${p.cost?`<br>시 부담 ${p.cost.base.toFixed(1)}억`:''}`;
+  return `<b>${p.name}</b> · ${(p.area/1e4).toFixed(2)}ha<br>${stShort(p.status)}${p.rank?`<br>${p.rank}위 · 점수 ${p.score.toFixed(3)} · ${p.grade} · ${p.ptype}`:''}${p.cost?`<br>시 부담 ${p.cost.base.toFixed(1)}억`:''}`;
 }
 function initMap(){
   if (!window.deck){ document.getElementById('map').innerHTML='<div class="fallback">지도 엔진(deck.gl)을 불러오지 못했습니다(인터넷 연결 필요). 오른쪽 표는 정상적으로 이용할 수 있습니다.</div>'; return; }
@@ -1194,7 +1210,7 @@ function listHtml(){
             S.topic==='prio' ? ranked.filter(keep) : [...ranked].filter(keep).sort((a,b)=>(pctOf(b)??-1)-(pctOf(a)??-1));
   h+='<ul class="list">'+arr.map((p,i)=>{
     let right='', meta='';
-    if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha · ${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${p.status}`; }
+    if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha · ${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${stShort(p.status)}`; }
     else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`점수 ${p.score.toFixed(3)} · A ${p.sA.toFixed(2)} B ${p.sB.toFixed(2)} C ${p.sC.toFixed(2)} D ${p.sD.toFixed(2)} · 시 부담 ${p.cost.base.toFixed(1)}억 · ${p.ptype} ${p.rtype}위`; }
     else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
     const rk = S.topic==='judge' ? p.id : S.topic==='prio' ? p.rank : (i+1);
