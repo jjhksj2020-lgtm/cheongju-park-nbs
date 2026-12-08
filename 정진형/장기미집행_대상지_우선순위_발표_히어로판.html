@@ -728,11 +728,11 @@ body.deck-open{overflow:hidden}
 .sx-loaded .sx-layer{animation-duration:1.6s;animation-delay:calc(var(--i) * .3s + .3s)}
 /* 마우스를 올리면 01부터 차례로 반짝임 */
 .sx-layer::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(242,105,30,.07);box-shadow:0 0 0 2px var(--sx-or),0 0 30px rgba(242,105,30,.55)}
-.sx-vis.blink .sx-layer::after{animation:sxblink 6s ease-in-out calc(var(--i) * .7s) infinite}
+.sx-vis.blink .sx-layer::after{animation:sxblink 8s ease-in-out calc(var(--i) * 1.6s) infinite}
 .sx-tag .sx-bd{position:absolute;inset:-1px;border:2px solid var(--sx-or);border-radius:12px;pointer-events:none;opacity:0;clip-path:inset(-4px 100% -4px -4px)}
-.sx-vis.blink .sx-tag .sx-bd{animation:sxdraw 6s linear calc(var(--i) * .7s) infinite}
-@keyframes sxblink{0%{opacity:0}20%,40%{opacity:1}52%,100%{opacity:0}}
-@keyframes sxdraw{0%{opacity:1;clip-path:inset(-4px 100% -4px -4px);animation-timing-function:cubic-bezier(.45,0,.25,1)}20%{opacity:1;clip-path:inset(-4px -4px -4px -4px)}40%{opacity:1;clip-path:inset(-4px -4px -4px -4px)}52%,100%{opacity:0;clip-path:inset(-4px -4px -4px -4px)}}
+.sx-vis.blink .sx-tag .sx-bd{animation:sxdraw 8s linear calc(var(--i) * 1.6s) infinite}
+@keyframes sxblink{0%{opacity:0}11%,15%{opacity:1}20%,100%{opacity:0}}
+@keyframes sxdraw{0%{opacity:1;clip-path:inset(-4px 100% -4px -4px);animation-timing-function:cubic-bezier(.45,0,.25,1)}11%{opacity:1;clip-path:inset(-4px -4px -4px -4px)}15%{opacity:1;clip-path:inset(-4px -4px -4px -4px)}20%,100%{opacity:0;clip-path:inset(-4px -4px -4px -4px)}}
 @media (prefers-reduced-motion:reduce){.sx-vis.blink .sx-layer::after,.sx-vis.blink .sx-tag .sx-bd{animation:none}}
 .sx-tag{max-width:none}
 @media (max-height:800px){
