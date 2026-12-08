@@ -88,15 +88,19 @@ function ramp(st,t){t=Math.max(0,Math.min(1,t));const n=st.length-1,i=Math.min(n
 const f1 = (v,d=1)=> v==null||isNaN(v) ? "–" : (v>0?"+":"")+(+v).toFixed(d);
 const cl = v => { const e = S.theme==="air" ? 0.1 : 0.05; return v<-e?"neg":v>e?"pos":""; };   // 기온: 0.1 ℃ 미만은 계산 흔들림이라 색 없음
 
+// ③ 전면 조성의 체감 더위·표면온도는 "집만 철거한 상태(나무 없음)" 대비 = 나무 효과만. 
+// (① 대비로 하면 집터가 ①에서 지붕이라 비교 값이 없어 지도에 구멍이 생김) 기온·냉난방·탄소는 그대로 ① 대비
+const REF = g => (g.startsWith("full") && (S.theme==="tmrt"||S.theme==="dts")) ? "demolish_only" : "current";
+const REFKO = g => REF(g)==="current" ? "① 대비" : "철거만 한 상태 대비";
 const T = {
   tmrt:{q:"보행자 체감 더위(평균복사온도, Tmrt) · 여름 8월 6일 14시", d:1,
-    get:(g,z)=>{const r=(D.tmrt_table||[]).find(r=>r.day==="summer"&&r.scenario===g&&r.zone===z);return r&&{v:+r.tmrt_14,d:+r.d_tmrt_14_vs_current}},
+    get:(g,z)=>{const f=x=>(D.tmrt_table||[]).find(r=>r.day==="summer"&&r.scenario===x&&r.zone===z), r=f(g), b=f(REF(g));return r&&b&&{v:+r.tmrt_14,d:+r.tmrt_14-(+b.tmrt_14)}},
     say:"수목 그늘로 공원 내부의 체감 더위가 크게 낮아지며, 공원 외부는 변화가 거의 없습니다.",
-    key:g=>g==="current"?"summer|current|tmrt":`summer|${g}|dtmrt`, rng:()=>D.ranges.tmrt_summer, m:15},
+    key:g=>g==="current"?"summer|current|tmrt":REF(g)==="current"?`summer|${g}|dtmrt`:`summer|${g}~demolish_only|dtmrt`, rng:()=>D.ranges.tmrt_summer, m:15},
   dts:{q:"아스팔트 도로 표면 최고온도 · 여름 8월 6일", d:1,
-    get:(g,z)=>{const r=(D.road_table||[]).find(r=>r.day==="summer"&&r.scenario===g&&r.zone===z);return r&&{v:+r.Ts_max,d:+r.d_Ts_max}},
+    get:(g,z)=>{const f=x=>(D.road_table||[]).find(r=>r.day==="summer"&&r.scenario===x&&r.zone===z), r=f(g), b=f(REF(g));return r&&b&&{v:+r.Ts_max,d:+r.Ts_max-(+b.Ts_max)}},
     say:"수목 그늘이 드리우는 공원 내부의 도로 표면만 온도가 낮아집니다.",
-    key:g=>g==="current"?null:`summer|${g}|dts`, m:15},
+    key:g=>g==="current"?null:REF(g)==="current"?`summer|${g}|dts`:`summer|${g}~demolish_only|dts`, m:15},
   air:{q:"지상 2 m 기온 · 여름 8월 6일 13~15시 평균", d:2,
     get:(g,z)=>{const r=(D.air_table||[]).find(r=>r.scenario===g&&r.zone===z);return r&&{v:+r.ta,d:g==="current"?0:+r.d_ta}},
     say:"공기가 바람에 의해 섞이므로 기온은 ③ 전면 조성 시 공원 내부에서만 소폭 낮아지며, 공원 외부의 차이는 계산 변동 범위 이내입니다.",
@@ -193,7 +197,7 @@ function layers(g){
       if((S.theme==="load"||S.theme==="carbon")&&g!=="current"){const x=p.load&&p.load[g]; if(x) return [...ramp(DIV,(x[3]+10)/20),245];}
       return is3?[214,218,214,235]:[150,158,154,(S.theme==="load"||S.theme==="carbon")?90:150];},
     getLineColor:[70,78,74,200], lineWidthMinPixels:0.6}));
-  const hatchOn = !!rk && (S.theme==="tmrt"||S.theme==="dts");   // 체감 더위·표면온도 변화 지도: 집터는 ①에서 지붕이라 비교 값이 없음 → 빗금으로 "비교 안 함" 표시
+  const hatchOn = !!rk && (S.theme==="tmrt"||S.theme==="dts") && !rk.includes("~");   // 체감 더위·표면온도 변화 지도: 집터는 ①에서 지붕이라 비교 값이 없음 → 빗금으로 "비교 안 함" 표시
   L.push(new deck.GeoJsonLayer({id:"lost"+g+hatchOn,data:lost,filled:hatchOn,stroked:!hatchOn,getLineColor:[150,95,80,110],lineWidthMinPixels:1,
     ...(hatchOn?{extensions:[new deck.FillStyleExtension({pattern:true})],fillPatternAtlas:HATCH,fillPatternMapping:{h:{x:0,y:0,width:16,height:16,mask:true}},
       getFillPattern:()=>"h",getFillPatternScale:0.25,getFillPatternOffset:[0,0],fillPatternMask:true,getFillColor:[140,140,140,170]}:{})}));   // 철거한 집
@@ -233,7 +237,7 @@ function mleg(g){
   if (g==="current") return "";
   const t=T[S.theme], load=S.theme==="load"||S.theme==="carbon", m=load?10:t.m, u=load?"%":"℃", fx=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
   const ticks=[-m,-m/2,0,m/2,m].map(v=>`<span>${fx(v)}</span>`).join("");
-  return `<b>${load?"주택 연간 냉방 에너지 변화 (① 대비)":"① 대비 변화 ("+u+")"}</b>
+  return `<b>${load?"주택 연간 냉방 에너지 변화 (① 대비)":REFKO(g)+" 변화 ("+u+")"}</b>
     <div class="bar" style="background:linear-gradient(90deg,${DIV.join(",")})"></div><div class="ticks">${ticks}</div>
     <div class="ends"><span>← ${load?"감소":"낮아짐"}</span><span>${u}</span><span>${load?"증가":"높아짐"} →</span></div>`;
 }
@@ -260,7 +264,7 @@ function legs(){
   const t=T[S.theme];
   const bar=(st,lo,hi,title)=>`<div class="leg">${title}<div class="bar" style="background:linear-gradient(90deg,${st.join(",")})"></div><div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>`;
   let h="";
-  h+=`<div><span class="sw" style="border:2.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1px solid #2f7d4a;background:rgba(47,125,74,.25);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 초록 블록 = 체감 더위 계산에 넣은 1 m 수관 격자":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.6);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?" — 빗금 = 집터: ①에서는 지붕이라 비교 값이 없어 비워 둠. 집터 둘레가 빨간 것은 집이 만들던 그늘이 사라졌기 때문":""}</div>`;
+  h+=`<div><span class="sw" style="border:2.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1px solid #2f7d4a;background:rgba(47,125,74,.25);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 초록 블록 = 체감 더위 계산에 넣은 1 m 수관 격자":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.6);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"체감 더위":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
   h+=`<div>토지 피복: ${Object.entries(BASECOL).map(([k,v])=>`<span class="sw" style="background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15);margin-left:8px"></span>${v}`).join(" ")}
     <br>토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭과 조성안 구역). 모의 계산에는 수목 그늘만 반영되었으며, 잔디·밭의 효과는 포함하지 않았습니다.</div>`;
   if (S.view==="3d") h+=`<div>건물 높이: 건축물대장 기준(높이 정보가 없는 851동은 1층 높이로 표시). 3D 보기에서는 건물 뒤편이 가려지므로 "평면"에서 확인하십시오.</div>`;
@@ -279,7 +283,7 @@ function render(){
   $("#say").textContent=t.say;
   $("#ctab").classList.toggle("on",S.theme==="carbon"); if (S.theme==="carbon") $("#ctab").innerHTML=ctab();
   document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.view));
-  SC.forEach((s,i)=>{decks[i].setProps({viewState:VIEW[S.view], layers:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#l"+i).innerHTML=mleg(s.g);});
+  SC.forEach((s,i)=>{ if(i) document.querySelectorAll("#grid .note")[i].textContent=s.n.replace(/① 대비 변화$/,REF(s.g)==="current"?"① 대비 변화":"철거만 한 상태 대비 변화 (나무 효과)"); decks[i].setProps({viewState:VIEW[S.view], layers:layers(s.g)}); $("#n"+i).innerHTML=nums(s.g); $("#l"+i).innerHTML=mleg(s.g);});
   legs();
 }
 $("#view").onclick=e=>{const b=e.target.closest("button");if(b){S.view=b.dataset.v;render()}};
