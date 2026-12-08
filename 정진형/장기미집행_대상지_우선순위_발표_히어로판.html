@@ -897,6 +897,18 @@ const OVL_INFO = {
   pop:{t:'인구밀도 (GHS-POP 2025, 100 m)', lo:'200', hi:'20,000명/km² 이상', grad:'#fde0ef,#c51b8a 50%,#49006a', note:'로그 눈금 · 200명/km² 미만은 표시 안 함'},
   lst:{t:'여름 지표온도 편차 (Landsat 8·9, 2022~25년 6~9월)', lo:'−8 °C', hi:'+8 °C', grad:'#2166ac,#f7f7f7 50%,#f4a582 75%,#b2182b', note:'장면마다 화면 범위 중앙값과의 차이를 평균 (80장 중 구름 빼고 범위가 보이는 63장)'}};
 const ovlKey = () => S.topic==='ind' && S.ovlOn!==false ? OVL_OF[S.ind] : null;
+// 공원 색도 원본 지도와 같은 색 체계로: 자연피복은 공원 안 WorldCover 비율(가장 넓은 피복), 나머지는 원본 지도 색 눈금에 값을 그대로 올림
+// WCS: [자연(나무·관목·초지·습지), 경작지, 시가지, 나지, 물] 비율 — data/p2/p2_gee_indicators*.txt (GEE, WorldCover 2021)
+const WCS = {"1":[0.983,0.0,0.0,0.017,0.0],"2":[0.774,0.226,0.0,0.0,0.0],"3":[0.213,0.012,0.766,0.01,0.0],"4":[0.328,0.0,0.672,0.0,0.0],"6":[0.628,0.0,0.372,0.0,0.0],"7":[0.044,0.718,0.238,0.0,0.0],"8":[1.0,0.0,0.0,0.0,0.0],"9":[0.0,1.0,0.0,0.0,0.0],"10":[0.039,0.927,0.034,0.0,0.0],"11":[0.0,1.0,0.0,0.0,0.0],"12":[0.883,0.079,0.038,0.0,0.0],"13":[0.025,0.0,0.975,0.0,0.0],"14":[0.0,0.0,1.0,0.0,0.0],"15":[0.0,1.0,0.0,0.0,0.0],"16":[0.973,0.0,0.027,0.0,0.0],"17":[0.0,0.0,1.0,0.0,0.0],"18":[0.0,0.623,0.377,0.0,0.0],"19":[0.0,0.985,0.015,0.0,0.0],"20":[0.0,0.0,1.0,0.0,0.0],"21":[0.0,0.0,1.0,0.0,0.0],"22":[0.637,0.186,0.177,0.0,0.0],"23":[0.315,0.0,0.685,0.0,0.0],"24":[0.908,0.0,0.092,0.0,0.0],"25":[0.629,0.348,0.023,0.0,0.0],"26":[0.0,0.22,0.78,0.0,0.0],"27":[0.761,0.199,0.04,0.0,0.0],"28":[0.998,0.002,0.0,0.0,0.0],"29":[0.92,0.001,0.079,0.0,0.0],"30":[0.458,0.542,0.0,0.0,0.0],"31":[0.0,0.905,0.095,0.0,0.0],"32":[0.134,0.859,0.007,0.0,0.0],"33":[0.263,0.737,0.0,0.0,0.0],"34":[0.909,0.0,0.091,0.0,0.0],"35":[0.949,0.0,0.051,0.0,0.0],"36":[0.114,0.582,0.303,0.0,0.0],"37":[1.0,0.0,0.0,0.0,0.0],"38":[0.055,0.0,0.945,0.0,0.0],"39":[0.854,0.081,0.065,0.0,0.0],"40":[0.181,0.55,0.018,0.093,0.158],"1024":[0.633,0.208,0.153,0.005,0.0],"1045":[0.0,0.0,1.0,0.0,0.0],"1058":[0.763,0.17,0.067,0.0,0.0],"1062":[0.0,0.0,1.0,0.0,0.0],"1106":[1.0,0.0,0.0,0.0,0.0],"1119":[0.46,0.0,0.54,0.0,0.0],"1130":[0.4,0.002,0.598,0.0,0.0],"1140":[1.0,0.0,0.0,0.0,0.0],"1146":[0.0,0.0,1.0,0.0,0.0],"1150":[0.0,0.0,1.0,0.0,0.0],"1158":[0.816,0.0,0.184,0.0,0.0],"1165":[0.958,0.007,0.034,0.0,0.0],"1175":[0.0,0.0,1.0,0.0,0.0],"1181":[0.302,0.0,0.698,0.0,0.0],"1188":[0.0,0.0,1.0,0.0,0.0],"1190":[0.239,0.747,0.012,0.002,0.0],"1197":[0.49,0.0,0.349,0.161,0.0],"1203":[0.055,0.0,0.945,0.0,0.0],"1213":[0.0,0.0,1.0,0.0,0.0],"1220":[0.0,0.0,1.0,0.0,0.0],"1234":[0.79,0.0,0.21,0.0,0.0],"1260":[0.12,0.151,0.729,0.0,0.0],"1261":[0.166,0.134,0.699,0.0,0.0],"1263":[0.0,0.0,1.0,0.0,0.0],"1269":[0.645,0.0,0.355,0.0,0.0],"1276":[0.0,0.0,1.0,0.0,0.0],"1304":[0.0,0.0,1.0,0.0,0.0],"1305":[0.545,0.15,0.287,0.018,0.0],"1327":[0.0,0.0,1.0,0.0,0.0],"1332":[0.453,0.149,0.295,0.104,0.0],"1333":[0.0,0.0,1.0,0.0,0.0],"1371":[0.0,0.0,1.0,0.0,0.0],"1380":[0.0,0.0,1.0,0.0,0.0],"1394":[0.0,0.0,1.0,0.0,0.0],"1416":[0.164,0.0,0.836,0.0,0.0],"1417":[0.0,0.0,1.0,0.0,0.0],"1423":[0.0,0.0,1.0,0.0,0.0],"1446":[0.243,0.0,0.757,0.0,0.0],"1451":[0.862,0.132,0.006,0.0,0.0],"1478":[0.393,0.0,0.607,0.0,0.0],"1479":[0.958,0.0,0.042,0.0,0.0]};
+const WCS_COL = ['#006400','#f096ff','#fa0000','#b4b4b4','#0064c8'], WCS_L = ['자연피복 (나무·초지·습지)','경작지','시가지','나지','물'];
+const gradAt = (stops,t) => { t=Math.max(0,Math.min(1,t)); for(let i=1;i<stops.length;i++){ if(t<=stops[i][0]){ const [a,ca]=stops[i-1], [b,cb]=stops[i], u=(t-a)/(b-a||1), A=hex(ca), B=hex(cb); return A.map((x,k)=>Math.round(x+(B[k]-x)*u)); } } return hex(stops[stops.length-1][1]); };
+const SRC_SCALE = {
+  C1_ndvi_ring:{stops:[[0,'#a6611a'],[0.35,'#dfc27d'],[0.55,'#f5f5bf'],[0.75,'#80cd80'],[1,'#1a7a2e']], t:v=>v/0.9},
+  C2_pop_density:{stops:[[0,'#fde0ef'],[0.5,'#c51b8a'],[1,'#49006a']], t:v=>(Math.log10(Math.max(v,1))-Math.log10(200))/(Math.log10(20000)-Math.log10(200))},
+  C3_lsta_ring:{stops:[[0,'#2166ac'],[0.5,'#f7f7f7'],[0.75,'#f4a582'],[1,'#b2182b']], t:v=>(v+8)/16}};
+const srcCol = p => { if(S.topic!=='ind') return null;
+  if(S.ind==='B3_lc_natural'){ const a=WCS[p.id]; if(!a) return null; let m=0; a.forEach((v,i)=>{ if(v>a[m]) m=i; }); return hex(WCS_COL[m]); }
+  const sc=SRC_SCALE[S.ind]; if(!sc) return null; const v=IND[S.ind].f(p); return v==null? null : gradAt(sc.stops, sc.t(v)); };
 const ecgKey = () => S.topic==='ind' ? ({B1_ecvam_g12:'ecvam', B2_eco_g12:'eco'})[S.ind] : null;
 const ecgTop = (p,t) => { const a=ECG[p.id]&&ECG[p.id][t]; if(!a) return null; let m=0; a.forEach((v,i)=>{ if(v>a[m]) m=i; }); return m; };
 const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
@@ -952,6 +964,7 @@ function fillOf(p){
   if (!p.rank) return hex(css('--gone'));
   if (S.topic==='prio') return gradeCol(p.grade);
   { const t=ecgKey(); if(t){ const m=ecgTop(p,t); return m==null? hex(css('--gone')) : hex(ECG_COL[m]); } }
+  if (OVL_OF[S.ind] && S.topic==='ind'){ const c=srcCol(p); return c || hex(css('--gone')); }
   const t = pctOf(p); return t==null? hex(css('--gone')) : ramp(t);
 }
 // ---------------- 조절: 우선순위 가중치(필요성 A·B·C + 예산 D)를 바꿔 브라우저에서 다시 계산. 판별(gate)은 기본값 고정 ----------------
@@ -1209,11 +1222,10 @@ function legend(){
   } else {
     const m=IND[S.ind]; const ok=OVL_OF[S.ind];
     if(ecgKey()) h=`<h4>${m.l}</h4>`+ECG_L.map((l,i)=>`<div class="row"><span class="sw" style="background:${ECG_COL[i]}"></span>${l}</div>`).join('')+`<div class="lg-note1">최대 면적 등급 기준 · 국토환경성평가지도 범례 적용</div>`; else h=`<h4>${m.l}</h4><div class="ramp"></div><div class="ramp-l"><span>우선순위 낮음</span><span>높음</span></div><div style="color:var(--muted);margin-top:4px">${NR}곳 내 백분위로 표시</div>`;
-    if(ok){ const o=OVL_INFO[ok];
-      h+=`<label class="row lg-pt ovl-h"><input type="checkbox" id="ovlOn" ${S.ovlOn!==false?'checked':''}>원본 지도 겹쳐 보기</label>`;
-      if(S.ovlOn!==false){ h+=`<div class="ovl-t">${o.t}</div>`;
-        h+= o.cls ? o.cls.map(([c,l])=>`<div class="row"><span class="sw" style="background:${c}"></span>${l}</div>`).join('') : `<div class="ramp" style="background:linear-gradient(90deg,${o.grad})"></div><div class="ramp-l"><span>${o.lo}</span><span>${o.hi}</span></div>`;
-        h+=`<div style="color:var(--muted);margin-top:4px">${o.note}</div>`; } }
+    if(ok){ const o=OVL_INFO[ok];   // 원본 지도 범례 하나로: 공원 색과 원본 지도가 같은 색 체계
+      h=`<h4>${o.t}</h4>`+(o.cls ? o.cls.map(([c,l])=>`<div class="row"><span class="sw" style="background:${c}"></span>${l}</div>`).join('') : `<div class="ramp" style="background:linear-gradient(90deg,${o.grad})"></div><div class="ramp-l"><span>${o.lo}</span><span>${o.hi}</span></div>`);
+      h+=`<div class="lg-note1">${ok==='wc'?'공원 색: 공원 안 가장 넓은 피복 · WorldCover 범례 적용':'공원 색: 공원 값 · 원본 지도와 같은 색 눈금'}</div>`;
+      h+=`<label class="row lg-pt ovl-h"><input type="checkbox" id="ovlOn" ${S.ovlOn!==false?'checked':''}>원본 지도 겹쳐 보기</label>`; }
   }
   el.classList.toggle('lg-sm',S.topic==='judge'); el.innerHTML=h; const cb=document.getElementById('cityOn'); if(cb) cb.onchange=()=>{S.cityOn=cb.checked; redraw();}; const ob=document.getElementById('ovlOn'); if(ob) ob.onchange=()=>{S.ovlOn=ob.checked; redraw();}; const db=document.getElementById('doneOn'); if(db) db.onchange=()=>{S.doneOn=db.checked; redraw();};
 }
@@ -1245,7 +1257,7 @@ function listHtml(){
     let right='', meta='';
     if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha<br>${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${stShort(p.status)}`; }
     else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`종합 점수 ${p.score.toFixed(3)}`; }
-    else { const m=IND[S.ind]; const v=m.f(p); right= ecgKey()&&ECG[p.id] ? `<div class="bar stk" title="${ECG_L.map((l,k)=>l+' '+Math.round(ECG[p.id][ecgKey()][k]*100)+'%').join(' · ')}">${ECG[p.id][ecgKey()].map((v,k)=>v>0?`<i style="width:${v*100}%;background:${ECG_COL[k]}"></i>`:'').join('')}</div>` : `<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
+    else { const m=IND[S.ind]; const v=m.f(p); right= ecgKey()&&ECG[p.id] ? `<div class="bar stk" title="${ECG_L.map((l,k)=>l+' '+Math.round(ECG[p.id][ecgKey()][k]*100)+'%').join(' · ')}">${ECG[p.id][ecgKey()].map((v,k)=>v>0?`<i style="width:${v*100}%;background:${ECG_COL[k]}"></i>`:'').join('')}</div>` : S.ind==='B3_lc_natural'&&WCS[p.id] ? `<div class="bar stk" title="${WCS_L.map((l,k)=>l+' '+Math.round(WCS[p.id][k]*100)+'%').join(' · ')}">${WCS[p.id].map((v,k)=>v>0?`<i style="width:${v*100}%;background:${WCS_COL[k]}"></i>`:'').join('')}</div>` : `<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%${OVL_OF[S.ind]&&srcCol(p)?';background:rgb('+srcCol(p).join(',')+')':''}"></i></div>`; meta=v==null?'—':m.fmt(v); }
     const rk = S.topic==='prio' ? p.rank : (i+1);
     return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
   if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위 제외 ${heldP.length}곳 — 법정 장기미집행 여부 우선 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${stShort(p.status)}</div></span><span>${pill({gone:'폐지',done:'조성됨'}[statusGroup(p.status)]||'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
