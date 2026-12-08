@@ -765,6 +765,8 @@ body.deck-open{overflow:hidden}
 /* 층 펼침 속도: 조금 느리게, 층마다 순서대로 */
 /* 새로고침 때 카드가 천천히 쌓임 */
 .sx-loaded .sx-layer{animation-duration:1.6s;animation-delay:calc(var(--i) * .3s + .3s)}
+/* 처음부터 펼친 간격으로 내려앉고, 이름표는 자기 층이 거의 내려앉은 뒤 차례로 나타남 */
+.sx-vis.open .sx-tag{transition-delay:calc(var(--i) * .3s + 1.3s)}
 /* 마우스를 올리면 01부터 차례로 반짝임 */
 .sx-layer::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:rgba(242,105,30,.07);box-shadow:0 0 0 2px var(--sx-or),0 0 30px rgba(242,105,30,.55)}
 .sx-vis.blink .sx-layer::after{animation:sxblink 8s ease-in-out calc(var(--i) * 1.6s) infinite}
@@ -1750,10 +1752,10 @@ function placeTags(){
 }
 let tagRaf=0; function trackTags(ms){ const t0=performance.now(); cancelAnimationFrame(tagRaf); const f=()=>{ placeTags(); if(performance.now()-t0<ms) tagRaf=requestAnimationFrame(f); }; f(); }
 new MutationObserver(()=>trackTags(1300)).observe(vis,{attributes:true,attributeFilter:['class']});
-window.addEventListener('resize',()=>trackTags(200)); trackTags(3500);
+window.addEventListener('resize',()=>trackTags(200)); trackTags(4500);
+// 판별 과정은 처음부터 펼친 간격으로 내려앉음 (층이 보이기 전에 펼침 → 내려앉은 뒤 다시 벌어지는 2단 움직임 없음)
+setTimeout(()=>vis.classList.add('open'),60);
 requestAnimationFrame(()=>document.body.classList.add('sx-loaded'));
-// 판별 과정은 마우스와 상관없이 처음부터 펼친 채로 둠 (층이 내려앉는 등장 직후 펼침)
-setTimeout(()=>vis.classList.add('open'),1500);
 vis.addEventListener('mouseenter',()=>{ vis.classList.remove('blink'); void vis.offsetWidth; vis.classList.add('blink'); }); vis.addEventListener('mouseleave',()=>vis.classList.remove('blink'));
 
 
