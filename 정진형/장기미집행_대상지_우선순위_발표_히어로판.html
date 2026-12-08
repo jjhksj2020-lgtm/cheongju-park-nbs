@@ -1299,7 +1299,8 @@ function cardHtml(p){
   }
   if (p.flags) h+=`<div class="note">${p.flags.split(' / ').join('\n')}</div>`;
   if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;
-  if (p.rank && S.topic==='judge') h+=`<div class="note">우선순위 대상 공원입니다. 순위·점수는 우선순위 장에서 확인합니다.</div>`;   // 판별 지도에서는 판별 근거만
+  if (p.rank && S.topic==='judge') h+=`<div class="note">우선순위 대상 공원
+순위·점수는 우선순위 탭에서 확인 가능</div>`;   // 판별 지도에서는 판별 근거만
   if (p.rank && S.topic!=='judge'){
     h+=`<h3>우선순위 ${p.rank}위 / ${NR} · ${p.ptype} 안 ${p.rtype}위 · 종합 점수 ${p.score.toFixed(3)}</h3>`;
     [['A 미집행 경과기간',p.sA,'--conf'],['B 환경보전 가치',p.sB,'--keep'],['C 녹지 개선 필요도',p.sC,'--build'],['D 재정 부담',p.sD,'--accent']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
