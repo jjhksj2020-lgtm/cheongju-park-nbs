@@ -1117,9 +1117,9 @@ function layers(){
   { const tl=satTiles(); if(tl) L.push(tl); const th=hiTiles(); if(th) L.push(th); }
   { const k=ovlKey(); if(k && OVL_OUT[k]) L.push(new deck.BitmapLayer({id:'ovlo-'+k, image:OVL_OUT[k], bounds:OVL_OB, opacity:0.78})); }
   { const k=ovlKey(); if(k && OVL[k]) L.push(new deck.BitmapLayer({id:'ovl-'+k, image:OVL[k], bounds:OVL_B, opacity:0.78})); }
-  { const bold=['wc','ndvi','lst'].includes(ovlKey());   // 원본 지도를 겹친 자연피복·NDVI·지표온도: 멀리서도 보이게 굵은 흰 선 + 옅은 검은 테
-    if(bold) L.push(new deck.PathLayer({id:'gu-halo', data:D.gu, getPath:d=>d.poly, getColor:[0,0,0,110], widthUnits:'pixels', getWidth:5.5, jointRounded:true, capRounded:true}));
-    L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:bold?[255,255,255,255]:S.bg==='sat'?[255,255,255,180]:[45,45,45,190], widthUnits:'pixels', getWidth:bold?3:1.4, jointRounded:bold, capRounded:bold, updateTriggers:{getColor:[bold,S.bg], getWidth:bold}})); }
+  { const wht = S.bg==='sat' || !!ovlKey();   // 청주시 경계: 모든 지도에서 3px. 위성·원본 지도 위에는 흰 선 + 옅은 검은 테, 일반·지형지도 위에는 진회색 선
+    if(wht) L.push(new deck.PathLayer({id:'gu-halo', data:D.gu, getPath:d=>d.poly, getColor:[0,0,0,110], widthUnits:'pixels', getWidth:5.5, jointRounded:true, capRounded:true}));
+    L.push(new deck.PathLayer({id:'gu', data:D.gu, getPath:d=>d.poly, getColor:wht?[255,255,255,255]:[45,45,45,220], widthUnits:'pixels', getWidth:3, jointRounded:true, capRounded:true, updateTriggers:{getColor:wht}})); }
   if (S.topic==='judge' && S.cityOn) L.push(new deck.ScatterplotLayer({id:'city', data:D.city.filter(c=>!c.site), getPosition:c=>[c.x,c.y], getRadius:3, radiusUnits:'pixels',
     getFillColor:c=>[255,255,255,235*revK([c.x,c.y])], getLineColor:c=>[30,30,30,200*revK([c.x,c.y])], lineWidthUnits:'pixels', getLineWidth:1, lineWidthMinPixels:1, stroked:true, pickable:true, updateTriggers:{getFillColor:[S.topic,REVT], getLineColor:REVT}}));
   // 판별 지도에서 '이미 조성·이용(제외)' 15곳은 기본 숨김(범례 체크로 켜기)
