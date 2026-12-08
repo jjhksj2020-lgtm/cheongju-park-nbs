@@ -57,7 +57,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .list{list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;border-bottom:1px solid var(--soft)}
 .list li:hover,.list li[aria-selected="true"]{background:var(--soft)}
-.list .rk{font-family:var(--f-mono);color:var(--muted);font-size:12px;text-align:right}
+.list .rk{justify-self:center;min-width:26px;padding:2px 7px;border-radius:999px;background:#ebe8e2;color:var(--ink);font-family:var(--f-mono);font-weight:700;font-size:12px;line-height:1.4;text-align:center}
 .list .nm{font-weight:600}
 .list .meta{color:var(--muted);font-size:12px}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap}
@@ -1210,12 +1210,12 @@ function listHtml(){
             S.topic==='prio' ? ranked.filter(keep) : [...ranked].filter(keep).sort((a,b)=>(pctOf(b)??-1)-(pctOf(a)??-1));
   h+='<ul class="list">'+arr.map((p,i)=>{
     let right='', meta='';
-    if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha · ${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${stShort(p.status)}`; }
+    if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha<br>${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${stShort(p.status)}`; }
     else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`점수 ${p.score.toFixed(3)} · A ${p.sA.toFixed(2)} B ${p.sB.toFixed(2)} C ${p.sC.toFixed(2)} D ${p.sD.toFixed(2)} · 시 부담 ${p.cost.base.toFixed(1)}억 · ${p.ptype} ${p.rtype}위`; }
     else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
-    const rk = S.topic==='judge' ? p.id : S.topic==='prio' ? p.rank : (i+1);
+    const rk = S.topic==='prio' ? p.rank : (i+1);
     return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
-  if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위 제외 ${heldP.length}곳 — 법정 장기미집행 여부 우선 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${p.status}</div></span><span>${pill({gone:'폐지',done:'조성됨'}[statusGroup(p.status)]||'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
+  if (S.topic==='prio' && S.ftype==='all') h+=`<div class="sect">순위 제외 ${heldP.length}곳 — 법정 장기미집행 여부 우선 확인</div><ul class="list">`+heldP.map(p=>`<li data-id="${p.id}"><span class="rk">—</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${stShort(p.status)}</div></span><span>${pill({gone:'폐지',done:'조성됨'}[statusGroup(p.status)]||'재확인','--'+statusGroup(p.status))}</span></li>`).join('')+'</ul>';
   return h;
 }
 function cardHtml(p){
