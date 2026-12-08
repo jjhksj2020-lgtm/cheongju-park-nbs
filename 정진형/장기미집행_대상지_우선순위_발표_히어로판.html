@@ -1211,7 +1211,7 @@ function listHtml(){
   h+='<ul class="list">'+arr.map((p,i)=>{
     let right='', meta='';
     if (S.topic==='judge'){ right=pill(STATUS_L[statusGroup(p.status)].replace(/\(.*\)/,''),'--'+statusGroup(p.status)); meta=`${p.type} · ${(p.area/1e4).toFixed(2)}ha<br>${p.expiry?'실효 '+p.expiry:'경과 '+p.yrs+'년↑'} · ${stShort(p.status)}`; }
-    else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`점수 ${p.score.toFixed(3)} · A ${p.sA.toFixed(2)} B ${p.sB.toFixed(2)} C ${p.sC.toFixed(2)} D ${p.sD.toFixed(2)} · 시 부담 ${p.cost.base.toFixed(1)}억 · ${p.ptype} ${p.rtype}위`; }
+    else if (S.topic==='prio'){ right=gradePill(p.grade)+' '+typePill(p.ptype); meta=`종합 점수 ${p.score.toFixed(3)}`; }
     else { const m=IND[S.ind]; const v=m.f(p); right=`<div class="bar"><i style="width:${Math.round((pctOf(p)??0)*100)}%"></i></div>`; meta=v==null?'—':m.fmt(v); }
     const rk = S.topic==='prio' ? p.rank : (i+1);
     return `<li data-id="${p.id}" aria-selected="${S.sel===p.id}"><span class="rk">${rk}</span><span><div class="nm">${p.name}${srcTag(p)}</div><div class="meta">${meta}</div></span><span>${right}</span></li>`;}).join('')+'</ul>';
@@ -1236,7 +1236,7 @@ function cardHtml(p){
   if (p.flags) h+=`<div class="note">${p.flags.split(' / ').join('\n')}</div>`;
   if (p.gosi && p.gosi.length) h+=`<h3>토지이음 고시</h3><div class="note">${p.gosi.map(g=>g.split('|').slice(0,3).join(' ')).join('\n')}</div>`;
   if (p.rank){
-    h+=`<h3>우선순위 ${p.rank}위 / ${NR} · ${p.ptype} 안 ${p.rtype}위 · 점수 ${p.score.toFixed(3)}</h3>`;
+    h+=`<h3>우선순위 ${p.rank}위 / ${NR} · ${p.ptype} 안 ${p.rtype}위 · 종합 점수 ${p.score.toFixed(3)}</h3>`;
     [['A 시급성',p.sA,'--conf'],['B 환경가치',p.sB,'--keep'],['C 개선필요',p.sC,'--build'],['D 재정',p.sD,'--accent']].forEach(([l,v,c])=>h+=`<div class="axis"><span>${l}</span><span class="track"><i style="width:${Math.round(v*100)}%;background:var(${c})"></i></span><span style="text-align:right">${v.toFixed(2)}</span></div>`);
     h+='<table>'+Object.entries(IND).filter(([k])=>k!=='score').map(([k,m])=>{const v=m.f(p);const q=p.pct[k];return `<tr><th>${m.l}</th><td>${v==null?'—':m.fmt(v)} <span style="color:var(--muted)">(백분위 ${q==null?'—':Math.round(q*100)})</span></td></tr>`}).join('')+'</table>';
     if (p.ecv) h+=`<h3>국토환경성평가 등급 면적 (종합 / 환경·생태적)</h3><div class="note">종합: ${Object.entries(p.ecv).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}\n환경·생태적: ${Object.entries(p.eco||{}).filter(([,a])=>a>=1).map(([g,a])=>g+' '+Math.round(a).toLocaleString()+'㎡').join(' · ')||'—'}</div>`;
