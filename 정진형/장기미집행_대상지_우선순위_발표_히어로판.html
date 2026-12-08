@@ -38,6 +38,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 @media (max-width:980px){.main{grid-template-columns:1fr}.mapbox{height:62vh}}
 .mapbox{position:relative;background:var(--map);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 #map{position:absolute;inset:0}
+.mapbox.sat-bg{background:#27332b} /* 위성 배경일 때 사진이 오기 전 빈 곳을 어두운 땅색으로 */
 .legend{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;max-width:300px;backdrop-filter:blur(4px)}
 .legend h4{margin:0 0 6px;font-size:12px}
 .legend .row{display:flex;align-items:center;gap:7px;margin:2px 0}
@@ -1000,7 +1001,10 @@ const SAT_SRC=[
   {url:'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg', max:18, attr:'위성 © V-World'},
   {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', max:18, attr:'위성 © Esri, Maxar, Earthstar Geographics'}];
 let satI=0, satOk=0, satFail=0;
-function satAttr(){ const el=document.getElementById('satAttr'); if(el) el.textContent = S.bg!=='sat' ? '' : (satI<SAT_SRC.length ? SAT_SRC[satI].attr : '위성 © V-World (내장 사진)'); }
+function satAttr(){ const mb=document.querySelector('#app .mapbox'); if(mb) mb.classList.toggle('sat-bg',S.bg==='sat'); const el=document.getElementById('satAttr'); if(el) el.textContent = S.bg!=='sat' ? '' : (satI<SAT_SRC.length ? SAT_SRC[satI].attr : '위성 © V-World (내장 사진)'); }
+// 위성 타일 서버가 1.5초 안에 한 장도 못 보내면(느리거나 막힘) 다음 서버(Esri)로 바꿈
+let satWait=null;
+function satWatch(){ if(satWait||satOk) return; const i0=satI; satWait=setTimeout(()=>{ satWait=null; if(!satOk && satI===i0 && satI<SAT_SRC.length-1){ satI++; satFail=0; satAttr(); if(deckgl) deckgl.setProps({layers:layers()}); satWatch(); } },1500); }
 function satTiles(){
   if(!deck.TileLayer || satI>=SAT_SRC.length) return null;
   const src=SAT_SRC[satI];
@@ -1208,7 +1212,7 @@ document.querySelectorAll('[data-3d]').forEach(b=>b.onclick=()=>{S.d3=b.dataset[
   if(deckgl) deckgl.setProps({initialViewState:{...S.view, pitch:S.d3?50:0, bearing:S.d3?-15:0, transitionDuration:500}}); redraw();});
 document.getElementById('sub').textContent = `기준 ${D.asof} · 청주 공원시설 ${D.csum.n_polygons}개 판별 → 장기미집행 ${NR}곳 우선순위(공고 ${ranked.filter(p=>p.src==='공고').length} + 공고 밖 ${ranked.filter(p=>p.src!=='공고').length}) · 공원 선택 시 근거 표시`;
 document.getElementById('foot').innerHTML = '자료: V-World 2D데이터(도시계획시설 공원 LT_C_UQ162·연속지적) · 국토환경성평가지도 WebGIS 도형분석(종합·환경생태적 평가; 생태자연도 대체) · 토지이음 고시 · 전국도시공원정보표준데이터 · Sentinel-2·Landsat(GEE) · GHS-POP 2025 · ESA WorldCover. 판별 규칙: 국토계획법 제48조·시행령 제42조, 공원녹지법 제17조. 배경 위성사진 © V-World. 설계·결과: 정진형/12·13 문서.';
-initMap(); legend(); panel();
+initMap(); legend(); panel(); satAttr(); window.__satWatch=satWatch;
 })();
 </script>
 
@@ -1680,7 +1684,7 @@ function placeApp(id){
   slot.appendChild(app); app.hidden=false;
   const want=id==='judge'?'judge':'prio'; const b=document.querySelector(`#app [data-topic="${want}"]`); if(b) b.click();
   // 지도 등장 애니메이션: 청주 시내에서 둥근 창이 퍼지며 드러남
-  const pg=$('pg-'+id); pg.classList.remove('sx-mapin','sx-rev','sx-norev');
+  const pg=$('pg-'+id); pg.classList.remove('sx-mapin','sx-rev','sx-norev'); if(window.__satWatch) window.__satWatch();
   // 새로고침(주소에 #장 이름)으로 바로 열 때는 지도 등장 효과 없이 바로 보여줌
   if(sxNoFx){ if(window.__fitMap) window.__fitMap(false); requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.dispatchEvent(new Event('resize')); if(window.__fitMap) window.__fitMap(false); })); setTimeout(()=>{ if(window.__fitMap) window.__fitMap(false); },300); return; }
   void pg.offsetWidth; pg.classList.add('sx-mapin');
