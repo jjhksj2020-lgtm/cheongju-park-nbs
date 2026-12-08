@@ -66,7 +66,7 @@ h1{font-size:21px;margin:0}
   <h1>소공원169 조성안별 열환경 비교</h1>
 </div>
 <div><div class="tabs" id="theme">
-  <button data-t="tmrt">체감 더위</button><button data-t="dts">도로 표면온도</button><button data-t="air">기온</button><button data-t="load">주택 냉난방·탄소</button><button data-t="carbon">탄소 수지</button></div>
+  <button data-t="tmrt">평균복사온도</button><button data-t="air">기온</button><button data-t="load">주택 냉난방·탄소</button><button data-t="carbon">탄소 수지</button></div>
   <div class="tabs" id="view" style="margin-left:8px"><button data-v="3d">3D</button><button data-v="2d">평면</button></div></div>
 <div><div class="q" id="q"></div><div class="say" id="say"></div></div>
 <div class="ctab" id="ctab"></div>
@@ -93,9 +93,9 @@ const cl = v => { const e = S.theme==="air" ? 0.1 : 0.05; return v<-e?"neg":v>e?
 const REF = g => (g.startsWith("full") && (S.theme==="tmrt"||S.theme==="dts")) ? "demolish_only" : "current";
 const REFKO = g => REF(g)==="current" ? "① 대비" : "철거만 한 상태 대비";
 const T = {
-  tmrt:{q:"보행자 체감 더위(평균복사온도, Tmrt) · 여름 8월 6일 14시", d:1,
+  tmrt:{q:"평균복사온도(Tmrt: 보행자 몸이 받는 햇빛·복사열, 체감 더위의 핵심) · 여름 8월 6일 14시", d:1,
     get:(g,z)=>{const f=x=>(D.tmrt_table||[]).find(r=>r.day==="summer"&&r.scenario===x&&r.zone===z), r=f(g), b=f(REF(g));return r&&b&&{v:+r.tmrt_14,d:+r.tmrt_14-(+b.tmrt_14)}},
-    say:"수목 그늘로 공원 내부의 체감 더위가 크게 낮아지며, 공원 외부는 변화가 거의 없습니다.",
+    say:"수목 그늘로 공원 내부의 평균복사온도가 크게 낮아지며, 공원 외부는 변화가 거의 없습니다.",
     key:g=>g==="current"?"summer|current|tmrt":REF(g)==="current"?`summer|${g}|dtmrt`:`summer|${g}~demolish_only|dtmrt`, rng:()=>D.ranges.tmrt_summer, m:15},
   dts:{q:"아스팔트 도로 표면 최고온도 · 여름 8월 6일", d:1,
     get:(g,z)=>{const f=x=>(D.road_table||[]).find(r=>r.day==="summer"&&r.scenario===x&&r.zone===z), r=f(g), b=f(REF(g));return r&&b&&{v:+r.Ts_max,d:+r.Ts_max-(+b.Ts_max)}},
@@ -264,7 +264,7 @@ function legs(){
   const t=T[S.theme];
   const bar=(st,lo,hi,title)=>`<div class="leg">${title}<div class="bar" style="background:linear-gradient(90deg,${st.join(",")})"></div><div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>`;
   let h="";
-  h+=`<div><span class="sw" style="border:2.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1px solid #2f7d4a;background:rgba(47,125,74,.25);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 초록 블록 = 체감 더위 계산에 넣은 1 m 수관 격자":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"체감 더위":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
+  h+=`<div><span class="sw" style="border:2.5px solid var(--ink)"></span>공원 경계 <span class="sw" style="border:1px solid #2f7d4a;background:rgba(47,125,74,.25);border-radius:50%;margin-left:10px"></span>수목 (높이 10 m, 수관 지름 5.4 m${S.view==="3d"?" · 3D 초록 블록 = 평균복사온도 계산에 넣은 1 m 수관 격자":""}) <span class="sw" style="border:1px solid rgba(150,95,80,.3);margin-left:10px"></span>철거 주택 (③)${(S.theme==="tmrt"||S.theme==="dts")?` — ③ 지도는 집만 철거한 상태와 비교(나무 효과). 집만 철거하면 공원 안 ${S.theme==="tmrt"?"평균복사온도":"도로 표면온도"} ${f1(S.theme==="tmrt"?(+(D.tmrt_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_tmrt_14_vs_current):(+(D.road_table.find(r=>r.day==="summer"&&r.scenario==="demolish_only"&&r.zone==="공원 안")||{}).d_Ts_max))}℃ (집 그늘이 사라짐)`:""}</div>`;
   h+=`<div>토지 피복: ${Object.entries(BASECOL).map(([k,v])=>`<span class="sw" style="background:${D.base_colors[k]};border:1px solid rgba(0,0,0,.15);margin-left:8px"></span>${v}`).join(" ")}
     <br>토지 피복 색상은 표시용입니다(국토지리정보원 수치지도의 도로·보도·밭과 조성안 구역). 모의 계산에는 수목 그늘만 반영되었으며, 잔디·밭의 효과는 포함하지 않았습니다.</div>`;
   if (S.view==="3d") h+=`<div>건물 높이: 건축물대장 기준(높이 정보가 없는 851동은 1층 높이로 표시). 3D 보기에서는 건물 뒤편이 가려지므로 "평면"에서 확인하십시오.</div>`;
